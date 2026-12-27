@@ -32,7 +32,8 @@ namespace Halo
             get.Go = delegate
             {
                 if (App.Preview || fetching || ready == null) return; Release.News want = ready; fetching = true; note = "Downloading\u2026 Halo closes for a moment and comes back"; draw(); string why = null;
-                Work(p, delegate { why = "That did not work. You still have the Halo you had"; try { Release.Fetch(want); why = null; } catch (Exception e) { Log.Write("halo update: " + e.Message); } }, delegate { fetching = false; note = why ?? "Starting the new version\u2026"; draw(); });
+                Work(p, delegate { why = "That did not work. You still have the Halo you had"; try { Release.Fetch(want); why = null; } catch (Exception e) { Log.Write("halo update: " + e.Message); } }, delegate { fetching = false; note = why ?? "Starting the new version\u2026"; draw(); if (why != null) return;
+                    var late = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(45) }; late.Tick += delegate { late.Stop(); if (p.Dead) return; note = "The new version did not take over. Download HaloSetup.exe from github.com/0xBorr/halo and open it"; draw(); }; late.Start(); });
             };
             put.Go = delegate { if (!App.Preview && !looking) UpdateStart(p, win, again); };
 

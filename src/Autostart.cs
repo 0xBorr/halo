@@ -59,7 +59,7 @@ namespace Halo
         {
             if (App.Preview || !Config.Now.AutoStart || Refused()) return; System.Threading.Tasks.Task.Run(delegate
             {
-                try { string exe = Me, run; using (var k = Registry.CurrentUser.OpenSubKey(Run)) run = k == null ? null : k.GetValue("Halo") as string; if (run != null && run.IndexOf("\"" + exe + "\"", StringComparison.OrdinalIgnoreCase) >= 0) return; bool has = false; string sid = Sid; if (!Aside(() => Tasks(f => { has = Has(f, "Halo", exe) || Has(f, TaskName(sid), exe); }))) return; if (!has) Register(exe); } catch (Exception e) { Log.Write("start-up task: " + e.Message); }
+                try { string exe = Me, run; Aside(() => Tasks(f => { string name = TaskName(Sid); if (Has(f, "Halo", exe) && !Has(f, name, exe)) try { f.DeleteTask(name, 0); Log.Write("start-up task: one of another Halo on this PC is gone"); } catch (FileNotFoundException) { } })); using (var k = Registry.CurrentUser.OpenSubKey(Run)) run = k == null ? null : k.GetValue("Halo") as string; if (run != null && run.IndexOf("\"" + exe + "\"", StringComparison.OrdinalIgnoreCase) >= 0) return; bool has = false; string sid = Sid; if (!Aside(() => Tasks(f => { has = Has(f, "Halo", exe) || Has(f, TaskName(sid), exe); }))) return; if (!has) Register(exe); } catch (Exception e) { Log.Write("start-up task: " + e.Message); }
             });
         }
     }

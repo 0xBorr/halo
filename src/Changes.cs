@@ -8,6 +8,7 @@ namespace Halo
         public static readonly Release.News[] All =
         {
             new Release.News { Number = 10, When = "December 2026", What = new[] {
+                "Update Halo now updates the Halo that you use, also when there is a second one on the PC",
                 "Halo\u2019s own command prompt: type cmd in the search, the Run box or Files",
                 "The halo command works in it, on every PC",
                 "Halo\u2019s round pointer comes by itself. You can switch it off under Personalise",

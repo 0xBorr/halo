@@ -30,7 +30,7 @@ namespace Halo
         static int Main(string[] a)
         {
             string arg = a.Length > 0 ? a[0] : ""; logon = arg == "--logon"; if (arg.StartsWith("--signin-")) return SignIn.Run(a);   // the sign-in screen: before anything of Halo itself
-            if (arg == "--update") return SetupCard.RunInstall(true); if (arg == "--uninstalled") return Install.Last(a); if ((arg == "" || arg == "--setup") && !Install.AtHome(Install.Me)) return SetupCard.RunInstall(); if (arg == "--uninstall") return SetupCard.RunUninstall(a.Length > 1 ? a[1] : ""); if (arg == "--windows") return Install.Windows(); if (arg == "--on") return Install.On();
+            if (arg == "--update") return SetupCard.RunInstall(true, a.Length > 1 ? a[1] : null); if (arg == "--uninstalled") return Install.Last(a); if ((arg == "" || arg == "--setup") && !Install.AtHome(Install.Me)) return SetupCard.RunInstall(); if (arg == "--uninstall") return SetupCard.RunUninstall(a.Length > 1 ? a[1] : ""); if (arg == "--windows") return Install.Windows(); if (arg == "--on") return Install.On();
             int asked = Takeover.Client(a); if (asked >= 0) return asked; Setup.Asked(arg);   // --files, --settings, --setup
             if (arg.Length > 1 && arg[0] == '/' && "spc".IndexOf(char.ToLowerInvariant(arg[1])) >= 0) return LockShow.Run(a);   // Windows starts Halo as its screen saver
             if (arg == "--tool") return Tools.Run(a); if (arg == "--tool-do") return ToolWork.Helper(a);

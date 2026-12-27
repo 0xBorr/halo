@@ -32,7 +32,7 @@ namespace Halo
         public static void Fetch(News n)   // downloads, checks and starts the new version; that one closes this one
         {
             byte[] d = Get(n.Url, 60 << 20); string sum; using (var h = SHA256.Create()) sum = BitConverter.ToString(h.ComputeHash(d)).Replace("-", ""); if (sum != n.Sum) throw new IOException("the download is not what the maker signed");
-            string dir = Path.Combine(Path.GetTempPath(), "Halo update " + Guid.NewGuid().ToString("N").Substring(0, 8)); Directory.CreateDirectory(dir); string f = Path.Combine(dir, "HaloSetup.exe"); File.WriteAllBytes(f, d); System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(f, "--update") { UseShellExecute = false });
+            string dir = Path.Combine(Path.GetTempPath(), "Halo update " + Guid.NewGuid().ToString("N").Substring(0, 8)); Directory.CreateDirectory(dir); string f = Path.Combine(dir, "HaloSetup.exe"); File.WriteAllBytes(f, d); System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(f, "--update \"" + Config.Dir.TrimEnd('\\') + "\"") { UseShellExecute = false });
         }
 
         // Newest first: the one that is waiting (if any), then everything up to the version that runs now.

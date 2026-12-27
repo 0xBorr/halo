@@ -61,9 +61,17 @@ namespace Halo
         static string Trim(string d) { return (d ?? "").TrimEnd('\\'); }
         static bool Same(string a, string b) { return string.Equals(Trim(a), Trim(b), StringComparison.OrdinalIgnoreCase); }
 
+        // The folder of the Halo that runs now. With two on one PC, this is the one that somebody uses.
+        public static string Running()
+        {
+            if (App.Preview) return null; int me = Process.GetCurrentProcess().Id; foreach (string n in new[] { New, Old }) foreach (Process p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(n))) using (p) try { string path, id; if (p.Id == me) continue; N.Process((uint)p.Id, out path, out id); string d = string.IsNullOrEmpty(path) ? null : Path.GetDirectoryName(path); if (d != null && File.Exists(Path.Combine(d, "halo.json")) && Has(d)) return Trim(d); } catch (Exception) { }
+            return null;
+        }
         // The folder of the Halo that is already on this PC, or null. One in another place than usual (its settings are beside it) counts just as much, and is never moved.
+        public static string Target;   // the Halo that asked for the update, or the one that is running
         public static string Found()
         {
+            if (Target != null && Has(Target)) return Trim(Target);
             string d = Win.Get(Entry, "InstallLocation") as string; if (!string.IsNullOrEmpty(d) && Has(d)) return Trim(d);
             string run = (Win.Get(Runs, "Halo") as string ?? "").Trim(); if (run.StartsWith("\"") && run.IndexOf('"', 1) > 0) run = run.Substring(1, run.IndexOf('"', 1) - 1);
             try { if (run != "" && File.Exists(run) && File.Exists(Path.Combine(Path.GetDirectoryName(run), "halo.json"))) return Trim(Path.GetDirectoryName(run)); } catch (ArgumentException) { }
@@ -89,7 +97,7 @@ namespace Halo
         // Copies the program in from; an older one steps aside until the new one has been checked, and comes back when something fails. Settings and notes are never touched. Slow: not on the UI thread.
         public static string Put(string from, Action<string> say)
         {
-            string old = Found(), dir = old ?? Usual, exe = Path.Combine(dir, New), was = ExeIn(dir), aside = Path.Combine(dir, "Halo-before.bak"); if (string.Equals(from, exe, StringComparison.OrdinalIgnoreCase)) return dir;
+            string old = Found(), dir = old ?? Usual, exe = Path.Combine(dir, Workshop(dir) ? Old : New), was = ExeIn(dir), aside = Path.Combine(dir, "Halo-before.bak"); if (string.Equals(from, exe, StringComparison.OrdinalIgnoreCase)) return dir;
             say(old == null ? "Making its folder" : "Closing the Halo that is running"); Directory.CreateDirectory(dir); if (File.Exists(was) && !Win.Stop(was) || was != exe && File.Exists(exe) && !Win.Stop(exe)) throw new IOException("Halo is still running. Sign out and in again, then try once more.");
             var room = new DriveInfo(Path.GetPathRoot(dir)); if (room.IsReady && room.AvailableFreeSpace < 60L << 20) throw new IOException("There is not enough space on the disk.");
             say("Copying Halo"); bool had = File.Exists(was); if (had) { if (File.Exists(aside)) File.Delete(aside); File.Move(was, aside); if (File.Exists(exe)) File.Delete(exe); }

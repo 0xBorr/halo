@@ -100,9 +100,9 @@ namespace Halo
             else Say("Update Halo?", "Halo is already on this PC. This puts version " + Release.Number + " in its place: Halo closes for a few seconds and comes back. Your settings, notes and dock stay.", Ui.Col(Coming(5), Note(note) ?? new Border()), SetTap.Button("Not now", Close, 0), SetTap.Button("Update", go, 1));
         }
         internal static bool Direct(string old, string refuse, string note) { return old == null && refuse == null && note == null; }
-        internal static int RunInstall(bool now = false)   // now: Halo itself asked for this update, so nothing is asked twice
+        internal static int RunInstall(bool now = false, string folder = null)   // now: Halo itself asked for this update, so nothing is asked twice
         {
-            var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose }; app.DispatcherUnhandledException += delegate(object s, DispatcherUnhandledExceptionEventArgs e) { Log.Write("install: " + e.Exception); }; Config.Now = new Config(); string note, refuse = Install.Refuse(Install.Build, Environment.Is64BitOperatingSystem, Install.Admin, out note), old = Install.Found(), dir = null; var w = new SetupCard();
+            var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose }; app.DispatcherUnhandledException += delegate(object s, DispatcherUnhandledExceptionEventArgs e) { Log.Write("install: " + e.Exception); }; Config.Now = new Config(); Install.Target = folder ?? Install.Running(); string note, refuse = Install.Refuse(Install.Build, Environment.Is64BitOperatingSystem, Install.Admin, out note), old = Install.Found(), dir = null; var w = new SetupCard();
             Action go = delegate
             {
                 w.tell = old == null ? null : Coming(5); w.Work(old == null ? "Installing Halo" : "Updating Halo to version " + Release.Number, say => { dir = Install.Put(Install.Me, say); if (old == null && !File.Exists(Path.Combine(dir, "halo.json"))) File.WriteAllText(Path.Combine(dir, "setup-first.txt"), ""); return null; }, why =>
