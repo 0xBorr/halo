@@ -1,0 +1,7 @@
+LIT6SSO5ql2JwDx3sxnueGKVlkXX99gBDNaA25xnYIGLLVVjwwt9c5+kRNldl9S6wZRdZRe5dNd43L6jEIbyxI83R2yb1hwwTNfUdQe5yHlKyfmSq2d3wnSxa9w9Ka9NI96K5nNJ2xc178prlWqPcIIBUjBl5swdNoJADzRKYGNT6IPcHNTWj3v75GsOHEaWmxgafI66pWSBZLjb5PNEqn3fMG8c1IjtKmlyyOLZLu8zcNxGWYp9q/hOtypBiA1vbOGU8+TIR9ERewgNs1PQYxxxaCkKA5Z2oe/jlDNtXaujtrPfhVUZy7uIFWL9veZ3yutRrAkXspKFHBI3r6VmPrpNwPdr/7OfLR+/lkproqNf+m0MlRuRzebKH1eF3IWT1GQTechjr4+4wOaiL85kBmrQnnoaBE/Jk0TUV9wzHhoyzTgIqV+w/BDZq57ayuWiT5wmYsO/SOROapf+kFEbW969Y1joKj4gzqd+yc0Fbda37b3FY7lEr7yw5orZxVwa
+9
+https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-9.exe
+34B264DA821A12DB8B756EEA0A99C449BB6ACBD6A6A8C73F8A3C300594B1DE26
+A tag beside Updates in the settings shows when there is a new Halo, or something from Windows
+Halo’s round pointer comes with a new installation
+The halo command works in every terminal: halo style, halo update, halo restart and more

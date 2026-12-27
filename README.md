@@ -55,13 +55,11 @@ Every step says what it does, and most can be skipped. Choose your look, clean u
 ## New
 
 <!-- new -->
-**Version 8**
+**Version 9**
 
-- Dragging a window and showing a notification ask less of your PC
-- Setup: leaf through styles and colours with one large picture
-- Debloat has a step of its own, with 25 more things to choose from
-- After a reset of your PC, Halo installs your apps and choices again by itself
-- Changing style no longer brings windows forward
+- A tag beside Updates in the settings shows when there is a new Halo, or something from Windows
+- Halo’s round pointer comes with a new installation
+- The halo command works in every terminal: halo style, halo update, halo restart and more
 <!-- /new -->
 
 ## Good to know
