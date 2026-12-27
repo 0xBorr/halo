@@ -12,11 +12,11 @@
 
 ## Download
 
-**The first public download is not online yet.** Halo is being tested on a few PCs first; the installer will appear on this page when it is ready. You can already [build it yourself](#build-it-yourself).
+**[Download HaloSetup.exe](https://github.com/0xBorr/halo/raw/main/HaloSetup.exe)** and open it. The setup shows every step, and most can be skipped. After that Halo finds new versions by itself, under Settings > Updates.
 
 You need Windows 11, 64-bit. Halo installs for your own account. A few parts ask for administrator rights, and only when you choose them.
 
-> **An early version.** Halo is made by one person and is not signed with a certificate. Windows can say that it does not know the maker, and Windows Security can block it. Do not switch your protection off for it.
+> **An early version.** Halo is made by one person and is not signed with a certificate. Windows can say that it does not know the maker, and Windows Security can block or remove it; that has happened during testing. Do not switch your protection off for it: wait for a later version, or let [Microsoft check the file](https://www.microsoft.com/wdsi/filesubmission). It has been tried on only a few PCs, so make a restore point first.
 
 ## Eight styles
 

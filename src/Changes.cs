@@ -7,6 +7,10 @@ namespace Halo
     {
         public static readonly Release.News[] All =
         {
+            new Release.News { Number = 9, When = "December 2026", What = new[] {
+                "A tag beside Updates in the settings shows when there is a new Halo, or something from Windows",
+                "Halo\u2019s round pointer comes with a new installation",
+                "The halo command works in every terminal: halo style, halo update, halo restart and more" } },
             new Release.News { Number = 8, When = "December 2026", What = new[] {
                 "Dragging a window and showing a notification ask less of your PC",
                 "Setup: leaf through styles and colours with one large picture",

@@ -15,6 +15,9 @@ namespace Halo
         }
         static void Remove(EventHandler a) { if (!on.Remove(a)) return; now = on.ToArray(); live = on.Count > 0; }
         public static int Count { get { return on.Count; } }
+        // Something that keeps moving costs time all day. Who that is stands in the log, once for each.
+        static readonly HashSet<string> told = new HashSet<string>(); static string before = "";
+        public static void Look() { string s = string.Join(", ", on.ConvertAll(a => (a.Target == null ? a.Method.DeclaringType.Name : a.Target.GetType().Name) + "." + a.Method.Name).ToArray()); if (s != "" && s == before && told.Add(s)) Log.Write("still moving after a minute: " + s); before = s; }
         static void Beat() { try { foreach (EventHandler a in now) if (on.Contains(a)) try { a(null, EventArgs.Empty); } catch (Exception e) { Remove(a); Log.Write("pulse: " + e); } } finally { Interlocked.Exchange(ref busy, 0); } }
         static void Loop()
         {

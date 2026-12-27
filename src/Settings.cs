@@ -674,7 +674,7 @@ namespace Halo
             foreach (SetDef d in Pages)
             {
                 if (breaks.Contains(d.Id)) list.Children.Add(new Border { Height = 1, Background = Ui.B(28, 255, 255, 255), Margin = new Thickness(8, 6, 8, 6) });
-                string id = d.Id; var l = Ui.T(d.Name, 14, null, false); labels.Add(l); var row = new DockPanel(); var sign = SetPaint.Icon(d.Glyph, 16, null); signs.Add(sign); var box = new Border { Width = 38, Child = sign }; DockPanel.SetDock(box, Edge.Left); row.Children.Add(box); row.Children.Add(l);
+                string id = d.Id; var l = Ui.T(d.Name, 14, null, false); labels.Add(l); var row = new DockPanel(); var sign = SetPaint.Icon(d.Glyph, 16, null); signs.Add(sign); var box = new Border { Width = 38, Child = sign }; DockPanel.SetDock(box, Edge.Left); row.Children.Add(box); if (id == "update") { var tag = NewTag.Make(); DockPanel.SetDock(tag, Edge.Right); row.Children.Add(tag); NewTag.Look(); } row.Children.Add(l);
                 var t = new SetTap(row, () => { Wipe(); Go(id, null); }, 1, 20) { Height = Tall, CornerRadius = new CornerRadius(18), Pushes = false }; System.Windows.Automation.AutomationProperties.SetName(t, d.Name); items.Add(t); list.Children.Add(t);
             }
             var stack = new Grid(); stack.Children.Add(highlight); stack.Children.Add(list); var side = new DockPanel(); DockPanel.SetDock(navSearch, Edge.Top); side.Children.Add(navSearch); side.Children.Add(new SetScroll(stack)); nav = new Border { Child = side, Padding = new Thickness(10, 4, 10, 8) }; SetRow(nav, 1); Children.Add(nav);
