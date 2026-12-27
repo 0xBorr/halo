@@ -55,11 +55,12 @@ Every step says what it does, and most can be skipped. Choose your look, clean u
 ## New
 
 <!-- new -->
-**Version 9**
+**Version 10**
 
-- A tag beside Updates in the settings shows when there is a new Halo, or something from Windows
-- Halo’s round pointer comes with a new installation
-- The halo command works in every terminal: halo style, halo update, halo restart and more
+- Halo’s own command prompt: type cmd in the search, the Run box or Files
+- The halo command works in it, on every PC
+- Halo’s round pointer comes by itself. You can switch it off under Personalise
+- The tag beside Updates goes away once you have looked
 <!-- /new -->
 
 ## Good to know
