@@ -1,7 +1,9 @@
-LIT6SSO5ql2JwDx3sxnueGKVlkXX99gBDNaA25xnYIGLLVVjwwt9c5+kRNldl9S6wZRdZRe5dNd43L6jEIbyxI83R2yb1hwwTNfUdQe5yHlKyfmSq2d3wnSxa9w9Ka9NI96K5nNJ2xc178prlWqPcIIBUjBl5swdNoJADzRKYGNT6IPcHNTWj3v75GsOHEaWmxgafI66pWSBZLjb5PNEqn3fMG8c1IjtKmlyyOLZLu8zcNxGWYp9q/hOtypBiA1vbOGU8+TIR9ERewgNs1PQYxxxaCkKA5Z2oe/jlDNtXaujtrPfhVUZy7uIFWL9veZ3yutRrAkXspKFHBI3r6VmPrpNwPdr/7OfLR+/lkproqNf+m0MlRuRzebKH1eF3IWT1GQTechjr4+4wOaiL85kBmrQnnoaBE/Jk0TUV9wzHhoyzTgIqV+w/BDZq57ayuWiT5wmYsO/SOROapf+kFEbW969Y1joKj4gzqd+yc0Fbda37b3FY7lEr7yw5orZxVwa
-9
-https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-9.exe
-34B264DA821A12DB8B756EEA0A99C449BB6ACBD6A6A8C73F8A3C300594B1DE26
-A tag beside Updates in the settings shows when there is a new Halo, or something from Windows
-Halo’s round pointer comes with a new installation
-The halo command works in every terminal: halo style, halo update, halo restart and more
+FXQQxdjEZiJA8dATGjUTM2rrxha8tERT8eJZ8knY/ZeBcn5aZWZNBUtnuJ0mNRXW5QfelUNoLZ6si8SwRlOnE5eyNNeCc8bMB6x7QWTCGDonvTSTmuBQIXQL7mJRF7Iwaj8Utg3N0KDMFe2CKBfbYYchTy/NQ83LIGmP+s7x9xZAcw+p9rA3J4yE0jolSdmMSYASOX2+85br3LNfF5+Gm4DVjFv93zjESLD2imi+lvWOBYNTlOY6XDwd1CNl4LeUz8kzQ9uN2HZdETsoFHFmemDAzMBad0WhuceqHr40Spv1IMLNhEALV1PSZLw23NZ6WdQbZkswk1dfomPCT+883QFuhBM9G5QqM7HzPBPC0Q8s3Y03oQwfoAEtMkeebG7ToEwQ9QtEOOtqQSpK1ZZBbaj/Y5iVUpNAJ7tBVAxxE1KX3cvxjU1mvUmjZJdVrRqwSolrY2xvKnbUQlqqWEytL4fz+ABj29iPw4tGHcx5zdaFaYGsnZKk+tWUGVRmErFQ
+10
+https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-10.exe
+CC98786FBBA2910C603D5F844FDF2F68CF69BDA522AECA8C597B5449A5445C3A
+Update Halo now updates the Halo that you use, also when there is a second one on the PC
+Halo’s own command prompt: type cmd in the search, the Run box or Files
+The halo command works in it, on every PC
+Halo’s round pointer comes by itself. You can switch it off under Personalise
+The tag beside Updates goes away once you have looked

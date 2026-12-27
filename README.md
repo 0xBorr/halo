@@ -57,6 +57,7 @@ Every step says what it does, and most can be skipped. Choose your look, clean u
 <!-- new -->
 **Version 10**
 
+- Update Halo now updates the Halo that you use, also when there is a second one on the PC
 - Halo’s own command prompt: type cmd in the search, the Run box or Files
 - The halo command works in it, on every PC
 - Halo’s round pointer comes by itself. You can switch it off under Personalise
