@@ -1,7 +1,8 @@
-<p align="center"><img src="docs/banner.png" alt="Halo, a calm desktop for Windows 11"></p>
+<p align="center"><img src="docs/banner.png" alt="Halo, a whole new way to use Windows 11"></p>
 
 <p align="center">
-  <b>One program that gives Windows 11 its own top bar, dock, search, settings and lock screen.</b><br>
+  <b>Your PC, but it finally feels like yours.</b><br>
+  One program that gives Windows 11 its own bar, dock, search, settings and lock screen. Make it look like macOS, Ubuntu or Hyprland, or like nothing you have seen before.<br>
   Pick a style, change every part of it, and take it off again when you want: Halo puts back the settings it changed.
 </p>
 
