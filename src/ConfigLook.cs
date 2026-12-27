@@ -12,7 +12,7 @@ namespace Halo
     // The mouse pointer. Off = the one of Windows; Halo changes nothing until it is chosen.
     public class PointerSet
     {
-        public bool On { get; set; } public int Shape { get; set; } public int Size { get; set; } public string Fill { get; set; } public string Edge { get; set; } public bool Shadow { get; set; }
+        public bool On { get; set; } public int Shape { get; set; } public int Size { get; set; } public string Fill { get; set; } public string Edge { get; set; } public bool Shadow { get; set; } public bool Given { get; set; }
         public PointerSet() { Size = 1; Fill = "#101114"; Edge = "#FFFFFF"; Shadow = true; }
         internal void Fix() { if (Shape < 0 || Shape >= PointerArt.Shapes.Length) Shape = 0; if (Size < 0 || Size >= PointerArt.Sizes.Length) Size = 1; if (!Themes.Is(Fill)) Fill = "#101114"; if (!Themes.Is(Edge)) Edge = "#FFFFFF"; }
     }

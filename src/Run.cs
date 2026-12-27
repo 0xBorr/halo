@@ -90,6 +90,7 @@ namespace Halo
         public static int Start(RunPlan p, bool admin, IntPtr owner, string dir)
         {
             string bare = Path.GetFileNameWithoutExtension(p.File ?? ""); if (!admin && p.Args == "" && bare.Equals("taskmgr", StringComparison.OrdinalIgnoreCase)) { Application.Current.Dispatcher.BeginInvoke(new Action(delegate { TaskHub.Open(""); })); return 0; }
+            if (!admin && HaloTerm.TakeRun(p.File, p.Args, dir)) return 0;
             string tool; if (!admin && Config.Now.OwnApps && Tools.Route(p.File, p.Args, out tool)) { Application.Current.Dispatcher.BeginInvoke(new Action(delegate { Tools.Open(tool); })); return 0; }
             string page, row; if (!admin && SetRoute.To(p.File, p.Args, out page, out row)) { string a = page, b = row; Application.Current.Dispatcher.BeginInvoke(new Action(delegate { SettingsHub.Open(a, b); })); return 0; }
             var e = new EXEC { cb = Marshal.SizeOf(typeof(EXEC)), mask = 0x400 | 0x100 | 0x4000, hwnd = owner, verb = admin ? "runas" : null, file = p.File, args = p.Args == "" ? null : p.Args, dir = dir, show = 1 };   // no message boxes of its own, finish before the thread ends

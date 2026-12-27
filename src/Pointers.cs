@@ -15,6 +15,12 @@ namespace Halo
             if (App.Preview) return; PointerSet c = Config.Now.Pointer; var p = new PointerSet { On = c.On, Shape = c.Shape, Size = c.Size, Fill = c.Fill, Edge = c.Edge, Shadow = c.Shadow }; var ui = Application.Current == null ? null : Application.Current.Dispatcher;
             var t = new Thread(delegate() { string bad = null; try { lock (gate) if (p.On) { string to = Write(p); Set(to); Clean(to); } else Restore(); Fresh(); } catch (Exception e) { bad = "Windows did not take the pointers: " + e.Message; Log.Write("pointers: " + e); } finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); } if (done != null && ui != null) ui.BeginInvoke(new Action(delegate { done(bad); })); }) { IsBackground = true, Name = "pointers", Priority = ThreadPriority.BelowNormal }; t.SetApartmentState(ApartmentState.STA); t.Start();
         }
+        // Halo's round pointer comes by itself, once. Somebody who already chose one, here or from another maker, keeps it, and switching it off is for good.
+        public static void Give()
+        {
+            if (App.Preview) return; PointerSet p = Config.Now.Pointer; if (p.Given) return; p.Given = true; string now = ""; try { using (var k = Registry.CurrentUser.OpenSubKey(Root)) { now = k == null ? "" : k.GetValue("Arrow") as string ?? ""; } } catch (Exception e) { Log.Write("pointers: " + e.Message); }
+            bool plain = now == "" || now.IndexOf("\\cursors\\aero", StringComparison.OrdinalIgnoreCase) >= 0 || now.IndexOf("\\cursors\\arrow", StringComparison.OrdinalIgnoreCase) >= 0; if (!p.On && plain) { p.On = true; p.Shape = Array.IndexOf(PointerArt.Shapes, "Round"); } Config.Save(); if (p.On) Apply(null);
+        }
         // Windows' own pointers, or whatever was there. Also for the uninstaller.
         public static void Back() { if (App.Preview) return; try { lock (gate) { Restore(); Fresh(); } } catch (Exception e) { Log.Write("pointers, back: " + e.Message); } }
         static void Fresh() { Spi(0x57, 0, IntPtr.Zero, 0); }   // SPI_SETCURSORS: read the registry again

@@ -7,6 +7,11 @@ namespace Halo
     {
         public static readonly Release.News[] All =
         {
+            new Release.News { Number = 10, When = "December 2026", What = new[] {
+                "Halo\u2019s own command prompt: type cmd in the search, the Run box or Files",
+                "The halo command works in it, on every PC",
+                "Halo\u2019s round pointer comes by itself. You can switch it off under Personalise",
+                "The tag beside Updates goes away once you have looked" } },
             new Release.News { Number = 9, When = "December 2026", What = new[] {
                 "A tag beside Updates in the settings shows when there is a new Halo, or something from Windows",
                 "Halo\u2019s round pointer comes with a new installation",

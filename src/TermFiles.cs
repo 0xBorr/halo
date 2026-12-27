@@ -12,6 +12,7 @@ $global:HaloDir = $PSScriptRoot
 $global:HaloHome = $env:USERPROFILE
 $global:HaloUser = $env:USERNAME.ToLower()
 $global:HaloEsc = [string][char]27
+$haloBin = ""$env:LOCALAPPDATA\Programs\Halo\bin""; if (-not (Get-Command halo -ErrorAction SilentlyContinue) -and [IO.File]::Exists(""$haloBin\halo.cmd"")) { $env:PATH += "";$haloBin"" }
 
 function global:halo-fetch([string]$What) {
     $f = ""$HaloDir\banner.txt""
@@ -129,5 +130,212 @@ $o = ""$e[?7l`r`n""                                                           # 
 for ($i = 0; $i -lt 13; $i++) { $o += '  ' + $ring[$i] + ""$e[33G"" + $t[$i] + ""`r`n"" }
 [IO.File]::WriteAllText($Out, $o + ""$e[?7h"", [Text.Encoding]::UTF8)
 ";
+        // The command prompt: name, then text.
+        public static readonly string[] Cmd = {"cd.cmd",@"@echo off
+rem cd with Linux habits: nothing = home, ~, ~/x, -, and forward slashes. No setlocal: it would undo the cd.
+set ""HALO_WAS=%CD%""
+if ""%~1""=="""" (
+  cd /d ""%USERPROFILE%""
+  goto moved
+)
+if ""%~1""==""/?"" (
+  cd /?
+  exit /b 0
+)
+if ""%~1""==""-"" (
+  if not defined HALO_OLD (
+    echo cd: no previous folder
+    goto failed
+  )
+  cd /d ""%HALO_OLD%"" && goto moved
+  goto failed
+)
+if /i ""%~1""==""/d"" (
+  cd %*
+  if errorlevel 1 goto failed
+  goto moved
+)
+set HALO_T=%*
+set ""HALO_T=%HALO_T:""=%""
+set ""HALO_T=%HALO_T:/=\%""
+if ""%HALO_T%""==""~"" set ""HALO_T=%USERPROFILE%""
+if ""%HALO_T:~0,2%""==""~\"" set ""HALO_T=%USERPROFILE%%HALO_T:~1%""
+cd /d ""%HALO_T%"" && goto moved
+:failed
+set ""HALO_T="" & set ""HALO_WAS=""
+call ""%~dp0sync.cmd""
+exit /b 1
+:moved
+set ""HALO_OLD=%HALO_WAS%""
+set ""HALO_T="" & set ""HALO_WAS=""
+call ""%~dp0sync.cmd""
+exit /b 0
+","halo-fetch.cmd",@"@echo off
+rem halo-fetch = the banner; halo-fetch help = list the commands.
+if /i ""%~1""==""help"" ""%SystemRoot%\System32\doskey.exe"" /macros & exit /b 0
+type ""%~dp0banner-cmd.txt""
+","macros-basic.txt",@"ls=dir /w $* & ""%HALO_DIR%sync.cmd""
+ll=dir $* & ""%HALO_DIR%sync.cmd""
+la=dir /a $* & ""%HALO_DIR%sync.cmd""
+cat=type $*
+cp=copy /-y $*
+mv=move /-y $*
+rm=del /p $*
+grep=findstr $*
+less=more $*
+clear=cls
+pwd=cd
+which=where.exe $*
+man=""%HALO_DIR%man.cmd"" $*
+history=doskey /history
+open=start """" $*
+ps=tasklist $*
+kill=taskkill /pid $*
+alias=doskey /macros
+neofetch=""%HALO_DIR%halo-fetch.cmd"" $*
+halo-fetch=""%HALO_DIR%halo-fetch.cmd"" $*
+git=git $* & ""%HALO_DIR%sync.cmd""
+cd=""%HALO_DIR%cd.cmd"" $*
+chdir=""%HALO_DIR%cd.cmd"" $*
+~=""%HALO_DIR%cd.cmd"" ~
+..=""%HALO_DIR%cd.cmd"" ..
+...=""%HALO_DIR%cd.cmd"" ..\..
+cd..=""%HALO_DIR%cd.cmd"" ..
+cd\=""%HALO_DIR%cd.cmd"" \
+pushd=pushd $* & ""%HALO_DIR%sync.cmd""
+popd=popd $* & ""%HALO_DIR%sync.cmd""
+a:=a: & ""%HALO_DIR%sync.cmd""
+b:=b: & ""%HALO_DIR%sync.cmd""
+c:=c: & ""%HALO_DIR%sync.cmd""
+d:=d: & ""%HALO_DIR%sync.cmd""
+e:=e: & ""%HALO_DIR%sync.cmd""
+f:=f: & ""%HALO_DIR%sync.cmd""
+g:=g: & ""%HALO_DIR%sync.cmd""
+h:=h: & ""%HALO_DIR%sync.cmd""
+i:=i: & ""%HALO_DIR%sync.cmd""
+j:=j: & ""%HALO_DIR%sync.cmd""
+k:=k: & ""%HALO_DIR%sync.cmd""
+l:=l: & ""%HALO_DIR%sync.cmd""
+m:=m: & ""%HALO_DIR%sync.cmd""
+n:=n: & ""%HALO_DIR%sync.cmd""
+o:=o: & ""%HALO_DIR%sync.cmd""
+p:=p: & ""%HALO_DIR%sync.cmd""
+q:=q: & ""%HALO_DIR%sync.cmd""
+r:=r: & ""%HALO_DIR%sync.cmd""
+s:=s: & ""%HALO_DIR%sync.cmd""
+t:=t: & ""%HALO_DIR%sync.cmd""
+u:=u: & ""%HALO_DIR%sync.cmd""
+v:=v: & ""%HALO_DIR%sync.cmd""
+w:=w: & ""%HALO_DIR%sync.cmd""
+x:=x: & ""%HALO_DIR%sync.cmd""
+y:=y: & ""%HALO_DIR%sync.cmd""
+z:=z: & ""%HALO_DIR%sync.cmd""
+","macros-git.txt",@"ls=""%HALO_GIT%\ls.exe"" --color=auto --hide=NTUSER* --hide=ntuser* $* & ""%HALO_DIR%sync.cmd""
+ll=""%HALO_GIT%\ls.exe"" -lh --color=auto --hide=NTUSER* --hide=ntuser* $* & ""%HALO_DIR%sync.cmd""
+la=""%HALO_GIT%\ls.exe"" -A --color=auto $* & ""%HALO_DIR%sync.cmd""
+cat=""%HALO_GIT%\cat.exe"" $*
+cp=""%HALO_GIT%\cp.exe"" -i $*
+mv=""%HALO_GIT%\mv.exe"" -i $*
+rm=""%HALO_GIT%\rm.exe"" -I $*
+mkdir=""%HALO_GIT%\mkdir.exe"" -p $* & ""%HALO_DIR%sync.cmd""
+touch=""%HALO_GIT%\touch.exe"" $*
+grep=""%HALO_GIT%\grep.exe"" --color=auto $*
+head=""%HALO_GIT%\head.exe"" $*
+tail=""%HALO_GIT%\tail.exe"" $*
+wc=""%HALO_GIT%\wc.exe"" $*
+sed=""%HALO_GIT%\sed.exe"" $*
+awk=""%HALO_GIT%\gawk.exe"" $*
+less=""%HALO_GIT%\less.exe"" $*
+du=""%HALO_GIT%\du.exe"" $*
+df=""%HALO_GIT%\df.exe"" -h $*
+nano=""%HALO_GIT%\nano.exe"" $*
+vim=""%HALO_GIT%\vim.exe"" $*
+uname=""%HALO_GIT%\uname.exe"" $*
+clear=cls
+pwd=cd
+which=where.exe $*
+man=""%HALO_DIR%man.cmd"" $*
+history=doskey /history
+open=start """" $*
+ps=tasklist $*
+kill=taskkill /pid $*
+alias=doskey /macros
+neofetch=""%HALO_DIR%halo-fetch.cmd"" $*
+halo-fetch=""%HALO_DIR%halo-fetch.cmd"" $*
+git=git $* & ""%HALO_DIR%sync.cmd""
+cd=""%HALO_DIR%cd.cmd"" $*
+chdir=""%HALO_DIR%cd.cmd"" $*
+~=""%HALO_DIR%cd.cmd"" ~
+..=""%HALO_DIR%cd.cmd"" ..
+...=""%HALO_DIR%cd.cmd"" ..\..
+cd..=""%HALO_DIR%cd.cmd"" ..
+cd\=""%HALO_DIR%cd.cmd"" \
+pushd=pushd $* & ""%HALO_DIR%sync.cmd""
+popd=popd $* & ""%HALO_DIR%sync.cmd""
+a:=a: & ""%HALO_DIR%sync.cmd""
+b:=b: & ""%HALO_DIR%sync.cmd""
+c:=c: & ""%HALO_DIR%sync.cmd""
+d:=d: & ""%HALO_DIR%sync.cmd""
+e:=e: & ""%HALO_DIR%sync.cmd""
+f:=f: & ""%HALO_DIR%sync.cmd""
+g:=g: & ""%HALO_DIR%sync.cmd""
+h:=h: & ""%HALO_DIR%sync.cmd""
+i:=i: & ""%HALO_DIR%sync.cmd""
+j:=j: & ""%HALO_DIR%sync.cmd""
+k:=k: & ""%HALO_DIR%sync.cmd""
+l:=l: & ""%HALO_DIR%sync.cmd""
+m:=m: & ""%HALO_DIR%sync.cmd""
+n:=n: & ""%HALO_DIR%sync.cmd""
+o:=o: & ""%HALO_DIR%sync.cmd""
+p:=p: & ""%HALO_DIR%sync.cmd""
+q:=q: & ""%HALO_DIR%sync.cmd""
+r:=r: & ""%HALO_DIR%sync.cmd""
+s:=s: & ""%HALO_DIR%sync.cmd""
+t:=t: & ""%HALO_DIR%sync.cmd""
+u:=u: & ""%HALO_DIR%sync.cmd""
+v:=v: & ""%HALO_DIR%sync.cmd""
+w:=w: & ""%HALO_DIR%sync.cmd""
+x:=x: & ""%HALO_DIR%sync.cmd""
+y:=y: & ""%HALO_DIR%sync.cmd""
+z:=z: & ""%HALO_DIR%sync.cmd""
+","man.cmd",@"@echo off
+setlocal
+if ""%~1""=="""" (
+  echo What manual page do you want? For example: man grep
+  exit /b 1
+)
+if defined HALO_GIT if exist ""%HALO_GIT%\%~1.exe"" (
+  ""%HALO_GIT%\%~1.exe"" --help 2>&1 | ""%HALO_GIT%\less.exe"" -FX
+  exit /b 0
+)
+if /i ""%~1""==""git"" (
+  git help
+  exit /b 0
+)
+help %1
+exit /b 0
+","start.cmd",@"@echo off
+rem Halo's command prompt, for this one window. Started by Halo with /k; nothing is added to cmd itself.
+set ""HALO_DIR=%~dp0""
+set ""HALO_USER=%USERNAME%""
+set ""HALO_ARROW=>""
+set ""HALO_GIT=""
+if exist ""%ProgramFiles%\Git\usr\bin\ls.exe"" set ""HALO_GIT=%ProgramFiles%\Git\usr\bin""
+if not defined HALO_GIT if exist ""%LOCALAPPDATA%\Programs\Git\usr\bin\ls.exe"" set ""HALO_GIT=%LOCALAPPDATA%\Programs\Git\usr\bin""
+where /q halo.cmd || if exist ""%LOCALAPPDATA%\Programs\Halo\bin\halo.cmd"" set ""PATH=%PATH%;%LOCALAPPDATA%\Programs\Halo\bin""
+if defined HALO_GIT (""%SystemRoot%\System32\doskey.exe"" /macrofile=""%HALO_DIR%macros-git.txt"") else (""%SystemRoot%\System32\doskey.exe"" /macrofile=""%HALO_DIR%macros-basic.txt"")
+title Halo
+cls
+type ""%HALO_DIR%banner-cmd.txt"" 2>nul
+call ""%HALO_DIR%sync.cmd""
+","sync.cmd",@"@set ""HALO_E=%errorlevel%"" & setlocal EnableExtensions EnableDelayedExpansion
+@rem Rebuilds the prompt for the current folder, home shown as ~, and keeps errorlevel as it was.
+@set ""h=!USERPROFILE:\=/!"" & set ""p=|!CD:\=/!/""
+@set ""p=!p:|%h%/=|~/!""
+@set ""p=!p:~1,-1!""
+@set ""p=!p:$=$$!""
+@for /f ""delims="" %%Q in (""""!p!"""") do @endlocal & set ""PROMPT=$E]9;9;$P$E\$E]0;%%~Q$E\$E[38;2;168;196;255m%HALO_USER%@halo$E[0m $E[1;38;2;242;244;248m%%~Q$E[0m $E[38;2;255;178;140m%HALO_ARROW%$E[0m ""
+@exit /b %HALO_E%
+"};
     }
 }

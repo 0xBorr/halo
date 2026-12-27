@@ -6,6 +6,7 @@ $global:HaloDir = $PSScriptRoot
 $global:HaloHome = $env:USERPROFILE
 $global:HaloUser = $env:USERNAME.ToLower()
 $global:HaloEsc = [string][char]27
+$haloBin = "$env:LOCALAPPDATA\Programs\Halo\bin"; if (-not (Get-Command halo -ErrorAction SilentlyContinue) -and [IO.File]::Exists("$haloBin\halo.cmd")) { $env:PATH += ";$haloBin" }
 
 function global:halo-fetch([string]$What) {
     $f = "$HaloDir\banner.txt"
