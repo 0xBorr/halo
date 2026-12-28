@@ -1,0 +1,9 @@
+an4JEnbj1C6wFMMJhyFC8jaRjdpMB77qx+6NpWeXak6lvTVaA1R7W2yoazqrGAT2K6+0ZZ14It5pehD47dyzmM8DIE9tlZquKR9hUN7EmeW6eG80oKaGTdwTzpPpGH9GHMZMObanw4yndQyUoNMQ0M5ETpIRgyasaHG+oJh1+Q9ky70EsbI9kJ6hAQIuLVnLVzOHbSJTXE0YchTlOWnqijvO+2Jqryz/toG4T91DnehmoiFOchZiqaToDNV6Erx18lxc9yOj71H9ZD/hTWF4iW/U/hi5M8XVa8jPSnZkpRDwEafH/9/ta+tCETCeOvSM83yMEiKsihi6HktpCa/wkEpki8f5HPzNADXk1kXv29o5hha95j4L4AqrDfOAPo0PS7byQYN1Z+qSiKh1I4hw+Sb6dtvaxZkhyRDBaa4dem4mKdN8R8ZvI5t6KfzBp1bLpypTXsNEcamx/JB531mhZOJrx97D1w88s+t/5LLESSQbPiUjEBzBlUYWg5eNjYuE
+11
+https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-11.exe
+C84681F793E41A21F4F9446DA7A19A2A48C96D704F660B5F0192BDB87EC64439
+Update Halo works again: it always asks for the newest file, and says why when something goes wrong
+Discord no longer thinks that you play the game Halo
+The loading screen only waits for what you see, not for every startup program
+Optimise: what your PC does now, sets for gaming, every day and quiet, a game boost, a speed check, and one question from Windows in place of many
+The tag beside Updates remembers what you have seen, and a new version of Halo always gets a notification
