@@ -899,6 +899,7 @@ namespace Halo
         internal static void MusicPage(SetPage p)
         {
             Song(p); Action save = p.View.Save; p.Section("In Halo"); var music = new SetLine("\uE8D6", "Music apps", "Only these count as music, so a video never takes over the bar", null); p.Card(new UIElement[] { p.Switch("\uE93C", "Announce new songs", "A small card when the next song starts", () => K.SongPopup, v => { K.SongPopup = v; save(); }), p.Switch("\uE7FC", "Also over games and full screen", "Clicks go straight through to the game", () => K.SongInGames, v => { K.SongInGames = v; save(); }) }.Concat(Switches(p, "card,dj")).Concat(new UIElement[] { music, Chips(() => K.MusicApps, l => { K.MusicApps = l; save(); }, "Add a program", null) }).ToArray());
+            Lyrics.Rows(p);
         }
         internal static void Effects(SetPage p) { NoteCards(p); p.Section("When you type"); Sounds(p); }
         // A list of program names. Long lists start folded; what is open right now is offered with a plus.

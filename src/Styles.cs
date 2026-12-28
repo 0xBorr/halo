@@ -44,7 +44,7 @@ namespace Halo
         public static void Put(DeskStyle s)
         {
             Config k = Config.Now; k.FormWas = null; k.Accent = s.Accent; k.Theme.Tint = s.Tint; k.Theme.Glass = s.Glass; k.Theme.Corners = s.Corners; k.BarHeight = s.BarHeight; k.Shell.BarLow = s.BarLow; k.Gap = s.Gap; k.Shell.DockForm = s.DockForm; k.DockIcon = s.DockIcon; k.DockZoom = s.DockZoom; k.DockAutoHide = s.DockHide; k.Shell.DockAll = s.DockAll;
-            k.KeySet.Lines = s.Lines; k.Moves.Open = s.Open; k.Moves.Close = s.Close; k.AnimationMs = s.Ms; k.Shell.Extra = s.Extra.ToList(); k.Places = new PlaceSet { Left = s.Left.ToList(), Right = s.Right.ToList(), Dock = s.DockPlace };
+            k.KeySet.Lines = s.Lines; k.Moves.Open = s.Open; k.Moves.Close = s.Close; k.AnimationMs = s.Ms; k.Shell.Extra = BarNew.Keep(s.Extra, k.Shell.Extra); k.Places = new PlaceSet { Left = s.Left.ToList(), Right = s.Right.ToList(), Dock = s.DockPlace };
             foreach (string id in Own.Where(x => !s.Off.Contains(x)).Concat(Own.Where(x => s.Off.Contains(x)))) k.Parts.Set(id, !s.Off.Contains(id));   // on first: one of bar, dock and search always has to stay
             if (App.Tiler != null && !App.Preview) App.Tiler.SetTiling(s.Tiling); k.Tiling = s.Tiling; k.Style = s.Id;
         }

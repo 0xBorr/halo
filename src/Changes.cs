@@ -7,6 +7,12 @@ namespace Halo
     {
         public static readonly Release.News[] All =
         {
+            new Release.News { Number = 14, When = "December 2026", What = new[] {
+                "Lyrics that flow out of the pill with the clock, or large on the desktop, line by line with your music. Off until you press Lyrics in the player under the clock",
+                "Shelf: drop files on the tray in the bar and drag them out again somewhere else",
+                "Turn the wheel over an app in the dock: only that app gets louder or softer",
+                "A light in the bar while an app uses your microphone or camera. Click it to mute",
+                "Four looks for the icons in the dock: original, dark, clear and tinted" } },
             new Release.News { Number = 13, When = "December 2026", What = new[] {
                 "The selection box on the desktop is always Halo\u2019s own, also right after a click on an icon",
                 "Halo\u2019s pointer clicks exactly on its tip, on every screen",

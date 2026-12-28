@@ -226,6 +226,7 @@ namespace Halo
             base.OnSourceInitialized(e); msg = N.RegisterWindowMessage("HaloBar"); HwndSource.FromHwnd(H).AddHook(Hook); Dock(); Refresh(); Tick(); Song();
         }
         IntPtr Hook(IntPtr h, int m, IntPtr w, IntPtr l, ref bool done) { if (m == (int)msg && w.ToInt32() == 1) Dispatcher.BeginInvoke(new Action(Dock)); return IntPtr.Zero; }
+        internal Island Pill { get { return island; } }
         public static bool Low { get { return Config.Now.Shell.BarLow; } }   // at the bottom of the screen
         bool under = Low; N.APPBARDATA Data() { return new N.APPBARDATA { cb = Marshal.SizeOf(typeof(N.APPBARDATA)), hWnd = H, msg = msg, edge = under ? 3u : 1u }; }
         public void Reset() { appbar = false; Dock(); }

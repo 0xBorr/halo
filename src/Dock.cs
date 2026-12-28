@@ -158,9 +158,9 @@ namespace Halo
             if (d.Pic == null) { d.Pic = new Image { Width = S, Height = S, Stretch = Stretch.Fill, RenderTransform = d.Move, IsHitTestVisible = true }; canvas.Children.Add(d.Pic); }
             string path = d.Path, exe = d.Launcher ? "*halo" : d.Pin != null && d.Pin.Match.IndexOfAny(new[] { '!', '\\', '/' }) < 0 && string.IsNullOrEmpty(d.Id) ? d.Pin.Match : "";
             if (d.Launcher) { d.Pic.Source = LauncherTile(px); return; }
-            if (App.Preview) { d.Pic.Source = Icons.Pixels(d.Id, path, exe, d.Name, px); return; }
-            Image pic = d.Pic; ImageSource b = Icons.Later(d.Id, path, exe, d.Name, px, p => { bool fade = pic.Source == null; pic.Source = p; if (fade) pic.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, Ui.Ms(180)) { FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop }); });
-            if (b != null) pic.Source = b;
+            if (App.Preview) { d.Pic.Source = IconLook.Of(Icons.Pixels(d.Id, path, exe, d.Name, px)); return; }
+            Image pic = d.Pic; ImageSource b = Icons.Later(d.Id, path, exe, d.Name, px, p => { bool fade = pic.Source == null; pic.Source = IconLook.Of(p); if (fade) pic.BeginAnimation(OpacityProperty, new System.Windows.Media.Animation.DoubleAnimation(0, 1, Ui.Ms(180)) { FillBehavior = System.Windows.Media.Animation.FillBehavior.Stop }); });
+            if (b != null) pic.Source = IconLook.Of(b);
         }
         // Halo's own ring on a dark tile, in the same shape and with the same light as the app icons.
         static BitmapSource LauncherTile(int px)
@@ -197,7 +197,9 @@ namespace Halo
             double x = Len / 2 - rest / 2 + Aside; foreach (DockItem d in items) { double g = Ui.Clamp(d.Grow.X, 0, 1.2), cell = (Wide(d) + Gap) * g, c = x + (cell - Gap * g) / 2; if (slideOver && d.C != 0 && d != dragged) { double jump = d.C + shift - c; if (Math.Abs(jump) > 1) d.Off.X += jump; } d.C = c; x += cell; }
         }
         double Aside { get { return bare && Config.Now.Places.Dock != 0 ? Config.Now.Places.Dock * Math.Max(0, Len / 2 - rest / 2 - (Config.Now.Places.Dock < 0 ? 52 : 330)) : 0; } }   // in the bar: at the left after Halo's ring, or before the clock
-        void Dots() { accent = Ui.Accent; Run(); }
+        void Dots() { if (accent != Ui.Accent && Config.Now.DockMore.Icons == "tint") Look(); accent = Ui.Accent; Run(); }
+        void Look() { foreach (DockItem d in items) if (!d.Gone && !d.Sep) { d.Px = 0; Picture(d); } } internal static void Relook() { foreach (Dock d in live) { d.Look(); d.Run(); } }
+        protected override void OnMouseWheel(MouseWheelEventArgs e) { base.OnMouseWheel(e); if (pressed == null && DockWheel.Turn(At(From(e).X), e.Delta, Run)) e.Handled = true; }
 
         // ---- mouse. The icon under the pointer follows from its place, not from WPF, so nothing flickers while icons grow.
         // Every place on the dock belongs to the nearest icon, also its edges and the line in between: no spot where you are on it and not on it.
@@ -305,7 +307,7 @@ namespace Halo
         bool Label(double dt, bool settled)
         {
             DockItem t = shown && pressed == null && hov.X > 0.25 && !(over != null && DockPeek.Shows(over)) ? over : null; bool moving = tipOn.Go(t != null ? 1 : 0, t != null ? 26 : 32, 1, dt, 0.01);
-            if (t != null) { if (tipOn.X < 0.05 || named == null) tipX = new Spring(t.X); named = t; string s = t.Wins.Count > 1 ? t.Wins.Count + " windows" : ""; if (tip.Text != t.Name || more.Text != s) { tip.Text = t.Name; more.Text = s; more.Visibility = s == "" ? Visibility.Collapsed : Visibility.Visible; bubble.Measure(new Size(420, 60)); } }
+            if (t != null) { if (tipOn.X < 0.05 || named == null) tipX = new Spring(t.X); named = t; string s = DockWheel.Say(t) ?? (t.Wins.Count > 1 ? t.Wins.Count + " windows" : ""); if (tip.Text != t.Name || more.Text != s) { tip.Text = t.Name; more.Text = s; more.Visibility = s == "" ? Visibility.Collapsed : Visibility.Visible; bubble.Measure(new Size(420, 60)); } }
             if (named == null) return moving; if (tipOn.X <= 0) { named = null; bubble.Opacity = 0; return moving; }
             moving |= tipX.Go(named.X, 34, 1, dt, 0.2); double w = bubble.DesiredSize.Width, h = bubble.DesiredSize.Height; if (turned) { bubbleAt.X = Snap(Foot + Base + named.W + 12 - (1 - tipOn.X) * 5); bubbleAt.Y = Snap(Ui.Clamp(tipX.X - h / 2, 2, Math.Max(2, Len - h - 2))); bubble.Opacity = Ui.Clamp(tipOn.X, 0, 1); return moving; } bubbleAt.X = Snap(Ui.Clamp(tipX.X - w / 2, 2, Math.Max(2, Len - w - 2))); bubbleAt.Y = Snap(Math.Max(0, WinH - Foot - Base - (named.W) - h - 5 + (1 - tipOn.X) * 5)); bubble.Opacity = Ui.Clamp(tipOn.X, 0, 1); return moving;
         }

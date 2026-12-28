@@ -235,7 +235,7 @@ namespace Halo
             }
             catch { return; }
             if (seen && same) { t.Duration = old.Duration; t.Base = old.Position; return; }
-            if (seen && old != null && age > 3) { t.Duration = t.Base = 0; return; }   // still the previous song's times
+            if (seen && old != null && (age > 3 || pos > 8)) { t.Duration = t.Base = 0; return; }   // still the previous song's times
             t.Duration = len; t.Base = pos + (t.Playing ? age * t.Rate : 0);
         }
 
@@ -400,7 +400,7 @@ namespace Halo
             glow = new Border { Opacity = 0, IsHitTestVisible = false }; pic.HorizontalAlignment = clock.HorizontalAlignment = HorizontalAlignment.Left; clock.TextTrimming = TextTrimming.None;
             picBox.Children.Add(pic); picBox.RenderTransformOrigin = new Point(0.5, 0.5); picBox.RenderTransform = new TransformGroup { Children = { picSize, picAt } }; clock.RenderTransform = clockAt; title.RenderTransform = titleAt; beatsBox.Children.Add(beats); beatsBox.RenderTransform = beatsAt; beats.Tint(Tints.A, Tints.B);
             stage.Background = back; stage.Clip = shape; stage.Children.Add(glow); stage.Children.Add(clock); stage.Children.Add(title); stage.Children.Add(picBox); stage.Children.Add(beatsBox); Child = stage;
-            stage.MouseEnter += delegate { back.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(Color.FromArgb(190, 24, 26, 34), Ui.Ms(110))); }; stage.MouseLeave += delegate { back.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(Color.FromArgb(150, 0, 0, 0), Ui.Ms(190))); Near(false); };
+            stage.MouseEnter += delegate { hot = true; Paint(110); }; stage.MouseLeave += delegate { hot = false; Paint(190); Near(false); };
             stage.MouseMove += delegate(object s, MouseEventArgs e) { Near(OnSong(e.GetPosition(stage).X)); }; ToolTipService.SetInitialShowDelay(stage, 700);
             stage.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { if (OnSong(e.GetPosition(stage).X)) { SongPopup.Dismiss(); SongLink.Player(Media.Now); return; } SongPopup.Dismiss(); Panels.Calendar(b); };
             hold.Tick += delegate { hold.Stop(); say.Goal = 0; Go(); }; quiet.Tick += delegate { quiet.Stop(); song.Goal = 0; Go(); };
@@ -409,6 +409,10 @@ namespace Halo
         // Two places in one pill: the song (cover, title and bars) opens the player; the date and time open the card.
         internal Point? ClockAt() { try { return clock.IsVisible ? (Point?)clock.PointToScreen(new Point(clock.ActualWidth / 2, clock.ActualHeight / 2)) : null; } catch (InvalidOperationException) { return null; } }
         internal Point? Centre() { try { return IsVisible && ActualWidth > 0 ? (Point?)PointToScreen(new Point(ActualWidth / 2, ActualHeight / 2)) : null; } catch (InvalidOperationException) { return null; } }
+        // The pill as one with the words under it (LyricDrop): then it has their solid colour. o: 0 by itself, 1 joined.
+        bool hot; double joined; Color Look { get { return hot ? Color.FromArgb(190, 24, 26, 34) : Color.FromArgb(150, 0, 0, 0); } } void Paint(int ms) { if (joined <= 0) back.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(Look, Ui.Ms(ms))); }
+        internal void Merge(double o) { if (o == joined) return; joined = o; if (o <= 0) { Paint(160); return; } Color a = Look, g = LyricDrop.Ground; back.BeginAnimation(SolidColorBrush.ColorProperty, null); back.Color = Color.FromArgb((byte)(a.A + (255 - a.A) * o), (byte)(a.R + (g.R - a.R) * o), (byte)(a.G + (g.G - a.G) * o), (byte)(a.B + (g.B - a.B) * o)); }
+        internal RECT? Place() { try { if (!IsVisible || ActualWidth <= 0) return null; Rect q = shape.Rect; double at = (ActualWidth - max) / 2; Point p = PointToScreen(new Point(at + q.X, 0)), e = PointToScreen(new Point(at + q.Right, High)); return new RECT((int)Math.Round(p.X), (int)Math.Round(p.Y), (int)Math.Round(e.X), (int)Math.Round(e.Y)); } catch (InvalidOperationException) { return null; } }
         internal double Pill { get { return wide.Goal; } }
         internal bool OnSong(double x) { if (song.Goal <= 0 || Media.Now == null && !App.Preview) return false; if (say.Goal > 0) return true; double l = (max - wide.Goal) / 2; return x < l + TextAt - 2 || x > l + wide.Goal - 32; }
         bool near; void Near(bool on) { if (on == near) return; near = on; pic.Lift(on); stage.Cursor = on ? Cursors.Hand : null; stage.ToolTip = on && Media.Now != null ? "Open " + Media.Now.App : null; }
@@ -478,8 +482,8 @@ namespace Halo
             Track n; bool live, drag; double wish;
             public Player(Track t)
             {
-                Width = 294; dj = DjButton.Make(() => n); dj.Margin = new Thickness(8, 0, 0, 0); if (!Parts.On("dj")) dj.Visibility = Visibility.Collapsed; CornerRadius = new CornerRadius(11); Margin = new Thickness(0, 0, 0, 10);
-                var words = Ui.Col(title, artist.At(0, 1, 0, 0), album.At(0, 1, 0, 0), Ui.Row(app, dj).At(0, 4, 0, 0));
+                Width = 294; dj = DjButton.Make(() => n); dj.Margin = new Thickness(6, 0, 0, 0); var fold = new LyricFold(); var lyric = LyricButton.Make(fold); lyric.Margin = new Thickness(5, 0, 0, 0); if (!Parts.On("dj")) dj.Visibility = Visibility.Collapsed; app.TextTrimming = TextTrimming.CharacterEllipsis; app.MaxWidth = Parts.On("dj") ? 50 : 102; CornerRadius = new CornerRadius(11); Margin = new Thickness(0, 0, 0, 10);
+                var words = Ui.Col(title, artist.At(0, 1, 0, 0), album.At(0, 1, 0, 0), Ui.Row(app, dj, lyric).At(0, 4, 0, 0));
                 title.Link("Open the song", () => SongLink.Go(n, "song")); artist.Link("Open the artist", () => SongLink.Go(n, "artist")); album.Link("Open the album", () => SongLink.Go(n, "album"));
                 pic.Cursor = Cursors.Hand; pic.ToolTip = "Open the album"; pic.MouseEnter += delegate { pic.Lift(true); }; pic.MouseLeave += delegate { pic.Lift(false); }; pic.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; SongLink.Go(n, "album"); }; words.VerticalAlignment = VerticalAlignment.Center; var top = Ui.Row(pic, words.At(14, 0, 0, 0));
                 fill = new Border { Height = 4, CornerRadius = new CornerRadius(2), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Width = 0 };
@@ -489,7 +493,7 @@ namespace Halo
                 shuf = Clocks.Key("\uE8B1", 14, 34, 32, "shuffle", "Shuffle"); prev = Clocks.Key("\uE892", 16, 38, 32, "prev", "Previous"); next = Clocks.Key("\uE893", 16, 38, 32, "next", "Next"); rep = Clocks.Key("\uE8EE", 14, 34, 32, "repeat", "Repeat"); shufI = (TextBlock)shuf.Child; repI = (TextBlock)rep.Child;
                 glyph = Ui.I("\uE768", 15); glyph.Foreground = Ui.B(255, 18, 20, 28); play = new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(19), Background = Ui.White, Child = glyph, ToolTip = "Play or pause", Margin = new Thickness(12, 0, 12, 0) };
                 play.MouseEnter += delegate { play.Background = Brushes.White; }; play.MouseLeave += delegate { play.Background = Ui.White; }; play.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; Media.Do("play"); };
-                var keys = Ui.Row(shuf, prev, play, next, rep); keys.HorizontalAlignment = HorizontalAlignment.Center; var all = new Grid(); all.Children.Add(flow); all.Children.Add(Ui.Col(top, seek, times, keys, volume).At(12, 12, 12, 12)); Child = all;
+                var keys = Ui.Row(shuf, prev, play, next, rep); keys.HorizontalAlignment = HorizontalAlignment.Center; var all = new Grid(); all.Children.Add(flow); all.Children.Add(Ui.Col(top, fold, seek, times, keys, volume).At(12, 12, 12, 12)); Child = all;
                 seek.MouseEnter += delegate { if (n != null && n.CanSeek) Clocks.To(knob, 1, 120); }; seek.MouseLeave += delegate { if (!drag) Clocks.To(knob, 0, 180); };
                 seek.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; if (n == null || !n.CanSeek || n.Duration <= 0) return; drag = seek.CaptureMouse(); Drag(e); };
                 seek.MouseMove += delegate(object s, MouseEventArgs e) { if (drag) Drag(e); };
@@ -523,7 +527,7 @@ namespace Halo
     // A small glass card at the top that announces a new song. It never takes the focus; over a game or a full screen window it lets every click through.
     public class SongPopup : GlassWindow
     {
-        const double W = 348, Tall = 96, Words = 238; static SongPopup it;
+        const double W = 348, Tall = 96, Words = 238; static SongPopup it; public static bool Up { get { return it != null && it.shown; } }
         readonly CoverBox pic = new CoverBox(72, 9); readonly Roller title = new Roller(15, null, true, Words, false), artist = new Roller(13, Ui.B(200, 255, 255, 255), false, Words, false); readonly TextBlock app = Ui.T("", 11.5, Ui.Dim, false), glyph; readonly Flow flow = new Flow(8); readonly Border light, glow, prev, play, next, fill; readonly StackPanel keys; internal readonly Grid Body = new Grid();
         readonly DispatcherTimer hold = new DispatcherTimer(), tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) }; readonly Glide y = new Glide(), kick = new Glide(); readonly ScaleTransform grow = new ScaleTransform(1, 1); bool shown, leaving, moving, closed; long last; Track n;
 

@@ -124,9 +124,9 @@ namespace Halo
                 if (!Parts.On("card") || Media.Now != null && song.Child != null) return; var mc = MusicCard.Make(); if (mc != null || song.Child != null) song.Child = mc;
             }; music();
             Action wx = delegate { sky.Child = Sky(); }; wx();
-            // Not higher than two thirds of the screen: music and weather stay, your dates scroll when they have to. On a low screen the whole month still fits when there is room for it.
-            var roll = new SetScroll(Ui.Col(cal, view.List)); Action size = delegate { double room = b.Room / b.M.Scale - 34, most = Math.Min(room, Math.Max(430, b.M.Full.H / b.M.Scale * 0.66) - 26), used = 0; foreach (Border x in new[] { song, sky }) { x.Measure(new Size(294, 2000)); used += x.DesiredSize.Height; } roll.MaxHeight = Math.Max(180, Math.Max(most - used, Math.Min(262, room - used))); }; size();
-            f = new Flyout(b.M, "calendar", Ui.Col(song, sky, roll), 320); view.Fit = delegate { size(); f.Refit(); }; Action media = delegate { music(); f.Dispatcher.BeginInvoke(new Action(view.Fit)); }, air = delegate { wx(); view.Fit(); };
+            // Not higher than three quarters of the screen: music and weather stay, your dates scroll when they have to. On a low screen the whole month still fits when there is room for it.
+            var roll = new SetScroll(Ui.Col(cal, view.List)); Action size = delegate { double room = b.Room / b.M.Scale - 34, most = Math.Min(room, Math.Max(430, b.M.Full.H / b.M.Scale * 0.74) - 26), used = 0; foreach (Border x in new[] { song, sky }) { x.Measure(new Size(294, 2000)); used += x.DesiredSize.Height; } roll.MaxHeight = Math.Max(180, Math.Max(most - used, Math.Min(262, room - used))); }; size();
+            song.SizeChanged += delegate { if (f != null) f.Dispatcher.BeginInvoke(new Action(view.Fit)); }; f = new Flyout(b.M, "calendar", Ui.Col(song, sky, roll), 320); view.Fit = delegate { size(); f.Refit(); }; Action media = delegate { music(); f.Dispatcher.BeginInvoke(new Action(view.Fit)); }, air = delegate { wx(); view.Fit(); };
             Action dates = delegate { show(0); if (!view.Typing) view.Show(); }; if (!App.Preview) { Media.Changed += media; Weather.Changed += air; Dates.Changed += dates; f.Closed += delegate { Media.Changed -= media; Weather.Changed -= air; Dates.Changed -= dates; }; }
             f.Drop(b.Middle, b.Under, true);
         }

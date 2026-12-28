@@ -58,6 +58,7 @@ namespace Halo
         #endregion
 
         static readonly List<Beats> users = new List<Beats>(); static volatile Beats[] views = new Beats[0]; static readonly AutoResetEvent wake = new AutoResetEvent(false); static volatile int turn; static volatile string id = ""; static Dispatcher ui; static int busy, faults; internal static Func<double, double> Fake; internal static bool Test;   // tests
+        public static volatile float Loud;   // 0 to 1, while the dancing bars listen
         public static void Song(string app) { id = app ?? ""; }
         public static void Join(Beats b) { if (users.Contains(b)) return; users.Add(b); views = users.ToArray(); if (users.Count > 1) return; ui = Dispatcher.CurrentDispatcher; int me = ++turn; new Thread(delegate() { Loop(me); }) { IsBackground = true, Name = "Halo meter", Priority = ThreadPriority.BelowNormal }.Start(); }
         public static void Part(Beats b) { if (!users.Remove(b)) return; views = users.ToArray(); if (users.Count == 0) turn++; wake.Set(); }
@@ -115,7 +116,7 @@ namespace Halo
                         retry -= t; if (now != want || silent > 4 && retry <= 0 || m == null && retry <= 0) { Free(m); m = null; now = want; silent = 0; retry = 3; m = Find(want); }   // another program, another device, or not there yet
                         if (m != null && m.GetPeakValue(out v) < 0) { Free(m); m = null; v = 0; } if (v < 0.0005f) { silent += t; v = 0; } else silent = 0;
                     }
-                    d.Feed(v, t); int off = 0; for (int i = 0; i < Dance.N; i++) { next[i] = (int)Math.Round(d[i] * Beats.Steps); off += Math.Abs(next[i] - shown[i]); } bool diff = off > 2 || off > 0 && v == 0; if (diff) Array.Copy(next, shown, next.Length);   // a hair of movement is not worth a picture
+                    Loud = v; d.Feed(v, t); int off = 0; for (int i = 0; i < Dance.N; i++) { next[i] = (int)Math.Round(d[i] * Beats.Steps); off += Math.Abs(next[i] - shown[i]); } bool diff = off > 2 || off > 0 && v == 0; if (diff) Array.Copy(next, shown, next.Length);   // a hair of movement is not worth a picture
                     Beats[] now5 = views; bool plain = false;
                     foreach (Beats b in now5)
                     {
