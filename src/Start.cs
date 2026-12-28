@@ -644,7 +644,7 @@ namespace Halo
         static void Launch(AppItem app, Pin pin, bool admin)
         {
             string target = app != null ? "shell:AppsFolder\\" + app.Id : pin.Target;
-            StartMenu.Leave(delegate { StartMenu.Used(target); if (admin) Admin(target); else Apps.Open(target, null); });
+            StartMenu.Leave(delegate { StartMenu.Used(target); if (admin && !(Parts.On("tasks") && TaskHub.Is(target))) Admin(target); else Apps.Open(target, null); });
         }
         static void Admin(string target)
         {   // Windows asks for permission first; that may take a while, so not on the UI thread

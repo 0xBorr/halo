@@ -34,16 +34,16 @@ namespace Halo
     class ToolView : Grid
     {
         public const double Bar = 46; public static bool Sync;   // Sync: load on this thread (pictures and tests)
-        public readonly ToolApp App; public readonly SetField Field; public Action OnMin, OnMax, OnClose; public bool Dead; readonly TextBlock name, max, news, busy; readonly Border tag, strip; readonly SetTap act; readonly DispatcherTimer hide, typed; Grid ask; Action askNo; Func<string> askYes; TextBlock askBad; Action actGo; int loads;
+        public readonly ToolApp App; public readonly SetField Field; public Action OnMin, OnMax, OnClose; public bool Dead; readonly WinKeys keys; readonly TextBlock name, news, busy; readonly Border tag, strip; readonly SetTap act; readonly DispatcherTimer hide, typed; Grid ask; Action askNo; Func<string> askYes; TextBlock askBad; Action actGo; int loads;
         public ToolView(ToolDef d, ToolApp app)
         {
             App = app; app.View = this; SetPaint.Fresh(); Background = Ui.Clear; ClipToBounds = true; RowDefinitions.Add(new RowDefinition { Height = new GridLength(Bar) }); RowDefinitions.Add(new RowDefinition());
             var icon = new Border { Width = 22, Height = 22, Child = SetPaint.Icon(d.Glyph, 16, SetPaint.Accent) }; name = Ui.T(d.Name, 13, null, true).At(9, 0, 0, 1); tag = new Border { Child = Ui.T("Administrator", 11, SetPaint.Ink, true), Background = SetPaint.Accent, CornerRadius = new CornerRadius(6), Padding = new Thickness(7, 2, 7, 3), Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Tools.Admin && !Halo.App.Preview ? Visibility.Visible : Visibility.Collapsed };
-            busy = Ui.T("", 11.5, Ui.Dim, false).At(12, 0, 0, 0); var left = Ui.Row(icon, name, tag, busy).At(16, 0, 12, 0); left.IsHitTestVisible = false;
-            var mini = SetTap.Glyph("\uE921", "Minimise", () => { if (OnMin != null) OnMin(); }, 9); var big = SetTap.Glyph("\uE922", "Maximise", () => { if (OnMax != null) OnMax(); }, 9); var shut = SetTap.Glyph("\uE8BB", "Close", () => { if (OnClose != null) OnClose(); }, 9); max = (TextBlock)big.Child; foreach (var x in new[] { mini, big, shut }) { x.Focusable = false; x.Width = 36; }
-            var more = SetTap.Glyph("\uE712", "More", () => More(d), 13); more.Focusable = false; var right = Ui.Row(more, mini, big, shut).At(8, 0, 8, 0);
+            busy = Ui.T("", 11.5, Ui.Dim, false).At(12, 0, 0, 0); var said = Ui.Row(icon, name, tag, busy); said.IsHitTestVisible = false; StackPanel left = null;
+            keys = new WinKeys(() => { if (OnMin != null) OnMin(); }, () => { if (OnMax != null) OnMax(); }, () => { if (OnClose != null) OnClose(); }, Bar);
+            var more = SetTap.Glyph("\uE712", "More", () => More(d), 13); more.Focusable = false; more.VerticalAlignment = VerticalAlignment.Center; var right = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(8, 0, 0, 0) }; right.Children.Add(more); right.Children.Add(keys.Right);
             Field = new SetField("", app.Hint, "\uE721", null, false); typed = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(140) }; typed.Tick += delegate { typed.Stop(); if (!Dead) App.Find(Field.Box.Text.Trim()); }; Field.Box.TextChanged += delegate { typed.Stop(); if (Sync) App.Find(Field.Box.Text.Trim()); else typed.Start(); };
-            var top = new DockPanel(); DockPanel.SetDock(left, Edge.Left); top.Children.Add(left); DockPanel.SetDock(right, Edge.Right); top.Children.Add(right); top.Children.Add(new Border { Child = Field, MaxWidth = 340, VerticalAlignment = VerticalAlignment.Center, Visibility = app.Hint == "" ? Visibility.Collapsed : Visibility.Visible }); Children.Add(top);
+            left = Ui.Row(keys.Left, said).At(16, 0, 12, 0); var top = new DockPanel(); DockPanel.SetDock(left, Edge.Left); top.Children.Add(left); DockPanel.SetDock(right, Edge.Right); top.Children.Add(right); top.Children.Add(new Border { Child = Field, MaxWidth = 340, VerticalAlignment = VerticalAlignment.Center, Visibility = app.Hint == "" ? Visibility.Collapsed : Visibility.Visible }); Children.Add(top);
             SetRow(app.Body, 1); Children.Add(app.Body);
             news = SetPaint.Wrap("", 12.5, null, false); act = new SetTap(Ui.T("", 12.5, null, true), delegate { Action g = actGo; strip.Visibility = Visibility.Collapsed; if (g != null) g(); }, 24, 42) { Padding = new Thickness(12, 4, 12, 5), Margin = new Thickness(14, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
             var close = SetTap.Glyph("\uE8BB", "Close", () => strip.Visibility = Visibility.Collapsed, 8); close.Margin = new Thickness(6, 0, -8, 0); var line = new DockPanel(); DockPanel.SetDock(close, Edge.Right); line.Children.Add(close); DockPanel.SetDock(act, Edge.Right); line.Children.Add(act); line.Children.Add(news);
@@ -58,7 +58,7 @@ namespace Halo
         // Opens this tool again with the rights of an administrator, at the same place, and closes this window when that worked.
         public void AsAdmin(string id) { string part = App.Place; Load("Waiting for Windows\u2026", () => Tools.AsAdmin(id, part), s => { if (s != "") Say(s, true); else if (OnClose != null) OnClose(); }); }
 
-        public void Zoomed(bool on) { max.Text = on ? "\uE923" : "\uE922"; }
+        public void Zoomed(bool on) { keys.Zoomed(on); }
         public bool Caption(Point p)
         {
             if (p.Y < 0 || p.Y > Bar || ask != null) return false; var on = InputHitTest(p) as DependencyObject; for (; on != null && on != this; on = VisualTreeHelper.GetParent(on)) if (on is SetTap || on is SetField) return false; return true;

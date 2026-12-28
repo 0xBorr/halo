@@ -91,7 +91,7 @@ namespace Halo
     // The workspaces: small dots, larger when something is open there, and a pill on the current one. The pill's front runs ahead of its tail, and the dots make room.
     class Spaces : FrameworkElement
     {
-        const double Dot = 6, Pitch = 15, Pill = 20, Pad = 9; readonly int n; readonly DrawingVisual ink = new DrawingVisual(); readonly Spring[] move, used, hot; readonly bool[] full; Spring l, r; int cur = -1, over = -1; double lw = 30, rw = 30; bool run; TimeSpan last; readonly Brush pill;
+        const double Pill = 20, Pad = 9; readonly bool figures = Feel.Numbers; readonly double Dot = Feel.Numbers ? 20 : 6, Pitch = Feel.Numbers ? 24 : 15; Geometry[] signs; readonly int n; readonly DrawingVisual ink = new DrawingVisual(); readonly Spring[] move, used, hot; readonly bool[] full; Spring l, r; int cur = -1, over = -1; double lw = 30, rw = 30; bool run; TimeSpan last; readonly Brush pill;
         static readonly Brush[] shade = Enumerable.Range(0, 32).Select(i => Ui.B((byte)(i * 255 / 31), 255, 255, 255)).ToArray();
         public event Action<int> Pick;
         public Spaces(int count)
@@ -124,9 +124,19 @@ namespace Halo
             for (int i = 0; i < n; i++) { on |= move[i].Go(i > cur ? 1 : 0, 24, 1, dt, 0.005); on |= used[i].Go(full[i] ? 1 : 0, 22, 1, dt, 0.01); on |= hot[i].Go(i == over && i != cur ? 1 : 0, 30, 1, dt, 0.01); }
             Paint(); if (!on) Stop();
         }
+        // Numbers instead of dots: the one you are on has a tile in the accent colour that glides along.
+        void Figures(double y)
+        {
+            if (signs == null) signs = Enumerable.Range(1, n).Select(i => { var f = new FormattedText(i.ToString(), System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(Feel.BarFont, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), 12.5, Brushes.White); Geometry g = f.BuildGeometry(new Point()); Rect b = g.Bounds; g = g.Clone(); g.Transform = new TranslateTransform(-b.X - b.Width / 2, -b.Y - b.Height / 2); g.Freeze(); return g; }).ToArray();
+            using (DrawingContext d = ink.RenderOpen())
+            {
+                for (int i = 0; i < n; i++) if (hot[i].X > 0.02) d.DrawRoundedRectangle(shade[(int)(4 * hot[i].X)], null, new Rect(Pad + i * Pitch, y - 10, Pill, 20), 5, 5); d.DrawRoundedRectangle(pill, null, new Rect(l.X, y - 10, Math.Max(4, r.X - l.X), 20), 5, 5);
+                for (int i = 0; i < n; i++) { double x = Pad + i * Pitch + Pill / 2; bool on = x > l.X && x < r.X; d.PushTransform(new TranslateTransform(x, y)); d.DrawGeometry(on ? SetPaint.Ink : shade[(int)(Ui.Clamp(0.42 + 0.5 * used[i].X + 0.2 * hot[i].X, 0, 1) * 31)], null, signs[i]); d.Pop(); }
+            }
+        }
         void Paint()
         {
-            if (cur < 0) return; double y = Math.Round(ActualHeight / 2 * 2) / 2;
+            if (cur < 0) return; double y = Math.Round(ActualHeight / 2 * 2) / 2; if (figures) { Figures(y); return; }
             using (DrawingContext d = ink.RenderOpen())
             {
                 for (int i = 0; i < n; i++)
@@ -169,7 +179,7 @@ namespace Halo
         readonly ActiveApp app; readonly TextBlock vol, weather; readonly Glyph volIcon, net, sky; readonly Spaces spaces; readonly Border weatherBox, frame; readonly Island island; readonly Bell bell; bool appbar, flush; uint msg; readonly bool full;
         public Bar(Mon m) : base(m)
         {
-            full = m.Full.W >= 1500; Tiler t = App.Tiler; flush = Config.Now.Gap == 0; Radius = flush ? 0 : 8;
+            full = m.Full.W >= 1500; FontFamily = Feel.BarFont; Tiler t = App.Tiler; flush = Config.Now.Gap == 0; Radius = flush ? 0 : 8;
             var mark = new Logo(20); var turn = new RotateTransform(); mark.RenderTransform = turn; mark.RenderTransformOrigin = new Point(0.5, 0.5);
             var home = Cell(mark, delegate { Panels.Home(this); }, null); home.MouseEnter += delegate { Turn(turn, 90); }; home.MouseLeave += delegate { Turn(turn, 0); };
             spaces = new Spaces(Rooms.Count) { ToolTip = "Workspaces: Win+1 to 9" }; spaces.Pick += n => t.Go(M, n, true);
@@ -271,7 +281,7 @@ namespace Halo
         public void Tick()
         {
             if (flush != (Config.Now.Gap == 0)) { flush = !flush; Radius = flush ? 0 : 8; Shape(); if (H != IntPtr.Zero) { N.Attr(H, 33, flush ? 1 : Themes.Corner); Dock(); } }   // the gap was set to or from zero
-            if (under) { double gone = Math.Round(-(island.Width - island.Pill) / 2), room = Math.Round(island.Pill + 10); if (island.Margin.Right != gone || rightSide.Margin.Right != room) { island.HorizontalAlignment = HorizontalAlignment.Right; island.Margin = new Thickness(0, 0, gone, 0); rightSide.Margin = new Thickness(0, 0, room, 0); } }   // the clock stands at the right
+            if (under || Feel.Clock == "end") { double gone = Math.Round(-(island.Width - island.Pill) / 2), room = Math.Round(island.Pill + 10); if (island.Margin.Right != gone || rightSide.Margin.Right != room) { island.HorizontalAlignment = HorizontalAlignment.Right; island.Margin = new Thickness(0, 0, gone, 0); rightSide.Margin = new Thickness(0, 0, room, 0); } }   // the clock stands at the right
             island.Tick(); if (unchecked((uint)(Environment.TickCount - beat)) > 900) { beat = Environment.TickCount; if (Battery.Here != had) { had = !had; Pieces(); } cells.Tick(false); } AudioLevel l = Audio.Level(false); int v; if (l.Has) v = l.Muted ? -(int)Math.Round(l.Percent) - 1 : (int)Math.Round(l.Percent); else if (!Audio.Loaded) v = Volume.Get(); else v = -1;
             bool mute = v < 0; int p = mute ? -v - 1 : v; string s = p + "%"; if (vol.Text != s) vol.Text = s; Brush b = mute ? Ui.Dim : Ui.White; if (vol.Foreground != b) vol.Foreground = b; volIcon.Kind = Glyph.Sound(p, mute);
         }

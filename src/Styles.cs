@@ -11,9 +11,10 @@ namespace Halo
         public string DockForm { get; set; } public int DockPlace { get; set; } public int DockIcon { get; set; } public double DockZoom { get; set; } public bool DockHide { get; set; } public bool DockAll { get; set; }
         public bool Tiling { get; set; } public string Lines { get; set; } public string Open { get; set; } public string Close { get; set; } public int Ms { get; set; }
         public List<string> Off { get; set; } public List<string> Extra { get; set; } public List<string> Left { get; set; } public List<string> Right { get; set; }
+        public string Keys { get; set; } public string Marks { get; set; } public string Rooms { get; set; } public string Clock { get; set; } public string Face { get; set; }   // see Feel
         public DeskStyle()
         {
-            Id = Name = What = ""; Accent = "#8AB4FF"; Tint = Themes.Plain; Glass = 50; Corners = 2; BarHeight = 32; DockForm = "float"; DockIcon = 44; DockZoom = 1.45; DockHide = DockAll = true; Lines = "all"; Open = "genie"; Close = "dock"; Ms = 190; Off = new List<string>(); Extra = new List<string>(); Left = PlaceSet.Left0.ToList(); Right = PlaceSet.Right0.ToList();
+            Id = Name = What = ""; Accent = "#8AB4FF"; Tint = Themes.Plain; Glass = 50; Corners = 2; BarHeight = 32; DockForm = "float"; DockIcon = 44; DockZoom = 1.45; DockHide = DockAll = true; Lines = "all"; Open = "genie"; Close = "dock"; Ms = 190; Off = new List<string>(); Extra = new List<string>(); Keys = Marks = Rooms = Clock = "halo"; Face = ""; Left = PlaceSet.Left0.ToList(); Right = PlaceSet.Right0.ToList();
         }
         public DeskStyle Copy() { var s = (DeskStyle)MemberwiseClone(); s.Off = Off.ToList(); s.Extra = Extra.ToList(); s.Left = Left.ToList(); s.Right = Right.ToList(); return s; }
     }
@@ -25,20 +26,20 @@ namespace Halo
         internal static readonly string[] Own = { "bar", "dock", "spaces", "title", "song", "beats", "date", "weather", "layout", "tray", "sound", "network", "battery", "gear", "bell" };
         public static readonly DeskStyle[] All = {
             new DeskStyle { Id = "halo", Name = "Halo", What = "A thin bar at the top, and a dock that comes when you need it" },
-            new DeskStyle { Id = "mac", Name = "macOS style", What = "A floating dock that is always there, with icons that swell under the pointer", Accent = "#7CC4FF", Tint = "#1B1C22", Glass = 30, BarHeight = 28, DockIcon = 50, DockZoom = 1.65, DockHide = false, DockAll = false, Lines = "off", Off = { "spaces", "weather", "layout", "tray" } }.Order("title,spaces", "tray,battery,sound,network,weather,layout,bell,gear"),
-            new DeskStyle { Id = "win11", Name = "Windows 11 style", What = "One taskbar at the bottom: apps in the middle, the clock at the right", Accent = "#6FD0F2", Tint = "#1A1D24", Glass = 60, BarHeight = 50, BarLow = true, DockForm = "bar", DockIcon = 28, DockZoom = 1, DockHide = false, Lines = "off", Open = "bubble", Off = { "title", "layout", "spaces" } }.Order("weather,spaces,title", "tray,layout,network,sound,battery,gear,bell"),
-            new DeskStyle { Id = "win10", Name = "Windows 10 style", What = "A straight, dark taskbar with your apps at the left", Accent = "#7CC4FF", Tint = "#0E1014", Glass = 85, Corners = 0, BarHeight = 46, BarLow = true, DockForm = "bar", DockPlace = -1, DockIcon = 24, DockZoom = 1, DockHide = false, Lines = "off", Open = "bubble", Ms = 120, Off = { "title", "layout", "spaces", "weather", "song", "beats" } }.Order("spaces,title,weather", "tray,layout,network,sound,battery,gear,bell"),
-            new DeskStyle { Id = "ubuntu", Name = "Ubuntu style", What = "The dock stands at the left, a slim bar at the top", Accent = "#FF9E7D", Tint = "#1F0D19", Glass = 75, BarHeight = 28, DockForm = "left", DockIcon = 44, DockZoom = 1, DockHide = false, Off = { "layout", "tray", "weather", "beats" } }.Order("title,spaces", "tray,weather,layout,network,sound,battery,gear,bell"),
-            new DeskStyle { Id = "hypr", Name = "Hyprland style", What = "Windows lay themselves in tiles, with space around them. Made for the keyboard", Accent = "#CBA0FF", Tint = "#101018", Glass = 35, BarHeight = 34, Gap = 10, Tiling = true, Open = "bubble", Close = "none", Ms = 120, Off = { "dock", "gear", "weather" }, Extra = { "pulse" } }.Order("spaces,title", "pulse,weather,layout,tray,sound,network,battery,gear,bell"),
-            new DeskStyle { Id = "zen", Name = "Zen", What = "An empty screen. Press the Windows key, or touch the bottom edge", Accent = "#D6D9E0", Tint = "#121212", Glass = 65, DockIcon = 40, DockZoom = 1.2, DockAll = false, Lines = "off", Close = "ash", Ms = 280, Off = { "bar" } },
-            new DeskStyle { Id = "cockpit", Name = "Cockpit", What = "Everything in sight: meters, clipboard, screenshots and a dock on every screen", Accent = "#6FDDB0", Tint = "#0B1716", Glass = 70, Corners = 1, BarHeight = 36, DockIcon = 38, DockZoom = 1.2, DockHide = false, Ms = 120, Extra = { "pulse", "shot", "clip", "night", "power" } } };
+            new DeskStyle { Id = "mac", Name = "macOS style", What = "A floating dock that is always there, with icons that swell under the pointer", Keys = "mac", Marks = "dot", Clock = "end", Face = Faces.Inter, Accent = "#4DA3FF", Tint = "#1E1E22", Glass = 30, BarHeight = 28, DockIcon = 50, DockZoom = 1.65, DockHide = false, DockAll = false, Lines = "off", Off = { "spaces", "weather", "layout", "tray" } }.Order("title,spaces", "tray,battery,sound,network,weather,layout,bell,gear"),
+            new DeskStyle { Id = "win11", Name = "Windows 11 style", What = "One taskbar at the bottom: apps in the middle, the clock at the right", Keys = "win", Marks = "line", Clock = "two", Accent = "#4CC2FF", Tint = "#1C2027", Glass = 60, BarHeight = 50, BarLow = true, DockForm = "bar", DockIcon = 28, DockZoom = 1, DockHide = false, Lines = "off", Open = "bubble", Off = { "title", "layout", "spaces" } }.Order("weather,spaces,title", "tray,layout,network,sound,battery,gear,bell"),
+            new DeskStyle { Id = "win10", Name = "Windows 10 style", What = "A straight, dark taskbar with your apps at the left", Keys = "win", Marks = "wide", Clock = "two", Accent = "#4AA0EE", Tint = "#101010", Glass = 85, Corners = 0, BarHeight = 46, BarLow = true, DockForm = "bar", DockPlace = -1, DockIcon = 24, DockZoom = 1, DockHide = false, Lines = "off", Open = "bubble", Ms = 120, Off = { "title", "layout", "spaces", "weather", "song", "beats" } }.Order("spaces,title,weather", "tray,layout,network,sound,battery,gear,bell"),
+            new DeskStyle { Id = "ubuntu", Name = "Ubuntu style", What = "The dock stands at the left, a slim bar at the top", Keys = "ubuntu", Marks = "dots", Clock = "plain", Accent = "#F27B50", Tint = "#2C0F22", Glass = 75, BarHeight = 28, DockForm = "left", DockIcon = 44, DockZoom = 1, DockHide = false, Off = { "layout", "tray", "weather", "beats" } }.Order("title,spaces", "tray,weather,layout,network,sound,battery,gear,bell"),
+            new DeskStyle { Id = "hypr", Name = "Hyprland style", What = "Windows lay themselves in tiles, with space around them. Made for the keyboard", Keys = "quiet", Rooms = "numbers", Accent = "#CBA6F7", Tint = "#1E1E2E", Glass = 35, BarHeight = 34, Gap = 10, Tiling = true, Open = "bubble", Close = "none", Ms = 120, Off = { "dock", "gear", "weather" }, Extra = { "pulse" } }.Order("spaces,title", "pulse,weather,layout,tray,sound,network,battery,gear,bell"),
+            new DeskStyle { Id = "zen", Name = "Zen", What = "An empty screen. Press the Windows key, or touch the bottom edge", Keys = "quiet", Accent = "#D6D9E0", Tint = "#121212", Glass = 65, DockIcon = 40, DockZoom = 1.2, DockAll = false, Lines = "off", Close = "ash", Ms = 280, Off = { "bar" } },
+            new DeskStyle { Id = "cockpit", Name = "Cockpit", What = "Everything in sight: meters, clipboard, screenshots and a dock on every screen", Rooms = "numbers", Accent = "#6FDDB0", Tint = "#0B1716", Glass = 70, Corners = 1, BarHeight = 36, DockIcon = 38, DockZoom = 1.2, DockHide = false, Ms = 120, Extra = { "pulse", "shot", "clip", "night", "power" } } };
         static DeskStyle Order(this DeskStyle s, string left, string right) { s.Left = left.Split(',').ToList(); s.Right = right.Split(',').ToList(); return s; }
         public static DeskStyle Find(string id) { return All.FirstOrDefault(s => s.Id == id); }
 
         // How it is now, so that you can always go back.
         public static DeskStyle Now()
         {
-            Config k = Config.Now; PlaceSet p = k.Places.Clean(); return new DeskStyle { Id = k.Style ?? "", Name = "Before", Accent = k.Accent, Tint = k.Theme.Tint, Glass = k.Theme.Glass, Corners = k.Theme.Corners, BarHeight = k.BarHeight, BarLow = k.Shell.BarLow, Gap = k.Gap, DockForm = k.Shell.DockForm, DockPlace = p.Dock, DockIcon = k.DockIcon, DockZoom = k.DockZoom, DockHide = k.DockAutoHide, DockAll = k.Shell.DockAll, Tiling = k.Tiling, Lines = k.KeySet.Lines, Open = k.Moves.Open, Close = k.Moves.Close, Ms = k.AnimationMs, Off = Own.Where(x => !Parts.On(x)).ToList(), Extra = k.Shell.Extra.ToList(), Left = p.Left.ToList(), Right = p.Right.ToList() };
+            Config k = Config.Now; PlaceSet p = k.Places.Clean(); return new DeskStyle { Id = k.Style ?? "", Name = "Before", Accent = k.Accent, Tint = k.Theme.Tint, Glass = k.Theme.Glass, Corners = k.Theme.Corners, BarHeight = k.BarHeight, BarLow = k.Shell.BarLow, Gap = k.Gap, DockForm = k.Shell.DockForm, DockPlace = p.Dock, DockIcon = k.DockIcon, DockZoom = k.DockZoom, DockHide = k.DockAutoHide, DockAll = k.Shell.DockAll, Tiling = k.Tiling, Lines = k.KeySet.Lines, Open = k.Moves.Open, Close = k.Moves.Close, Ms = k.AnimationMs, Off = Own.Where(x => !Parts.On(x)).ToList(), Extra = k.Shell.Extra.ToList(), Left = p.Left.ToList(), Right = p.Right.ToList(), Keys = Feel.Key, Marks = Feel.Mark, Rooms = Feel.Numbers ? "numbers" : "halo", Clock = Feel.Clock, Face = k.Face.Name };
         }
         // Only the settings; Show puts it on the screen.
         public static void Put(DeskStyle s)
@@ -46,7 +47,7 @@ namespace Halo
             Config k = Config.Now; k.FormWas = null; k.Accent = s.Accent; k.Theme.Tint = s.Tint; k.Theme.Glass = s.Glass; k.Theme.Corners = s.Corners; k.BarHeight = s.BarHeight; k.Shell.BarLow = s.BarLow; k.Gap = s.Gap; k.Shell.DockForm = s.DockForm; k.DockIcon = s.DockIcon; k.DockZoom = s.DockZoom; k.DockAutoHide = s.DockHide; k.Shell.DockAll = s.DockAll;
             k.KeySet.Lines = s.Lines; k.Moves.Open = s.Open; k.Moves.Close = s.Close; k.AnimationMs = s.Ms; k.Shell.Extra = BarNew.Keep(s.Extra, k.Shell.Extra); k.Places = new PlaceSet { Left = s.Left.ToList(), Right = s.Right.ToList(), Dock = s.DockPlace };
             foreach (string id in Own.Where(x => !s.Off.Contains(x)).Concat(Own.Where(x => s.Off.Contains(x)))) k.Parts.Set(id, !s.Off.Contains(id));   // on first: one of bar, dock and search always has to stay
-            if (App.Tiler != null && !App.Preview) App.Tiler.SetTiling(s.Tiling); k.Tiling = s.Tiling; k.Style = s.Id;
+            if (App.Tiler != null && !App.Preview) App.Tiler.SetTiling(s.Tiling); k.Tiling = s.Tiling; k.Style = s.Id; Feel.Put(k, s);
         }
         // The strips of the bar and the dock change, and Windows then sometimes brings windows back that you had put away. They go back at once, and the window you were in stays in front.
         static void Calm()
@@ -62,7 +63,7 @@ namespace Halo
                 }; t.Start();
             }
         }
-        public static void Show() { if (App.Preview) return; Calm(); Themes.Paint(true); Notify.Gate(); Weather.Refresh(); if (App.Tiler != null) { App.Tiler.Lines(false); App.Tiler.Soon(); } }
+        public static void Show() { if (App.Preview) return; Calm(); Feel.Show(); Themes.Paint(true); Notify.Gate(); Weather.Refresh(); if (App.Tiler != null) { App.Tiler.Lines(false); App.Tiler.Soon(); } }
         public static void Use(DeskStyle s) { DeskStyle was = Now(); Put(s); Config.Now.StyleBefore = was; if (!App.Preview) Config.Save(); SetPaint.Glide(); Show(); }
         // What the parts of the setup screen are in this style. Null: a style says nothing about it.
         public static bool? Says(DeskStyle s, string part) { if (part == "hide") return s.DockHide; if (part == "dockall") return s.DockAll; if (part == "song") return null; return Own.Contains(part) ? !s.Off.Contains(part) : (bool?)null; }
@@ -81,12 +82,13 @@ namespace Halo
                 var tap = new SetTap(card, delegate { Use(s); p.View.Again(); }, 1, 14) { CornerRadius = new CornerRadius(15), BorderThickness = new Thickness(0), Pushes = false }; tap.MouseEnter += delegate { big.S = s; }; tap.MouseLeave += delegate { big.S = now; }; System.Windows.Automation.AutomationProperties.SetName(tap, s.Name); grid.Children.Add(tap);
             }
             p.Children.Add(new Border { Child = big, CornerRadius = new CornerRadius(16), BorderBrush = SetHalo.Rim, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 0, 14) }); p.Children.Add(grid);
-            DeskStyle before = Config.Now.StyleBefore; var back = SetTap.Button("Go back", delegate { if (Config.Now.StyleBefore != null) { Use(Config.Now.StyleBefore); p.View.Again(); } }, 0); if (before == null) { back.IsEnabled = false; back.Opacity = 0.4; }
+            Feel.Rows(p); DeskStyle before = Config.Now.StyleBefore; var back = SetTap.Button("Go back", delegate { if (Config.Now.StyleBefore != null) { Use(Config.Now.StyleBefore); p.View.Again(); } }, 0); if (before == null) { back.IsEnabled = false; back.Opacity = 0.4; }
             p.Section("Not what you wanted?"); p.Card(new SetLine("\uE7A7", "Undo the last style", before == null ? "You have not chosen another style yet" : "Everything as it was before you chose it", back), p.Link("Change the parts yourself", "Top bar, dock, colours and borders stay yours to change after choosing a style", "look", "\uE771"));
         }
 
         public static void Checks(Dictionary<string, Action> all)
         {
+            Feel.Checks(all);
             // The settings of this PC with each style in it, for trying them on a real screen (tools\try-styles.ps1). Only copies are written.
             all["style-files"] = delegate { string home = Config.Dir; foreach (DeskStyle s in All) try { Config.Load(); Put(s); string d = System.IO.Path.Combine(App.outDir, s.Id); System.IO.Directory.CreateDirectory(d); Config.Dir = d; Config.Save(); } finally { Config.Dir = home; } };
             all["style-check"] = delegate
@@ -112,6 +114,12 @@ namespace Halo
     {
         DeskStyle s; public DeskStyle S { get { return s; } set { if (s == value) return; s = value; InvalidateVisual(); } }
         static readonly Brush sky = Sky(); static Brush Sky() { var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(0.7, 1) }; g.GradientStops.Add(new GradientStop(Color.FromRgb(38, 46, 74), 0)); g.GradientStops.Add(new GradientStop(Color.FromRgb(88, 82, 112), 0.6)); g.GradientStops.Add(new GradientStop(Color.FromRgb(150, 112, 106), 1)); g.Freeze(); return g; }
+        void Keys(DrawingContext d, Rect w, double u, Brush faint, Brush soft, Brush accent)
+        {
+            double y = w.Y + 11 * u; if (s.Keys == "mac") { Color[] c = { Color.FromRgb(255, 95, 87), Color.FromRgb(254, 188, 46), Color.FromRgb(40, 200, 64) }; for (int i = 0; i < 3; i++) d.DrawEllipse(new SolidColorBrush(c[i]), null, new Point(w.X + (12 + i * 11) * u, y), 3.4 * u, 3.4 * u); return; } if (s.Keys == "quiet") return;
+            if (s.Keys == "win") { var p = new Pen(soft, Math.Max(0.8, 1.1 * u)); double x = w.Right - 13 * u, q = 3 * u; d.DrawLine(p, new Point(x - q, y - q), new Point(x + q, y + q)); d.DrawLine(p, new Point(x - q, y + q), new Point(x + q, y - q)); x -= 18 * u; d.DrawRectangle(null, p, new Rect(x - q, y - q, 2 * q, 2 * q)); x -= 18 * u; d.DrawLine(p, new Point(x - q, y), new Point(x + q, y)); return; }
+            for (int i = 0; i < 3; i++) d.DrawEllipse(s.Keys == "halo" && i == 0 ? accent : faint, null, new Point(w.Right - (12 + i * (s.Keys == "ubuntu" ? 14 : 11)) * u, y), (s.Keys == "ubuntu" ? 5 : 3) * u, (s.Keys == "ubuntu" ? 5 : 3) * u);
+        }
         protected override void OnRender(DrawingContext d)
         {
             double W = ActualWidth, H = ActualHeight; if (s == null || W < 40 || H < 30) return; Color ac = SetupTheme.Of(s.Accent), ti = SetupTheme.Of(s.Tint); double u = Math.Min(W / 640, H / 360) * 1.15, r = s.Corners == 0 ? 0 : s.Corners == 1 ? 4 * u : 9 * u;
@@ -121,7 +129,7 @@ namespace Halo
             bool bar = !s.Off.Contains("bar"), dock = !s.Off.Contains("dock"), inBar = s.DockForm == "bar", left = s.DockForm == "left"; double gap = s.Gap * u, bh = bar ? s.BarHeight * 0.8 * u : 0, by = s.BarLow ? H - bh : gap, ic = s.DockIcon * 0.72 * u, pad = 7 * u; double top = bar && !s.BarLow ? bh + gap : 0, low = bar && s.BarLow ? bh : 0, side = 0;
             if (dock && !s.DockHide && !inBar) { if (left) side = ic + 2 * pad; else low += ic + 2 * pad + 8 * u; }
             // windows
-            var area = new Rect(side, top, W - side, Math.Max(10, H - top - low)); Action<Rect, bool> win = (w, main) => { d.DrawRoundedRectangle(pane, main && s.Lines != "off" ? edge : rim, w, r, r); for (int i = 0; i < 3; i++) d.DrawEllipse(i == 0 ? accent : faint, null, new Point(w.Right - (12 + i * 11) * u, w.Y + 11 * u), 3 * u, 3 * u); for (int i = 0; i < 4 && 40 + i * 20 < w.Height / u; i++) box(i == 0 ? white : faint, null, w.X + 16 * u, w.Y + (28 + i * 19) * u, w.Width * (i == 0 ? 0.36 : 0.72 - i * 0.12), 7 * u, 3 * u); };
+            var area = new Rect(side, top, W - side, Math.Max(10, H - top - low)); Action<Rect, bool> win = (w, main) => { d.DrawRoundedRectangle(pane, main && s.Lines != "off" ? edge : rim, w, r, r); Keys(d, w, u, faint, soft, accent); for (int i = 0; i < 4 && 40 + i * 20 < w.Height / u; i++) box(i == 0 ? white : faint, null, w.X + 16 * u, w.Y + (28 + i * 19) * u, w.Width * (i == 0 ? 0.36 : 0.72 - i * 0.12), 7 * u, 3 * u); };
             if (s.Tiling) { double hw = (area.Width - 3 * gap) / 2, hh = (area.Height - 3 * gap) / 2; win(new Rect(area.X + gap, area.Y + gap, hw, area.Height - 2 * gap), true); win(new Rect(area.X + 2 * gap + hw, area.Y + gap, hw, hh), false); win(new Rect(area.X + 2 * gap + hw, area.Y + 2 * gap + hh, hw, hh), false); }
             else if (s.Id == "zen") { box(pane, rim, W * 0.27, H * 0.4, W * 0.46, 34 * u, 17 * u); d.DrawEllipse(null, new Pen(accent, 1.8 * u), new Point(W * 0.27 + 20 * u, H * 0.4 + 17 * u), 5.5 * u, 5.5 * u); box(soft, null, W * 0.27 + 38 * u, H * 0.4 + 14 * u, W * 0.18, 6 * u, 3 * u); }
             else { win(new Rect(area.X + area.Width * 0.12, area.Y + area.Height * 0.12, area.Width * 0.5, area.Height * 0.68), true); win(new Rect(area.X + area.Width * 0.5, area.Y + area.Height * 0.3, area.Width * 0.38, area.Height * 0.58), false); }
@@ -129,8 +137,8 @@ namespace Halo
             if (bar)
             {
                 double bx = s.Gap > 0 ? gap : 0, bw = W - 2 * bx, my = by + bh / 2; box(pane, s.Gap > 0 ? rim : null, bx, by, bw, bh, s.Gap > 0 ? r * 0.8 : 0); double x = bx + 14 * u; d.DrawEllipse(null, new Pen(white, 1.7 * u), new Point(x, my), 5 * u, 5 * u); x += 16 * u;
-                foreach (string id in s.Left) if (!s.Off.Contains(id)) { if (id == "spaces") { for (int i = 0; i < 4; i++) d.DrawEllipse(i == 0 ? accent : soft, null, new Point(x + i * 11 * u, my), (i == 0 ? 3.4 : 2.6) * u, (i == 0 ? 3.4 : 2.6) * u); x += 50 * u; } else { box(soft, null, x, my - 3 * u, 48 * u, 6 * u, 3 * u); x += 60 * u; } }
-                double at = bx + bw - 12 * u; if (s.BarLow) { box(white, null, at - 34 * u, my - 7 * u, 34 * u, 5 * u, 2 * u); box(soft, null, at - 26 * u, my + 2 * u, 26 * u, 4.5 * u, 2 * u); at -= 46 * u; } else box(white, null, W / 2 - 24 * u, my - 3 * u, 48 * u, 6 * u, 3 * u);
+                foreach (string id in s.Left) if (!s.Off.Contains(id)) { if (id == "spaces" && s.Rooms == "numbers") { for (int i = 0; i < 4; i++) box(i == 0 ? accent : faint, null, x + i * 14 * u - 4 * u, my - 5.5 * u, 11 * u, 11 * u, 3 * u); x += 58 * u; } else if (id == "spaces") { for (int i = 0; i < 4; i++) d.DrawEllipse(i == 0 ? accent : soft, null, new Point(x + i * 11 * u, my), (i == 0 ? 3.4 : 2.6) * u, (i == 0 ? 3.4 : 2.6) * u); x += 50 * u; } else { box(soft, null, x, my - 3 * u, 48 * u, 6 * u, 3 * u); x += 60 * u; } }
+                double at = bx + bw - 12 * u; if (s.BarLow) { box(white, null, at - 34 * u, my - 7 * u, 34 * u, 5 * u, 2 * u); box(soft, null, at - 26 * u, my + 2 * u, 26 * u, 4.5 * u, 2 * u); at -= 46 * u; } else if (s.Clock == "end") { box(white, null, at - 46 * u, my - 3 * u, 46 * u, 6 * u, 3 * u); at -= 58 * u; } else { if (s.Clock == "halo") box(Ui.B(120, 0, 0, 0), null, W / 2 - 33 * u, my - bh * 0.36, 66 * u, bh * 0.72, bh * 0.36); box(white, null, W / 2 - 24 * u, my - 3 * u, 48 * u, 6 * u, 3 * u); }
                 foreach (string id in Enumerable.Reverse(s.Right)) { bool on = BarBits.Extra(id) ? s.Extra.Contains(id) : !s.Off.Contains(id); if (!on || id == "battery") continue; box(id == "pulse" ? accent : soft, null, at - 9 * u, my - 4.5 * u, 9 * u, 9 * u, 3 * u); at -= 17 * u; }
             }
             // dock
@@ -138,11 +146,11 @@ namespace Halo
             {
                 Color[] c = { ac, Color.FromRgb(120, 190, 255), Color.FromRgb(255, 170, 120), Color.FromRgb(150, 220, 160), Color.FromRgb(235, 140, 190), Color.FromRgb(240, 215, 130) }; int n = 6; double step = ic + 6 * u, len = n * step - 6 * u; if (!s.DockHide || s.Id == "halo")
                 {
-                    if (left) { double hh = len + 2 * pad, y = top + (H - top - hh) / 2; box(pane, rim, 7 * u, y, ic + 2 * pad, hh, r); for (int i = 0; i < n; i++) box(new SolidColorBrush(c[i]), null, 7 * u + pad, y + pad + i * step, ic, ic, ic * 0.24); }
+                    if (left) { double hh = len + 2 * pad, y = top + (H - top - hh) / 2; box(pane, rim, 7 * u, y, ic + 2 * pad, hh, r); for (int i = 0; i < n; i++) { box(new SolidColorBrush(c[i]), null, 7 * u + pad, y + pad + i * step, ic, ic, ic * 0.24); if (i < 3) d.DrawEllipse(i == 1 ? accent : soft, null, new Point(7 * u + pad * 0.5, y + pad + i * step + ic / 2), 1.8 * u, 1.8 * u); } }
                     else
                     {
                         double x = inBar && s.DockPlace < 0 ? 42 * u : (W - len) / 2, y = inBar ? by + (bh - ic) / 2 : H - ic - pad - 8 * u; if (!inBar) box(pane, rim, x - pad, y - pad, len + 2 * pad, ic + 2 * pad, r);
-                        for (int i = 0; i < n; i++) { double z = s.DockZoom > 1.5 ? i == 2 ? 1.35 : i == 1 || i == 3 ? 1.14 : 1 : 1, q = ic * z; box(new SolidColorBrush(c[i]), null, x + i * step - (q - ic) / 2, y - (q - ic), q, q, q * 0.24); } if (inBar) box(accent, null, x + step + ic * 0.3, by + bh - 3 * u, ic * 0.4, 2 * u, u);
+                        for (int i = 0; i < n; i++) { double z = s.DockZoom > 1.5 ? i == 2 ? 1.35 : i == 1 || i == 3 ? 1.14 : 1 : 1, q = ic * z; box(new SolidColorBrush(c[i]), null, x + i * step - (q - ic) / 2, y - (q - ic), q, q, q * 0.24); } for (int i = 0; i < 3; i++) { double q = x + i * step + ic / 2; if (s.Marks == "wide") box(accent, null, q - ic * (i == 1 ? 0.62 : 0.42), by + bh - 2 * u, ic * (i == 1 ? 1.24 : 0.84), 2 * u, 0); else if (inBar) box(i == 1 ? accent : soft, null, q - ic * (i == 1 ? 0.28 : 0.12), by + bh - 4 * u, ic * (i == 1 ? 0.56 : 0.24), 2 * u, u); else if (s.Marks == "dot") d.DrawEllipse(white, null, new Point(q, y + ic + pad * 0.5), 1.5 * u, 1.5 * u); else box(i == 1 ? accent : soft, null, q - (i == 1 ? 5 : 2) * u, y + ic + pad * 0.35, (i == 1 ? 10 : 4) * u, 2.4 * u, u); }
                     }
                 }
             }

@@ -665,10 +665,9 @@ namespace Halo
             SetPaint.Fresh(); ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); ColumnDefinitions.Add(new ColumnDefinition()); RowDefinitions.Add(new RowDefinition { Height = new GridLength(Bar) }); RowDefinitions.Add(new RowDefinition()); Background = Ui.Clear; ClipToBounds = true;
             save = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) }; save.Tick += delegate { save.Stop(); Write(); };
             // title bar
-            brand = Ui.T("Settings", 13.5, null, true).At(9, 0, 0, 1); var name = Ui.Row(new Logo(28), brand).At(18, 0, 0, 0); name.IsHitTestVisible = false; Children.Add(name);
-            var mini = SetTap.Glyph("\uE921", "Minimise", () => { if (OnMinimise != null) OnMinimise(); }, 9); var big = SetTap.Glyph("\uE922", "Maximise", () => { if (OnMaximise != null) OnMaximise(); }, 9); var shut = SetTap.Glyph("\uE8BB", "Close", () => { if (OnClose != null) OnClose(); }, 9); max = (TextBlock)big.Child; foreach (var x in new[] { mini, big, shut }) { x.Focusable = false; x.Width = 36; }
+            brand = Ui.T("Settings", 13.5, null, true).At(9, 0, 0, 1); keys = new WinKeys(() => { if (OnMinimise != null) OnMinimise(); }, () => { if (OnMaximise != null) OnMaximise(); }, () => { if (OnClose != null) OnClose(); }, Bar); var name = Ui.Row(new Logo(28), brand); name.IsHitTestVisible = false; var front = Ui.Row(keys.Left, name).At(18, 0, 0, 0); SetColumnSpan(front, 2); Children.Add(front);
             back = SetTap.Glyph("\uE72B", "Back (Alt + Left)", () => Step(-1), 12); forth = SetTap.Glyph("\uE72A", "Forward (Alt + Right)", () => Step(1), 12); foreach (var x in new[] { back, forth }) { x.Focusable = false; x.Width = 34; } System.Windows.Automation.AutomationProperties.SetName(back, "Back"); System.Windows.Automation.AutomationProperties.SetName(forth, "Forward");
-            var buttons = Ui.Row(mini, big, shut).At(8, 0, 8, 0); var steps = Ui.Row(back, forth).At(10, 0, 8, 0); var top = new DockPanel(); DockPanel.SetDock(buttons, Edge.Right); top.Children.Add(buttons); DockPanel.SetDock(steps, Edge.Left); top.Children.Add(steps); top.Children.Add(topSearch); SetColumn(top, 1); Children.Add(top);
+            var buttons = keys.Right; var steps = Ui.Row(back, forth).At(10, 0, 8, 0); topRow = new DockPanel(); var top = topRow; Loaded += delegate { Feel.Changed -= Room; Feel.Changed += Room; Room(); }; Unloaded += delegate { Feel.Changed -= Room; }; DockPanel.SetDock(buttons, Edge.Right); top.Children.Add(buttons); DockPanel.SetDock(steps, Edge.Left); top.Children.Add(steps); top.Children.Add(topSearch); SetColumn(top, 1); Children.Add(top);
             // navigation
             field = new SetField("", "Search settings", "\uE721", null, false); field.Box.TextChanged += delegate { if (!wiping) Search(field.Box.Text); }; field.Box.PreviewKeyDown += Steer; search = new Border { Child = field };
             highlight = new Border { Height = Tall, CornerRadius = new CornerRadius(18), Background = SetHalo.Lit(), BorderBrush = SetHalo.Rim, BorderThickness = new Thickness(1), VerticalAlignment = VerticalAlignment.Top, RenderTransform = at };
@@ -682,9 +681,10 @@ namespace Halo
             var room = new Grid(); room.Children.Add(new SetAura { IsHitTestVisible = false }); room.Children.Add(hold); body = new Border { Background = Ui.B(10, 255, 255, 255), CornerRadius = new CornerRadius(18, 0, 0, 0), BorderBrush = SetHalo.Rim, BorderThickness = new Thickness(1, 1, 0, 0), Child = room }; SetRow(body, 1); SetColumn(body, 1); Children.Add(body);
             SizeChanged += delegate { Fit(ActualWidth < 760, false); }; Fit(false, true); Arrows();
         }
+        readonly WinKeys keys; readonly DockPanel topRow; void Room() { topRow.Margin = new Thickness(narrow && WinKeys.AtLeft ? 66 : 0, 0, 0, 0); }   // buttons at the left need their place in a narrow window
         void Fit(bool slim, bool force)
         {
-            if (slim == narrow && !force) { Pad(); return; } narrow = slim; nav.Width = slim ? Rail : Wide; nav.Padding = slim ? new Thickness(8, 4, 8, 8) : new Thickness(10, 4, 10, 8); foreach (var l in labels) l.Visibility = slim ? Visibility.Collapsed : Visibility.Visible; brand.Visibility = slim ? Visibility.Collapsed : Visibility.Visible; if (Current != "") Mark(false);
+            if (slim == narrow && !force) { Pad(); return; } narrow = slim; nav.Width = slim ? Rail : Wide; nav.Padding = slim ? new Thickness(8, 4, 8, 8) : new Thickness(10, 4, 10, 8); foreach (var l in labels) l.Visibility = slim ? Visibility.Collapsed : Visibility.Visible; brand.Visibility = slim ? Visibility.Collapsed : Visibility.Visible; Room(); if (Current != "") Mark(false);
             for (int i = 0; i < items.Count; i++) items[i].ToolTip = slim ? SetPaint.Tip(Pages[i].Name) : null; navSearch.Children.Clear(); topSearch.Children.Clear(); (slim ? topSearch : navSearch).Children.Add(search); search.Margin = slim ? new Thickness(0, 0, 4, 0) : new Thickness(0, 0, 0, 10); search.VerticalAlignment = VerticalAlignment.Center; Pad();
         }
         void Pad() { if (page != null) page.Margin = narrow ? new Thickness(14, 16, 14, 24) : new Thickness(32, 22, 32, 36); }
@@ -693,7 +693,7 @@ namespace Halo
             if (p.Y >= Bar || p.Y < 0 || ask != null) return false; for (var x = InputHitTest(p) as DependencyObject; x != null && x != this; x = VisualTreeHelper.GetParent(x)) if (x is SetTap || x is SetField) return false; return true;
         }
         internal SetPage Shown { get { return page; } }
-        public void Zoomed(bool on) { max.Text = on ? "\uE923" : "\uE922"; }
+        public void Zoomed(bool on) { keys.Zoomed(on); }
         public bool Key(Key k, ModifierKeys m)
         {
             if (AskSheet.Now != null) return false;   // the password sheet has the keyboard

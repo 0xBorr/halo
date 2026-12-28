@@ -16,20 +16,30 @@ namespace Halo
             var t = new Thread(delegate() { string bad = null; try { lock (gate) if (p.On) { string to = Write(p); Set(to); Clean(to); } else Restore(); Fresh(); } catch (Exception e) { bad = "Windows did not take the pointers: " + e.Message; Log.Write("pointers: " + e); } finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); } if (done != null && ui != null) ui.BeginInvoke(new Action(delegate { done(bad); })); }) { IsBackground = true, Name = "pointers", Priority = ThreadPriority.BelowNormal }; t.SetApartmentState(ApartmentState.STA); t.Start();
         }
         // Halo's round pointer comes by itself, once. Somebody who already chose one, here or from another maker, keeps it, and switching it off is for good.
-        public static void Give()
+        // What has to happen when Halo starts: "give" (a new PC), "again" (it should be there, but Halo never put it here, or it was taken away with an earlier Halo), "draw" (an older Halo drew it), or "" (nothing).
+        internal static string Need(PointerSet p, string now, bool noted, Func<string, bool> there)
         {
-            if (App.Preview) return; PointerSet p = Config.Now.Pointer; if (p.Given) { Renew(p); return; } p.Given = true; string now = ""; try { using (var k = Registry.CurrentUser.OpenSubKey(Root)) { now = k == null ? "" : k.GetValue("Arrow") as string ?? ""; } } catch (Exception e) { Log.Write("pointers: " + e.Message); }
-            bool plain = now == "" || now.IndexOf("\\cursors\\aero", StringComparison.OrdinalIgnoreCase) >= 0 || now.IndexOf("\\cursors\\arrow", StringComparison.OrdinalIgnoreCase) >= 0; if (!p.On && plain) { p.On = true; p.Shape = Array.IndexOf(PointerArt.Shapes, "Round"); } Config.Save(); if (p.On) Apply(null);
+            now = now ?? ""; bool plain = now == "" || now.IndexOf("\\cursors\\aero", StringComparison.OrdinalIgnoreCase) >= 0 || now.IndexOf("\\cursors\\arrow", StringComparison.OrdinalIgnoreCase) >= 0; if (!p.Given) return p.On ? "again" : plain ? "give" : "";
+            if (!p.On) return ""; if (Mine(now)) return now.IndexOf("\\" + Mark(p) + "\\", StringComparison.OrdinalIgnoreCase) >= 0 && there(now) ? "" : "draw"; return plain && !noted ? "again" : "";   // with a note Halo did put it here, so this one was chosen since
         }
-        // Pointers that an older Halo drew are drawn again.
-        static void Renew(PointerSet p) { if (!p.On) return; try { using (var k = Registry.CurrentUser.OpenSubKey(Root)) { string now = k == null ? "" : k.GetValue("Arrow") as string ?? ""; if (!Mine(now) || now.IndexOf("\\" + Mark(p) + "\\", StringComparison.OrdinalIgnoreCase) >= 0) return; } } catch (Exception e) { Log.Write("pointers: " + e.Message); return; } Apply(bad => Log.Write("pointers: drawn again" + (bad == null ? "" : ", " + bad))); }
+        public static void Give() { Give(true); }
+        static void Give(bool first)
+        {
+            if (App.Preview) return; PointerSet p = Config.Now.Pointer; string now = ""; try { using (var k = Registry.CurrentUser.OpenSubKey(Root)) now = k == null ? "" : k.GetValue("Arrow") as string ?? ""; } catch (Exception e) { Log.Write("pointers: " + e.Message); }
+            string need = Need(p, now, File.Exists(Note), File.Exists); bool gave = need == "give"; if (need == "") { if (!p.Given) { p.Given = true; Config.Save(); } return; } if (gave) { p.On = true; p.Shape = Array.IndexOf(PointerArt.Shapes, "Round"); }
+            Apply(bad =>
+            {
+                Log.Write("pointers: " + need + (bad == null ? ", done" : ", " + bad)); if (bad == null) { p.Given = true; Config.Save(); return; }
+                if (gave) p.On = false; p.Given = !gave && p.Given; Config.Save(); if (!first) return; var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(25) }; t.Tick += delegate { t.Stop(); Give(false); }; t.Start();   // once more in a moment, and else at the next start
+            });
+        }
         // Windows' own pointers, or whatever was there. Also for the uninstaller.
         public static void Back() { if (App.Preview) return; try { lock (gate) { Restore(); Fresh(); } } catch (Exception e) { Log.Write("pointers, back: " + e.Message); } }
         static void Fresh() { Spi(0x57, 0, IntPtr.Zero, 0); }   // SPI_SETCURSORS: read the registry again
         // A folder per look, because Windows keeps the files of the old one open for a moment.
         internal static string Write(PointerSet p)
         {
-            string to = Path.Combine(Dir, Mark(p)), whole = Path.Combine(to, "ready"); if (File.Exists(whole)) return to; Directory.CreateDirectory(to); foreach (string r in PointerArt.Roles) File.WriteAllBytes(Path.Combine(to, FileOf(r)), PointerArt.Make(r, p)); File.WriteAllText(whole, "1"); return to;
+            string to = Path.Combine(Dir, Mark(p)), whole = Path.Combine(to, "ready"); if (File.Exists(whole) && PointerArt.Roles.All(r => File.Exists(Path.Combine(to, FileOf(r))))) return to; Directory.CreateDirectory(to); foreach (string r in PointerArt.Roles) File.WriteAllBytes(Path.Combine(to, FileOf(r)), PointerArt.Make(r, p)); File.WriteAllText(whole, "1"); return to;
         }
         static string FileOf(string role) { return role.ToLowerInvariant() + (PointerArt.Moves(role) ? ".ani" : ".cur"); }
         static void Clean(string keep) { try { foreach (string d in Directory.GetDirectories(Dir)) if (!string.Equals(d, keep, StringComparison.OrdinalIgnoreCase)) Directory.Delete(d, true); } catch (Exception) { } }   // next time, then
@@ -69,6 +79,8 @@ namespace Halo
                             var b = PointerArt.Draw(r, new PointerSet { Shape = shape, Size = size, Shadow = true }, px, 0); int[] t = PointerArt.Tip(r, b); var a = new byte[px * px * 4]; b.CopyPixels(a, px * 4, 0); Func<int, int, int> see = (x, y) => x < 0 || y < 0 ? 0 : a[(y * px + x) * 4 + 3]; bool near = Enumerable.Range(-1, 3).Any(i => Enumerable.Range(-1, 3).Any(j => see(t[0] + i, t[1] + j) >= 170)), edge = r == "Hand" || r == "UpArrow" ? see(t[0], t[1] - 2) < 170 : see(t[0] - 2, t[1] - 2) < 170; if (!near || !edge) Is("clicks on its tip: " + r + ", shape " + shape + ", size " + size + ", at " + px, false);
                         }
                     Is("every pointer clicks on its tip", !o.Exists(l => l.StartsWith("FAIL  clicks on its tip"))); Is("small files: " + Directory.GetFiles(to).Sum(f => new FileInfo(f).Length) / 1024 + " kB", Directory.GetFiles(to).Sum(f => new FileInfo(f).Length) < 6000000); Set(to); using (var k = Registry.CurrentUser.OpenSubKey(corner)) Is("all are set", PointerArt.Roles.All(r => File.Exists(k.GetValue(r) as string ?? "")) && (string)k.GetValue("") == "Halo"); Set(Write(new PointerSet { On = true, Shape = 1 }));
+                    string own = Path.Combine(to, "arrow.cur"), usual = @"C:\Windows\cursors\aero_arrow.cur"; Func<bool, bool, string, bool, bool, string> need = (on, given, now, noted, there) => Need(new PointerSet { On = on, Given = given }, now, noted, f => there);
+                    Is("a new PC gets it", need(false, false, usual, false, false) == "give" && need(false, false, "", false, false) == "give"); Is("not over one of another maker", need(false, false, @"D:\mine\cat.cur", false, false) == ""); Is("switched off stays off", need(false, true, usual, false, false) == ""); Is("Halo came back after it was removed", need(true, true, usual, false, false) == "again"); Is("Windows' own, chosen later, stays", need(true, true, usual, true, false) == ""); Is("all in order: nothing to do", need(true, true, own, true, true) == ""); Is("its files are gone: drawn again", need(true, true, own, true, false) == "draw");
                     Restore(); using (var k = Registry.CurrentUser.OpenSubKey(corner)) Is("and all are back", (string)k.GetValue("Arrow", null, RegistryValueOptions.DoNotExpandEnvironmentNames) == @"%SystemRoot%\cursors\aero_arrow.cur" && k.GetValueKind("Arrow") == RegistryValueKind.ExpandString && k.GetValue("Hand") == null && (string)k.GetValue("") == "Mine" && (int)k.GetValue("Scheme Source") == 2);
                     Set(to); using (var k = Registry.CurrentUser.CreateSubKey(corner)) k.SetValue("Hand", @"C:\own.cur"); Restore(); using (var k = Registry.CurrentUser.OpenSubKey(corner)) Is("one that was chosen since stays", (string)k.GetValue("Hand") == @"C:\own.cur");
                 }

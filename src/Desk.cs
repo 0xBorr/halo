@@ -12,8 +12,8 @@ namespace Halo
         }
         internal static FrameworkElement Frame(DeskApp a, Action min, Action max, Action close)
         {
-            var top = new DockPanel { Height = Bar, LastChildFill = false }; var name = Ui.T(a.Name, 14, null, true).At(18, 0, 14, 0); name.VerticalAlignment = VerticalAlignment.Center; top.Children.Add(name); a.Tools(top);
-            foreach (var b in new[] { SetTap.Glyph("\uE8BB", "Close", close, 10), SetTap.Glyph("\uE922", "Maximise", max, 10), SetTap.Glyph("\uE921", "Minimise", min, 10) }) { b.Margin = new Thickness(0, 0, 8, 0); b.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(b, Edge(true)); top.Children.Add(b); }
+            var top = new DockPanel { Height = Bar, LastChildFill = false }; var keys = new WinKeys(min, max, close, Bar); keys.Left.RenderTransform = new TranslateTransform(14, 0); top.Children.Add(keys.Left); var name = Ui.T(a.Name, 14, null, true).At(18, 0, 14, 0); name.VerticalAlignment = VerticalAlignment.Center; top.Children.Add(name); a.Tools(top);
+            DockPanel.SetDock(keys.Right, Edge(true)); top.Children.Add(keys.Right);
             var all = new DockPanel(); DockPanel.SetDock(top, Dock.Top); all.Children.Add(top); all.Children.Add(a.Body); return all;
         }
         static System.Windows.Controls.Dock Edge(bool right) { return right ? System.Windows.Controls.Dock.Right : System.Windows.Controls.Dock.Left; }

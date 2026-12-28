@@ -330,12 +330,12 @@ namespace Halo
                 if (App.Preview) c.DrawRoundedRectangle(fake, null, b, 8, 8); o = b; o.Inflate(-0.5 * u, -0.5 * u); c.DrawRoundedRectangle(sheen, edge, o, 7.5, 7.5);
             }
         }
-        void Marks(double floor)
+        readonly string look = Feel.Mark; void Marks(double floor)
         {
             using (DrawingContext c = skin.Marks.RenderOpen()) foreach (DockItem d in items)
                 {
                     double g = Ui.Clamp(d.Grow.X, 0, 1); if (d.Sep) { c.PushOpacity(g); c.DrawRectangle(line, null, new Rect(Snap(d.X), floor - S * 0.86, 1 / M.Scale, S * 0.72)); c.Pop(); continue; }
-                    double on = d.On.X * g; if (on < 0.02) continue; double act = Ui.Clamp(d.Act.X, 0, 1.2), wd = 4 + 11 * act, all = wd, y = floor + 4.5, h = 4; int n = 0; for (int i = 0; i < 2; i++) { double e = Ui.Clamp(d.Num.X - i, 0, 1); if (e > 0.02) { all += 7 * e; n++; } }
+                    double on = d.On.X * g; if (on < 0.02) continue; if (look != "halo") { Feel.Draw(c, look, hov.X == 0 && d.Off.X == 0 ? Snap(d.X) : d.X, floor, S, Math.Min(1, on), d.Act.X, d.Num.X, accent, P); continue; } double act = Ui.Clamp(d.Act.X, 0, 1.2), wd = 4 + 11 * act, all = wd, y = floor + 4.5, h = 4; int n = 0; for (int i = 0; i < 2; i++) { double e = Ui.Clamp(d.Num.X - i, 0, 1); if (e > 0.02) { all += 7 * e; n++; } }
                     double t = Ui.Clamp(act, 0, 1); byte cr = (byte)(255 + (accent.R - 255) * t), cg = (byte)(255 + (accent.G - 255) * t), cb = (byte)(255 + (accent.B - 255) * t); double x = d.X - all / 2; if (hov.X == 0 && d.Off.X == 0) x = Snap(x);
                     c.DrawRoundedRectangle(P((0.62 + 0.36 * t) * on, cr, cg, cb), null, new Rect(x, y, wd, h), 2, 2); x += wd; for (int i = 0; i < n; i++) { double e = Ui.Clamp(d.Num.X - i, 0, 1); c.DrawEllipse(P(0.62 * on * e, 255, 255, 255), null, new Point(x + 7 * e - 2, y + 2), 2 * e, 2 * e); x += 7 * e; }
                 }

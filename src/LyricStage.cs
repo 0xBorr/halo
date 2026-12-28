@@ -5,28 +5,28 @@ namespace Halo
     class LyricInk : FrameworkElement
     {
         class Word { public Geometry G; public double X, Y, W, H, From, To; } class Spark { public double X, Y, VX, VY, Life, Size; }
-        readonly double size, least; readonly int rows; readonly bool big; List<Word> now = new List<Word>(), was = new List<Word>(); readonly List<Spark> sparks = new List<Spark>(); static readonly Random dice = new Random(); double age, gone = 9, part, clock, owed; string text = ""; FormattedText next; Color a = Colors.White, b = Colors.White;
+        readonly double size, least; readonly int rows; readonly bool big; List<Word> now = new List<Word>(), was = new List<Word>(); readonly List<Spark> sparks = new List<Spark>(); static readonly Random dice = new Random(); double age, gone = 9, part, clock, owed, run; string text = ""; FormattedText next; Color a = Colors.White, b = Colors.White;
         public double Room = 600, Loud; public double Wide { get; private set; } public string Text { get { return text; } }
         public LyricInk(double size, int rows, bool big) { this.size = size; least = size * 0.62; this.rows = rows; this.big = big; IsHitTestVisible = false; }
         static FormattedText T(string s, double size, bool bold) { return new FormattedText(s, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, new Typeface(Ui.Font, FontStyles.Normal, bold ? FontWeights.Bold : FontWeights.SemiBold, FontStretches.Normal), size, Brushes.White, null, TextFormattingMode.Ideal, 1); }
         // Words in rows, in the middle of 0; each knows which part of the line's time is its own, by its length.
         internal static double[] Shares(IList<string> w) { double all = w.Sum(x => x.Length + 1.6), at = 0; var o = new double[w.Count * 2]; for (int i = 0; i < w.Count; i++) { o[i * 2] = at / all; at += w[i].Length + 1.6; o[i * 2 + 1] = at / all; } return o; }
-        List<Word> Set(string s, out double wide)
+        List<Word> Set(string s, double[] marks, out double wide)
         {
-            var l = new List<Word>(); wide = 0; string[] w = s.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); if (w.Length == 0) return l; double[] share = Shares(w); for (double z = size; ; z *= 0.93)
+            var l = new List<Word>(); wide = 0; string[] w = s.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); if (w.Length == 0) return l; double[] share = marks != null && marks.Length == w.Length * 2 ? marks : Shares(w); for (double z = size; ; z *= 0.93)
             {
                 l.Clear(); double gap = z * 0.27, x = 0, high = z * 1.3; int row = 0; var ends = new List<double>(); wide = 0; for (int i = 0; i < w.Length; i++) { FormattedText f = T(w[i], z, big); double q = f.WidthIncludingTrailingWhitespace; if (x > 0 && x + q > Room) { ends.Add(x - gap); row++; x = 0; } l.Add(new Word { X = x, Y = row, W = q, H = high, From = share[i * 2], To = share[i * 2 + 1], G = f.BuildGeometry(new Point()) }); x += q + gap; } ends.Add(x - gap);
                 if ((row >= rows || ends.Max() > Room) && z > least) continue; foreach (Word k in l) { int r = (int)k.Y; k.X -= ends[r] / 2; k.Y = (r - (row + 1) / 2.0) * high; if (!k.G.IsFrozen) k.G.Freeze(); } wide = ends.Max(); return l;
             }
         }
-        public void Say(string s, string after, Color c1, Color c2)
+        public void Say(string s, string after, Color c1, Color c2, double[] marks = null)
         {
-            a = c1; b = c2; next = big && !string.IsNullOrEmpty(after) ? T(after, size * 0.4, false) : null; if (next != null) { next.MaxTextWidth = Math.Max(50, Room); next.MaxLineCount = 1; next.Trimming = TextTrimming.CharacterEllipsis; next.TextAlignment = TextAlignment.Center; } if (s == text) return; text = s; if (now.Count > 0) { was = now; gone = 0; } double w; now = Set(s, out w); Wide = s == "" ? size * 2.4 : w; age = Config.Now.AnimationMs == 0 ? 9 : 0; part = 0; InvalidateVisual();
+            a = c1; b = c2; next = big && !string.IsNullOrEmpty(after) ? T(after, size * 0.4, false) : null; if (next != null) { next.MaxTextWidth = Math.Max(50, Room); next.MaxLineCount = 1; next.Trimming = TextTrimming.CharacterEllipsis; next.TextAlignment = TextAlignment.Center; } if (s == text) return; text = s; if (now.Count > 0) { was = now; gone = 0; } double w; now = Set(s, marks, out w); Wide = s == "" ? size * 2.4 : w; age = Config.Now.AnimationMs == 0 ? 9 : 0; part = run = 0; InvalidateVisual();
         }
         public bool Quick { get { return age < 0.9 || gone < 0.5; } } public bool Alive { get { return Quick || sparks.Count > 0 || text != "" && part < 1; } }
         public void Step(double dt, double p)
         {
-            age += dt; gone += dt; clock += dt; part = p; if (big && !Easy.On && Config.Now.AnimationMs > 0)
+            age += dt; gone += dt; clock += dt; part = p; double all = now.Sum(w => w.W), to = all <= 0 ? 0 : now.Sum(w => w.W * Ui.Clamp((p - w.From) / Math.Max(0.001, w.To - w.From), 0, 1)) / all; run += (to - run) * Math.Min(1, dt * 22); if (big && !Easy.On && Config.Now.AnimationMs > 0)
             {
                 Word h = now.FirstOrDefault(w => p >= w.From && p < w.To); if (h != null && p > 0) { owed += dt * (26 + 60 * Loud); while (owed > 1) { owed--; if (sparks.Count > 70) continue; double f = (p - h.From) / Math.Max(0.001, h.To - h.From); sparks.Add(new Spark { X = h.X + h.W * f, Y = h.Y + h.H * (0.25 + 0.55 * dice.NextDouble()), VX = (dice.NextDouble() - 0.3) * 50, VY = -20 - dice.NextDouble() * 60, Life = 1, Size = 0.8 + dice.NextDouble() * 1.9 }); } }
                 for (int i = sparks.Count - 1; i >= 0; i--) { Spark k = sparks[i]; k.Life -= dt * 1.15; k.X += k.VX * dt; k.Y += k.VY * dt; k.VY += 18 * dt; if (k.Life <= 0) sparks.RemoveAt(i); }
@@ -48,7 +48,12 @@ namespace Halo
                     Word k = now[i]; double t = age - i * Math.Min(0.055, 0.45 / now.Count), e = Out(t / 0.46), p = Ui.Clamp((part - k.From) / Math.Max(0.001, k.To - k.From), 0, 1), hop = p > 0 && p < 1 ? Math.Sin(p * Math.PI) * size * (big ? 0.10 : 0.07) : 0; if (t <= 0) continue; Draw(d, k, Ui.Clamp(t / 0.22, 0, 1), (1 - e) * size * 0.8 - hop, 0.78 + 0.22 * e, (1 - e) * (i % 2 == 0 ? -7 : 7), p, p > 0 && p < 1 ? 1 : 0, la, lb, w0);
                 }
             if (big) foreach (Spark k in sparks) d.DrawEllipse(Br(k.Life * 0.9, k.Size > 1.7 ? Colors.White : la), null, new Point(k.X, k.Y), k.Size * k.Life + 0.3, k.Size * k.Life + 0.3);
-            if (next != null && text != "") { double t = Ui.Clamp((age - 0.35) / 0.4, 0, 1); d.PushOpacity(0.62 * t); d.PushTransform(new TranslateTransform(-Room / 2, (now.Count == 0 ? 0 : now.Max(k => k.Y + k.H)) + size * 0.12 + (1 - t) * 8)); d.DrawText(next, new Point()); d.Pop(); d.Pop(); } d.Pop();
+            if (text != "" && now.Count > 0)
+            {   // the little bar: how much of the line has been sung
+                double o = Ui.Clamp((age - 0.18) / 0.3, 0, 1), wide = Math.Max(Wide, size * 2) * (0.6 + 0.4 * Out((age - 0.12) / 0.5)), h = big ? 4 : 2, y = big ? now.Max(k => k.Y + k.H) + 5 : size * 0.92, x = -wide / 2, f = Math.Max(h, wide * run); d.PushOpacity(o); d.DrawRoundedRectangle(Br(big ? 0.26 : 0.16, Colors.White), big ? P(Br(0.25, Colors.Black), 1) : null, new Rect(x, y, wide, h), h / 2, h / 2);
+                if (run > 0.002) { var g = new LinearGradientBrush(la, lb, 0) { MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(x, 0), EndPoint = new Point(-x, 0) }; g.Freeze(); d.DrawRoundedRectangle(g, null, new Rect(x, y, f, h), h / 2, h / 2); double r = big ? 4.6 : 2.6; d.DrawEllipse(Br(0.3, lb), null, new Point(x + f, y + h / 2), r * 2.1, r * 2.1); d.DrawEllipse(Brushes.White, null, new Point(x + f, y + h / 2), r, r); } d.Pop();
+            }
+            if (next != null && text != "") { double t = Ui.Clamp((age - 0.35) / 0.4, 0, 1); d.PushOpacity(0.62 * t); d.PushTransform(new TranslateTransform(-Room / 2, (now.Count == 0 ? 0 : now.Max(k => k.Y + k.H)) + size * 0.12 + 11 + (1 - t) * 8)); d.DrawText(next, new Point()); d.Pop(); d.Pop(); } d.Pop();
         }
         void Draw(DrawingContext d, Word k, double o, double dy, double z, double turn, double p, double hot, Color la, Color lb, double w0)
         {
@@ -67,24 +72,31 @@ namespace Halo
         readonly Skin skin = new Skin(); readonly LyricInk ink = new LyricInk(16.5, 1, false) { Room = 560 }; readonly TranslateTransform at = new TranslateTransform(); public readonly Glide Open = new Glide(), Wide = new Glide(); public readonly Mon Mine;
         public LyricDrop(Mon m) : base(m) { Mine = m; ClickThrough = true; Blur = false; Radius = 0; Title = "Halo lyrics"; var g = new Grid { Width = W, Height = H }; g.Children.Add(skin); ink.Width = W; ink.Height = Tall; ink.HorizontalAlignment = HorizontalAlignment.Left; ink.VerticalAlignment = VerticalAlignment.Top; ink.RenderTransform = at; g.Children.Add(ink); Content = g; Wide.X = Wide.Goal = 120; }
         // l, r, b: the pill; n: where the neck ends and the second part begins; all in the window, the pill's top at 0. o: how far it is open.
-        internal static Geometry Shape(double l, double r, double b, double n, double wide, double tall, double o)
+        // lo, hi: how far it may go. A pill in the corner has no room for a shoulder on that side: there the second part ends level with the pill and grows to the other side.
+        internal static void Sides(double l, double r, double wide, double o, double lo, double hi, out double pl, out double pr)
         {
-            o = Math.Max(0, o); double k = 11 * Math.Min(1, o), c = 17 * Math.Min(1, o), mid = (l + r) / 2, half = Math.Max((r - l) / 2 + (k + c) * Math.Min(1, o), ((r - l) + (wide - (r - l)) * Math.Min(1.06, o)) / 2), pl = mid - half, pr = mid + half, top = b + (n - b) * Math.Min(1, o * 1.6), e = top + tall * o; c = Math.Min(c, Math.Max(0, (e - top) / 2)); var g = new StreamGeometry(); using (StreamGeometryContext x = g.Open())
+            double near = 28 * Math.Min(1, o), mid = (l + r) / 2, half = Math.Max((r - l) / 2 + near, ((r - l) + (wide - (r - l)) * Math.Min(1.06, o)) / 2); if (r + 28 > hi) { pr = r; pl = r - 2 * half; } else if (l - 28 < lo) { pl = l; pr = l + 2 * half; } else { pl = mid - half; pr = mid + half; if (pr > hi) { pl -= pr - hi; pr = hi; } else if (pl < lo) { pr += lo - pl; pl = lo; } }
+        }
+        internal static Geometry Shape(double l, double r, double b, double n, double wide, double tall, double o, double lo = -1e6, double hi = 1e6)
+        {
+            o = Math.Max(0, o); double k = 11 * Math.Min(1, o), c = 17 * Math.Min(1, o), pl, pr, top = b + (n - b) * Math.Min(1, o * 1.6), e = top + tall * o; c = Math.Min(c, Math.Max(0, (e - top) / 2)); Sides(l, r, wide, o, lo, hi, out pl, out pr); bool flatL = pl > l - 0.01, flatR = pr < r + 0.01; var g = new StreamGeometry(); using (StreamGeometryContext x = g.Open())
             {
-                Action<double, double> line = (u, v) => x.LineTo(new Point(u, v), true, false); Action<double, double, double, double> bend = (p, q, u, v) => x.QuadraticBezierTo(new Point(p, q), new Point(u, v), true, false); double s = b / 2; x.BeginFigure(new Point(l, s), true, true); line(l, Math.Max(s, top - k)); bend(l, top, l - k, top); line(pl + c, top); bend(pl, top, pl, top + c); line(pl, e - c); bend(pl, e, pl + c, e); line(pr - c, e); bend(pr, e, pr, e - c); line(pr, top + c); bend(pr, top, pr - c, top); line(r + k, top); bend(r, top, r, Math.Max(s, top - k)); line(r, s);
+                Action<double, double> line = (u, v) => x.LineTo(new Point(u, v), true, false); Action<double, double, double, double> bend = (p, q, u, v) => x.QuadraticBezierTo(new Point(p, q), new Point(u, v), true, false); double s = b / 2; x.BeginFigure(new Point(l, s), true, true); if (!flatL) { line(l, Math.Max(s, top - k)); bend(l, top, l - k, top); line(pl + c, top); bend(pl, top, pl, top + c); } line(pl, e - c); bend(pl, e, pl + c, e); line(pr - c, e); bend(pr, e, pr, e - c); if (!flatR) { line(pr, top + c); bend(pr, top, pr - c, top); line(r + k, top); bend(r, top, r, Math.Max(s, top - k)); } line(r, s);
             }
             g.Freeze(); var hole = new RectangleGeometry(new Rect(l + 0.4, 0, Math.Max(1, r - l - 0.8), b - 0.4), 11.6, 11.6); hole.Freeze(); var all = Geometry.Combine(g, hole, GeometryCombineMode.Exclude, null); all.Freeze(); return all;   // the pill itself stays free: the clock is there
         }
-        public void Say(string s, Color a, Color b) { ink.Say(s, "", a, b); skin.Tint = a; Wide.Goal = Math.Min(W - 40, ink.Wide + 46); }
+        public void Say(string s, Color a, Color b, double[] marks = null) { ink.Say(s, "", a, b, marks); skin.Tint = a; Wide.Goal = Math.Min(W - 40, ink.Wide + 46); }
         public bool Alive { get { return ink.Alive; } } public bool Quick { get { return ink.Quick || !Open.Rest(0.002) || !Wide.Rest(0.3); } }
         public void Frame(double dt, double part, RECT pill, RECT bar, bool up)
         {
             double p = Glide.Pace; Open.Step(dt, (Open.Goal > 0 ? 210 : 260) * p, Open.Goal > 0 ? 0.62 : 0.95); Wide.Step(dt, 190 * p, 0.72); if (Open.Rest(0.002)) Open.Snap(); if (Wide.Rest(0.2)) Wide.Snap(); ink.Step(dt, part); if (Open.X < 0.004 && Open.Goal == 0) { if (IsVisible) Hide(); return; }
-            double k = M.Scale; int w = Px(W), h = Px(H), mid = (pill.L + pill.R) / 2, x = Math.Max(M.Full.L, Math.Min(M.Full.R - w, mid - w / 2)), y = up ? pill.B - h : pill.T; double l = (pill.L - x) / k, r = (pill.R - x) / k, b = pill.H / k, n = Math.Max(b + 4, (up ? pill.B - bar.T : bar.B - pill.T) / k + 3), half = Wide.X / 2, c = Ui.Clamp((l + r) / 2, half + 8, W - half - 8);
+            double k = M.Scale; int w = Px(W), h = Px(H), mid = (pill.L + pill.R) / 2, x = Math.Max(M.Full.L, Math.Min(M.Full.R - w, mid - w / 2)), y = up ? pill.B - h : pill.T; double l = (pill.L - x) / k, r = (pill.R - x) / k, b = pill.H / k, n = Math.Max(b + 4, (up ? pill.B - bar.T : bar.B - pill.T) / k + 3), wide = Math.Min(Wide.X, W - 16), pl, pr; Sides(l, r, wide, 1, 6, W - 6, out pl, out pr);
             // At the edge of the screen the second part moves aside, but the neck stays under the pill.
-            Geometry g = Shape(l, r, b, n, 2 * Math.Min(Math.Min(half, (l + r) / 2 - 6), W - 6 - (l + r) / 2), Tall, Open.X); double max = 2 * Math.Min((l + r) / 2 - 6, W - 6 - (l + r) / 2) - 40; ink.Room = Math.Max(150, Math.Min(560, max)); if (up) { g = g.Clone(); g.Transform = new ScaleTransform(1, -1, 0, H / 2); g.Freeze(); }
-            skin.G = g; skin.Up = up; skin.Under = b / 2 + 5; skin.InvalidateVisual(); double o = Ui.Clamp((Open.X - 0.45) / 0.4, 0, 1), top = n + (Tall * Open.X - Tall) / 2; ink.Opacity = o; at.X = (l + r) / 2 - W / 2; at.Y = up ? H - top - Tall : top; Place(new RECT(x, y, x + w, y + h)); if (!IsVisible) { Width = W; Height = H; Show(); Place(new RECT(x, y, x + w, y + h)); }
+            Geometry g = Shape(l, r, b, n, wide, Tall, Open.X, 6, W - 6); if (up) { g = g.Clone(); g.Transform = new ScaleTransform(1, -1, 0, H / 2); g.Freeze(); }
+            skin.G = g; skin.Up = up; skin.Under = b / 2 + 5; skin.InvalidateVisual(); double o = Ui.Clamp((Open.X - 0.45) / 0.4, 0, 1), top = n + (Tall * Open.X - Tall) / 2; ink.Opacity = o; ink.Clip = Inside(Open.X); at.X = (pl + pr) / 2 - W / 2; at.Y = up ? H - top - Tall : top; Place(new RECT(x, y, x + w, y + h)); if (!IsVisible) { Width = W; Height = H; Show(); Place(new RECT(x, y, x + w, y + h)); }
         }
+        // While the shape is still growing, nothing of the words or their bar comes out of it.
+        internal static Geometry Inside(double o) { if (o >= 0.995) return null; double h = Math.Max(0, Tall * o - 3); var r = new RectangleGeometry(new Rect(0, (Tall - h) / 2, W, h)); r.Freeze(); return r; }
         internal FrameworkElement Take() { var c = (FrameworkElement)Content; Content = null; return c; } public override void Keep() { }
     }
 
@@ -93,7 +105,7 @@ namespace Halo
     {
         protected override bool PerPixel { get { return true; } } readonly LyricInk ink = new LyricInk(46, 2, true); public readonly Mon Mine; double loud;
         public LyricDesk(Mon m) : base(m) { Mine = m; ClickThrough = true; Blur = false; Radius = 0; Title = "Halo lyrics"; double w = Math.Min(1120, m.Full.W / m.Scale - 60); ink.Room = w - 80; ink.Width = w; ink.Height = 250; Content = ink; }
-        public void Say(string s, string next, Color a, Color b) { ink.Say(s, next, a, b); } public bool Alive { get { return ink.Alive; } } public bool Quick { get { return ink.Quick; } }
+        public void Say(string s, string next, Color a, Color b, double[] marks = null) { ink.Say(s, next, a, b, marks); } public bool Alive { get { return ink.Alive; } } public bool Quick { get { return ink.Quick; } }
         public void Frame(double dt, double part, bool show)
         {
             loud += (Meter.Loud - loud) * Math.Min(1, dt * 9); ink.Loud = loud; if (!show && ink.Text == "" && !ink.Quick) { if (IsVisible) Hide(); return; } ink.Step(dt, part); if (!show && !IsVisible) return; int w = Px(ink.Width), h = Px(ink.Height), x = (M.Full.L + M.Full.R - w) / 2, y = M.Work.B - (int)(Math.Max(Dock.Covers(M), 12) * M.Scale) - h; var r = new RECT(x, y, x + w, y + h); Place(r); if (!IsVisible) { Width = ink.Width; Height = ink.Height; Show(); Place(r); }
@@ -110,7 +122,7 @@ namespace Halo
         public static void Wake()   // UI thread: a new line, another song, a switch
         {
             if (App.Preview || App.Tiler == null || App.Tiler.Mons.Count == 0) return; Mon m = App.Tiler.Mons.Find(x => x.Primary) ?? App.Tiler.Mons[0]; Func<Mon, bool> other = o => o.Handle != m.Handle || o.Scale != m.Scale || !o.Full.Same(m.Full); if (drop != null && other(drop.Mine)) { drop.Close(); drop = null; Part(); } if (desk != null && (other(desk.Mine) || !S.Desk || !S.On)) { desk.Close(); desk = null; }
-            Track n = Media.Now; Color a = n == null ? Tints.A : n.C1, b = n == null ? Tints.B : n.C2; string s = Sung ? Lyrics.Line : ""; if (S.On && S.Pill && Sung && drop == null) drop = new LyricDrop(m); if (S.On && S.Desk && Sung && desk == null) desk = new LyricDesk(m); if (drop != null && Sung) drop.Say(s, a, b); if (desk != null) desk.Say(s, Sung ? Lyrics.Next : "", a, b); if (!going && (drop != null || desk != null)) { going = true; last = System.Diagnostics.Stopwatch.GetTimestamp(); Pulse.Tick += Beat; }
+            Track n = Media.Now; Color a = n == null ? Tints.A : n.C1, b = n == null ? Tints.B : n.C2; string s = Sung ? Lyrics.Line : ""; if (S.On && S.Pill && Sung && drop == null) drop = new LyricDrop(m); if (S.On && S.Desk && Sung && desk == null) desk = new LyricDesk(m); if (drop != null && Sung) drop.Say(s, a, b, Lyrics.Marks); if (desk != null) desk.Say(s, Sung ? Lyrics.Next : "", a, b, Lyrics.Marks); if (!going && (drop != null || desk != null)) { going = true; last = System.Diagnostics.Stopwatch.GetTimestamp(); Pulse.Tick += Beat; }
         }
         static void Part() { if (merged != null) { merged.Pill.Merge(0); merged = null; } }
         static void Beat(object o, EventArgs e)
@@ -127,7 +139,7 @@ namespace Halo
         public static void Pictures()   // what it looks like at a few moments
         {
             Color a = Color.FromRgb(120, 170, 255), b = Color.FromRgb(255, 158, 120); Mon m = App.Tiler.Mons[0]; foreach (int ms in new[] { 180, 700, 1900 }) { var d = new LyricInk(46, 2, true) { Room = 1000, Width = 1080, Height = 250 }; d.Say("An example line that lights up while it is sung", "And this one comes after it", a, b); for (int i = 0; i < ms; i += 16) d.Step(0.016, i / 2600.0); App.Shoot(new Border { Child = d, Background = Ui.B(255, 38, 44, 62), Width = 1080, Height = 250 }, 1080, 250, "lyric-desk-" + ms); }
-            foreach (double o in new[] { 0.25, 0.6, 1.0 }) { var d = new LyricDrop(m); d.Say("One shape with the clock", a, b); d.Open.X = d.Open.Goal = o; d.Wide.Snap(); var g = d.Take(); foreach (FrameworkElement x in ((Grid)g).Children) x.Opacity = 1; var skin = (FrameworkElement)((Grid)g).Children[0]; skin.GetType().GetField("G").SetValue(skin, LyricDrop.Shape(270, 430, 24, 31, d.Wide.X, 42, o)); skin.GetType().GetField("Under").SetValue(skin, 17.0); var ink = (LyricInk)((Grid)g).Children[1]; ink.Step(2, 0.5); ink.Opacity = Ui.Clamp((o - 0.45) / 0.4, 0, 1); ((TranslateTransform)ink.RenderTransform).Y = 31 + (42 * o - 42) / 2; var clock = Ui.T("Mon 28 Dec   10:43", 13, null, true); clock.HorizontalAlignment = HorizontalAlignment.Center; clock.VerticalAlignment = VerticalAlignment.Center; var pill = new Border { Width = 160, Height = 24, CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(LyricDrop.Ground), Child = clock, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top }; ((Grid)g).Children.Add(pill); App.Shoot(new Border { Child = g, Background = Ui.B(255, 70, 84, 120), Width = 700, Height = 118 }, 700, 118, "lyric-pill-" + (int)(o * 100)); }
+            foreach (double o in new[] { 0.25, 0.6, 1.0 }) { var d = new LyricDrop(m); d.Say("One shape with the clock", a, b); d.Open.X = d.Open.Goal = o; d.Wide.Snap(); var g = d.Take(); foreach (FrameworkElement x in ((Grid)g).Children) x.Opacity = 1; var skin = (FrameworkElement)((Grid)g).Children[0]; skin.GetType().GetField("G").SetValue(skin, LyricDrop.Shape(270, 430, 24, 31, d.Wide.X, 42, o)); skin.GetType().GetField("Under").SetValue(skin, 17.0); var ink = (LyricInk)((Grid)g).Children[1]; ink.Step(2, 0.5); ink.Opacity = Ui.Clamp((o - 0.45) / 0.4, 0, 1); ink.Clip = LyricDrop.Inside(o); ((TranslateTransform)ink.RenderTransform).Y = 31 + (42 * o - 42) / 2; var clock = Ui.T("Mon 28 Dec   10:43", 13, null, true); clock.HorizontalAlignment = HorizontalAlignment.Center; clock.VerticalAlignment = VerticalAlignment.Center; var pill = new Border { Width = 160, Height = 24, CornerRadius = new CornerRadius(12), Background = new SolidColorBrush(LyricDrop.Ground), Child = clock, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top }; ((Grid)g).Children.Add(pill); App.Shoot(new Border { Child = g, Background = Ui.B(255, 70, 84, 120), Width = 700, Height = 118 }, 700, 118, "lyric-pill-" + (int)(o * 100)); }
         }
     }
 
@@ -163,5 +175,11 @@ namespace Halo
             Height = goal; BeginAnimation(HeightProperty, Ui.From(from, goal, 0, to ? 260 : 190)); Ui.Fade(Child, to ? 0 : 1, to ? 1 : 0, 0, to ? 260 : 150);
         }
         void Measure2() { ((FrameworkElement)Child).Measure(new Size(Math.Max(200, ActualWidth), 1000)); }
+    }
+    // Under the song, only when the lyrics are on and there are none.
+    class LyricNote : TextBlock
+    {
+        bool live; public LyricNote() { FontFamily = Ui.Font; FontSize = 11.5; Foreground = Ui.Dim; TextAlignment = TextAlignment.Center; HorizontalAlignment = HorizontalAlignment.Stretch; Margin = new Thickness(0, 8, 0, 0); TextWrapping = TextWrapping.Wrap; Loaded += delegate { if (!live) { live = true; Lyrics.Changed += Draw; } Draw(); }; Unloaded += delegate { live = false; Lyrics.Changed -= Draw; }; Draw(); }
+        void Draw() { string s = App.Preview ? Fake : Lyrics.Why; Visibility = s == "" ? Visibility.Collapsed : Visibility.Visible; if (Text != s) Text = s; } internal static string Fake = "";
     }
 }

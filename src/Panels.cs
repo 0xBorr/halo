@@ -116,8 +116,8 @@ namespace Halo
                 var t = new TranslateTransform(); g.RenderTransform = t; Ui.Fade(g, 0, 1, 0, 200); t.BeginAnimation(TranslateTransform.XProperty, Ui.From(by > 0 ? 18 : -18, 0, 0, 280));
             }; show(0);
             Action today = delegate { var n = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1); int by = (n.Year - month.Year) * 12 + n.Month - month.Month; if (by != 0) show(by); }; view.Redraw = () => show(0); view.Show();
-            var left = Ui.Button(Ui.I("\uE76B", 11), () => show(-1), "Previous month"); var right = Ui.Button(Ui.I("\uE76C", 11), () => show(1), "Next month"); foreach (Border x in new[] { left, right }) { x.Width = x.Height = 30; x.Padding = new Thickness(0); }
-            var nav = Ui.Row(left, right); DockPanel.SetDock(nav, System.Windows.Controls.Dock.Right); var title = Ui.Button(name, today, "Back to today"); title.HorizontalAlignment = HorizontalAlignment.Left; title.Margin = new Thickness(-4, 0, 0, 0);
+            var left = Ui.Button(Ui.I("\uE76B", 11), () => show(-1), "Previous month"); var right = Ui.Button(Ui.I("\uE76C", 11), () => show(1), "Next month"); var plus = Ui.Button(Ui.I("\uE710", 11), () => view.Add(), "Add a date to the chosen day"); foreach (Border x in new[] { left, right, plus }) { x.Width = x.Height = 30; x.Padding = new Thickness(0); }
+            var nav = Ui.Row(plus, left, right); DockPanel.SetDock(nav, System.Windows.Controls.Dock.Right); var title = Ui.Button(name, today, "Back to today"); title.HorizontalAlignment = HorizontalAlignment.Left; title.Margin = new Thickness(-4, 0, 0, 0);
             var head = new DockPanel { Margin = new Thickness(4, 0, 0, 6) }; head.Children.Add(nav); head.Children.Add(title); var cal = Ui.Col(head, days); cal.Background = Ui.Clear; cal.MouseWheel += delegate(object s, MouseWheelEventArgs e) { e.Handled = true; show(e.Delta > 0 ? -1 : 1); };
             Action music = delegate   // the card follows the song by itself; here it only comes and goes. A longer title or an album can change its height, hence the refit.
             {

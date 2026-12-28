@@ -34,7 +34,7 @@ namespace Halo
         internal static void Check(Action<string, bool> ok)
         {
             var s = new PresenceSet(); ok("Discord: the usual lines", Lines(s).Count == Usual.Length); s.Mine = "Hunting bugs | Building Halo"; ok("Discord: your own text among them", Lines(s).Count == Usual.Length + 2 && Lines(s).Contains("Hunting bugs")); s.Text = "own"; ok("Discord: only your own text", Lines(s).Count == 2); s.Mine = ""; ok("Discord: never empty", Lines(s).Count == Usual.Length);
-            bool good = true; for (int i = 0; i < 200; i++) { var m = Mix(Usual.ToList(), Usual[i % Usual.Length]); if (m[0] == Usual[i % Usual.Length] || m.Distinct().Count() != Usual.Length) good = false; } ok("Discord: random, each one once, never twice in a row", good); PresencePitch.Check(ok); ok("Discord: length", Cut(new string('a', 300)).Length == 120 && Cut("a").Length >= 2);
+            bool good = true; for (int i = 0; i < 200; i++) { var m = Mix(Usual.ToList(), Usual[i % Usual.Length]); if (m[0] == Usual[i % Usual.Length] || m.Distinct().Count() != Usual.Length) good = false; } ok("Discord: random, each one once, never twice in a row", good); PresencePitch.Check(ok); ok("Discord: also without links", Plain(Json(0, "one", "two", "halo", 5, true, 1, "x")).IndexOf("_url") < 0 && Plain(Json(0, "one", "two", "halo", 5, true, 1, "x")).IndexOf("buttons") < 0 && Plain(Json(0, "one", "two", "halo", 5, true, 1, "x")).Contains("large_image") && Plain(Json(0, null, null, null, 0, false, 1, "x")).Contains("null")); ok("Discord: length", Cut(new string('a', 300)).Length == 120 && Cut("a").Length >= 2);
         }
         internal static byte[] Frame(int op, string json) { byte[] b = Encoding.UTF8.GetBytes(json); return BitConverter.GetBytes(op).Concat(BitConverter.GetBytes(b.Length)).Concat(b).ToArray(); }
 
@@ -53,10 +53,15 @@ namespace Halo
         static void Tell(string t) { if (say == t) return; say = t; Log.Write("discord: " + t); Application a = Application.Current; if (a != null) a.Dispatcher.BeginInvoke(new Action(delegate { Action x = Said; if (x != null) x(); })); }
         static bool Fill(Stream s, byte[] b) { int at = 0; while (at < b.Length) { int k = s.Read(b, at, b.Length - at); if (k <= 0) return false; at += k; } return true; }
         static string Read(Stream s, out int op) { op = -1; var h = new byte[8]; if (!Fill(s, h)) return null; op = BitConverter.ToInt32(h, 0); int len = BitConverter.ToInt32(h, 4); if (len < 0 || len > 1 << 20) return null; var b = new byte[len]; return Fill(s, b) ? Encoding.UTF8.GetString(b) : null; }
-        static void Send(Stream s, int op, string json) { byte[] b = Frame(op, json); lock (gate) { s.Write(b, 0, b.Length); s.Flush(); } }
+        // A Discord that hangs must not hold this up for ever: after four seconds the line is given up and made again.
+        static void Send(Stream s, int op, string json) { byte[] b = Frame(op, json); lock (gate) { IAsyncResult r = s.BeginWrite(b, 0, b.Length, null, null); if (!r.AsyncWaitHandle.WaitOne(4000)) { s.Dispose(); throw new IOException("Discord does not take anything"); } s.EndWrite(r); } }
+        static readonly ManualResetEvent ready = new ManualResetEvent(false); static volatile bool refused, simple; static int from, used;
+        // The same without the links and the button, for a Discord that does not take those.
+        internal static string Plain(string json) { var js = new JavaScriptSerializer(); var o = js.DeserializeObject(json) as Dictionary<string, object>; var a = ((Dictionary<string, object>)o["args"])["activity"] as Dictionary<string, object>; if (a != null) { foreach (string k in new[] { "buttons", "details_url", "state_url" }) a.Remove(k); object pic; if (a.TryGetValue("assets", out pic)) ((Dictionary<string, object>)pic).Remove("large_url"); } return js.Serialize(o); }
+        static string Why(string t) { var m = System.Text.RegularExpressions.Regex.Match(t, "\"message\":\"([^\"]{1,140})"); return m.Success ? m.Groups[1].Value : "no reason given"; }
         static NamedPipeClientStream Open()
         {
-            for (int i = 0; i < 10; i++) { var p = new NamedPipeClientStream(".", "discord-ipc-" + i, PipeDirection.InOut, PipeOptions.Asynchronous); try { p.Connect(60); return p; } catch (Exception) { p.Dispose(); } } return null;
+            for (int q = 0; q < 10; q++) { int i = (from + q) % 10; var p = new NamedPipeClientStream(".", "discord-ipc-" + i, PipeDirection.InOut, PipeOptions.Asynchronous); try { p.Connect(60); used = i; return p; } catch (Exception) { p.Dispose(); } } return null;
         }
         static void Listen(NamedPipeClientStream p)
         {
@@ -65,7 +70,7 @@ namespace Halo
                 while (true)
                 {
                     int op; string t = Read(p, out op); if (t == null) break; if (op == 3) { Send(p, 4, t); continue; } if (op == 2) { Tell(t.Contains("4000") ? "Discord does not know this application ID" : "Discord closed the line"); break; }
-                    if (t.Contains("\"evt\":\"ERROR\"")) Tell("Discord did not accept it"); else if (t.Contains("\"SET_ACTIVITY\"")) Tell(want == null ? "Hidden while you play" : "On your Discord profile now");
+                    if (t.Contains("\"evt\":\"READY\"")) { ready.Set(); continue; } if (t.Contains("\"evt\":\"ERROR\"")) { Log.Write("discord, refused: " + Why(t)); if (!simple) { simple = refused = true; wake.Set(); } else Tell("Discord did not accept it"); } else if (t.Contains("\"SET_ACTIVITY\"")) Tell(want == null ? "Hidden while you play" : "On your Discord profile now");
                 }
             }
             catch (Exception e) { Log.Write("discord: " + e.GetType().Name); }
@@ -82,9 +87,10 @@ namespace Halo
                     if (wantId == "") rest = Timeout.Infinite;
                     else
                     {
-                        if (p == null) { p = Open(); if (p == null) Tell("Waiting for the Discord app"); else { lost = false; cur = p; id = wantId; Send(p, 0, "{\"v\":1,\"client_id\":\"" + id + "\"}"); var q = p; new Thread(() => Listen(q)) { IsBackground = true, Name = "Discord, listening" }.Start(); Thread.Sleep(700); } }
-                        string w = want; if (p != null && !lost && w != sent && (w != null || sent != null)) { Send(p, 1, w ?? Json(0, null, null, null, 0, false, pid, "off")); sent = w; Thread.Sleep(4500); }   // Discord takes five changes in twenty seconds
-                        if (want != sent && p != null) rest = 1000;
+                        if (p == null) { p = Open(); if (p == null) Tell("Waiting for the Discord app"); else { lost = refused = false; ready.Reset(); cur = p; id = wantId; Send(p, 0, "{\"v\":1,\"client_id\":\"" + id + "\"}"); var q = p; new Thread(() => Listen(q)) { IsBackground = true, Name = "Discord, listening" }.Start(); if (!ready.WaitOne(8000)) { if (!lost) { from = (used + 1) % 10; Tell("Discord does not answer yet"); } lost = true; } } }
+                        if (refused) { refused = false; sent = null; }
+                        string w = want; if (p != null && !lost && w != sent && (w != null || sent != null)) { Send(p, 1, w == null ? Json(0, null, null, null, 0, false, pid, "off") : simple ? Plain(w) : w); sent = w; Thread.Sleep(4500); }   // Discord takes five changes in twenty seconds
+                        if (want != sent && p != null) rest = 1000; if (p == null || lost) rest = 5000;
                     }
                 }
                 catch (Exception e) { Log.Write("discord: " + e.Message); lost = true; rest = 15000; }

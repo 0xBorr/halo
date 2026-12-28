@@ -114,7 +114,7 @@ namespace Halo
         {
             if (target == "shutdown.exe" && Farewell.Go(Farewell.Kind(args))) return;
             string id = target != null && target.StartsWith("shell:AppsFolder\\", StringComparison.OrdinalIgnoreCase) ? target.Substring(17) : target;
-            if (string.IsNullOrEmpty(args) && id != null && (id.Equals("taskmgr", StringComparison.OrdinalIgnoreCase) || id.EndsWith("taskmgr.exe", StringComparison.OrdinalIgnoreCase))) { StartMenu.Used(target); TaskHub.Open(""); return; }
+            if ((string.IsNullOrEmpty(args) || args.Trim() == "/7") && TaskHub.Is(target)) { StartMenu.Used(target); TaskHub.Open(""); return; }
             if (Parts.On("snip") && string.IsNullOrEmpty(args) && id != null && (id.StartsWith("Microsoft.ScreenSketch_", StringComparison.OrdinalIgnoreCase) || id.StartsWith("ms-screenclip:", StringComparison.OrdinalIgnoreCase))) { StartMenu.Used(target); var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(320) }; wait.Tick += delegate { wait.Stop(); Snip.Open(); }; wait.Start(); return; }   // once Start has folded away
             if (Tools.Take(id, args)) { StartMenu.Used(target); return; }
             if (HaloTerm.Take(id, args)) { StartMenu.Used(target); return; }

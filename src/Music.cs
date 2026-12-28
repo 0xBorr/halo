@@ -388,7 +388,7 @@ namespace Halo
     // The element itself never changes size: a rounded clip and a few transforms on one spring do all the moving, so nothing else in the bar is laid out again.
     public class Island : Border
     {
-        const double High = 24, TextAt = 29; readonly double max; readonly Grid stage = new Grid(); readonly RectangleGeometry shape; readonly TextBlock clock = Ui.T("", 13, null, true); readonly Border glow;
+        const double TextAt = 29; readonly double High = Feel.Tall ? 34 : 24; readonly bool flat = Feel.Flat; readonly double max; readonly Grid stage = new Grid(); readonly RectangleGeometry shape; readonly TextBlock clock = Ui.T("", 13, null, true); readonly Border glow;
         readonly CoverBox pic = new CoverBox(18, 9); readonly Roller title; readonly Beats beats = new Beats(); readonly Grid picBox = new Grid { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center }, beatsBox = new Grid { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center }; readonly SolidColorBrush back = new SolidColorBrush(Color.FromArgb(150, 0, 0, 0));
         readonly TranslateTransform picAt = new TranslateTransform(), clockAt = new TranslateTransform(), titleAt = new TranslateTransform(), beatsAt = new TranslateTransform(); readonly ScaleTransform picSize = new ScaleTransform();
         readonly Glide wide = new Glide(), say = new Glide(), song = new Glide(); readonly DispatcherTimer hold = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(3500) }, quiet = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
@@ -399,7 +399,7 @@ namespace Halo
             Width = max; Height = High; HorizontalAlignment = HorizontalAlignment.Center; VerticalAlignment = VerticalAlignment.Center; shape = new RectangleGeometry(new Rect(max / 2 - 40, 0, 80, High), 12, 12);
             glow = new Border { Opacity = 0, IsHitTestVisible = false }; pic.HorizontalAlignment = clock.HorizontalAlignment = HorizontalAlignment.Left; clock.TextTrimming = TextTrimming.None;
             picBox.Children.Add(pic); picBox.RenderTransformOrigin = new Point(0.5, 0.5); picBox.RenderTransform = new TransformGroup { Children = { picSize, picAt } }; clock.RenderTransform = clockAt; title.RenderTransform = titleAt; beatsBox.Children.Add(beats); beatsBox.RenderTransform = beatsAt; beats.Tint(Tints.A, Tints.B);
-            stage.Background = back; stage.Clip = shape; stage.Children.Add(glow); stage.Children.Add(clock); stage.Children.Add(title); stage.Children.Add(picBox); stage.Children.Add(beatsBox); Child = stage;
+            back.Color = Look; if (Feel.Tall) { clock.FontSize = 12; clock.FontWeight = FontWeights.Normal; clock.LineStackingStrategy = LineStackingStrategy.BlockLineHeight; clock.LineHeight = 16; clock.TextAlignment = TextAlignment.Right; } stage.Background = back; stage.Clip = shape; stage.Children.Add(glow); stage.Children.Add(clock); stage.Children.Add(title); stage.Children.Add(picBox); stage.Children.Add(beatsBox); Child = stage;
             stage.MouseEnter += delegate { hot = true; Paint(110); }; stage.MouseLeave += delegate { hot = false; Paint(190); Near(false); };
             stage.MouseMove += delegate(object s, MouseEventArgs e) { Near(OnSong(e.GetPosition(stage).X)); }; ToolTipService.SetInitialShowDelay(stage, 700);
             stage.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { if (OnSong(e.GetPosition(stage).X)) { SongPopup.Dismiss(); SongLink.Player(Media.Now); return; } SongPopup.Dismiss(); Panels.Calendar(b); };
@@ -410,7 +410,7 @@ namespace Halo
         internal Point? ClockAt() { try { return clock.IsVisible ? (Point?)clock.PointToScreen(new Point(clock.ActualWidth / 2, clock.ActualHeight / 2)) : null; } catch (InvalidOperationException) { return null; } }
         internal Point? Centre() { try { return IsVisible && ActualWidth > 0 ? (Point?)PointToScreen(new Point(ActualWidth / 2, ActualHeight / 2)) : null; } catch (InvalidOperationException) { return null; } }
         // The pill as one with the words under it (LyricDrop): then it has their solid colour. o: 0 by itself, 1 joined.
-        bool hot; double joined; Color Look { get { return hot ? Color.FromArgb(190, 24, 26, 34) : Color.FromArgb(150, 0, 0, 0); } } void Paint(int ms) { if (joined <= 0) back.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(Look, Ui.Ms(ms))); }
+        bool hot; double joined; Color Look { get { return hot ? flat ? Color.FromArgb(34, 255, 255, 255) : Color.FromArgb(190, 24, 26, 34) : flat ? Color.FromArgb(0, 0, 0, 0) : Color.FromArgb(150, 0, 0, 0); } } void Paint(int ms) { if (joined <= 0) back.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(Look, Ui.Ms(ms))); }
         internal void Merge(double o) { if (o == joined) return; joined = o; if (o <= 0) { Paint(160); return; } Color a = Look, g = LyricDrop.Ground; back.BeginAnimation(SolidColorBrush.ColorProperty, null); back.Color = Color.FromArgb((byte)(a.A + (255 - a.A) * o), (byte)(a.R + (g.R - a.R) * o), (byte)(a.G + (g.G - a.G) * o), (byte)(a.B + (g.B - a.B) * o)); }
         internal RECT? Place() { try { if (!IsVisible || ActualWidth <= 0) return null; Rect q = shape.Rect; double at = (ActualWidth - max) / 2; Point p = PointToScreen(new Point(at + q.X, 0)), e = PointToScreen(new Point(at + q.Right, High)); return new RECT((int)Math.Round(p.X), (int)Math.Round(p.Y), (int)Math.Round(e.X), (int)Math.Round(e.Y)); } catch (InvalidOperationException) { return null; } }
         internal double Pill { get { return wide.Goal; } }
@@ -418,7 +418,7 @@ namespace Halo
         bool near; void Near(bool on) { if (on == near) return; near = on; pic.Lift(on); stage.Cursor = on ? Cursors.Hand : null; stage.ToolTip = on && Media.Now != null ? "Open " + Media.Now.App : null; }
         public void Tick()   // every second
         {
-            DateTime n = DateTime.Now; int m = n.DayOfYear * 1440 + n.Hour * 60 + n.Minute; if (!moving && song.Goal > 0 && !App.Preview) beats.Settle(true); if (m == minute) return; minute = m; clock.Text = n.ToString(Parts.On("date") ? "ddd d MMM   HH:mm" : "HH:mm"); clock.Measure(new Size(1000, 100)); clockWide = Math.Ceiling(clock.DesiredSize.Width); Go();
+            DateTime n = DateTime.Now; int m = n.DayOfYear * 1440 + n.Hour * 60 + n.Minute; if (!moving && song.Goal > 0 && !App.Preview) beats.Settle(true); if (m == minute) return; minute = m; clock.Text = Feel.Time(n, Parts.On("date")); clock.Measure(new Size(1000, 100)); clockWide = Math.Ceiling(clock.DesiredSize.Width); Go();
         }
         internal void Choose() { minute = -1; Tick(); Song(); }   // a part was switched on or off
         public void Song() { Show(Media.Now, Media.Songs != seen, Media.Popped); seen = Media.Songs; }   // Media.Changed
@@ -493,7 +493,7 @@ namespace Halo
                 shuf = Clocks.Key("\uE8B1", 14, 34, 32, "shuffle", "Shuffle"); prev = Clocks.Key("\uE892", 16, 38, 32, "prev", "Previous"); next = Clocks.Key("\uE893", 16, 38, 32, "next", "Next"); rep = Clocks.Key("\uE8EE", 14, 34, 32, "repeat", "Repeat"); shufI = (TextBlock)shuf.Child; repI = (TextBlock)rep.Child;
                 glyph = Ui.I("\uE768", 15); glyph.Foreground = Ui.B(255, 18, 20, 28); play = new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(19), Background = Ui.White, Child = glyph, ToolTip = "Play or pause", Margin = new Thickness(12, 0, 12, 0) };
                 play.MouseEnter += delegate { play.Background = Brushes.White; }; play.MouseLeave += delegate { play.Background = Ui.White; }; play.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; Media.Do("play"); };
-                var keys = Ui.Row(shuf, prev, play, next, rep); keys.HorizontalAlignment = HorizontalAlignment.Center; var all = new Grid(); all.Children.Add(flow); all.Children.Add(Ui.Col(top, fold, seek, times, keys, volume).At(12, 12, 12, 12)); Child = all;
+                var keys = Ui.Row(shuf, prev, play, next, rep); keys.HorizontalAlignment = HorizontalAlignment.Center; var all = new Grid(); all.Children.Add(flow); all.Children.Add(Ui.Col(top, fold, seek, times, keys, volume, new LyricNote()).At(12, 12, 12, 12)); Child = all;
                 seek.MouseEnter += delegate { if (n != null && n.CanSeek) Clocks.To(knob, 1, 120); }; seek.MouseLeave += delegate { if (!drag) Clocks.To(knob, 0, 180); };
                 seek.MouseLeftButtonDown += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; if (n == null || !n.CanSeek || n.Duration <= 0) return; drag = seek.CaptureMouse(); Drag(e); };
                 seek.MouseMove += delegate(object s, MouseEventArgs e) { if (drag) Drag(e); };

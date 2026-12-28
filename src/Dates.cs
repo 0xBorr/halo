@@ -5,11 +5,11 @@ namespace Halo
     public class DateFeed { public string Name { get; set; } public string Url { get; set; } public bool On { get; set; } }
     public class DateSet
     {
-        public bool Tell { get; set; } public int Hour { get; set; } public string When { get; set; } public int Early { get; set; }   // When: day, before, both. Early: minutes before something in your own calendar
+        public bool Tell { get; set; } public int Hour { get; set; } public string When { get; set; } public int Early { get; set; } public bool Card { get; set; }   // Card: what is on the day stands under the calendar. When: day, before, both. Early: minutes before something in your own calendar
         List<string> on, off, told; List<OwnDate> own; List<DateFeed> feeds;
         public List<string> On { get { return on ?? (on = new List<string>()); } set { on = value; } } public List<string> Off { get { return off ?? (off = new List<string>()); } set { off = value; } }   // only what differs from the standard choice
         public List<string> Told { get { return told ?? (told = new List<string>()); } set { told = value; } } public List<OwnDate> Own { get { return own ?? (own = new List<OwnDate>()); } set { own = value; } } public List<DateFeed> Feeds { get { return feeds ?? (feeds = new List<DateFeed>()); } set { feeds = value; } }
-        public DateSet() { Tell = true; Hour = 9; When = "both"; Early = 15; }
+        public DateSet() { Tell = Card = true; Hour = 9; When = "both"; Early = 15; }
     }
     public partial class Config { DateSet dates; public DateSet Dates { get { return dates ?? (dates = new DateSet()); } set { dates = value; } } }
 

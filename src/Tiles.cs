@@ -347,6 +347,8 @@ namespace Halo
                 if (!Parts.On("search")) return false; Mask(); if (alone && unchecked(time - since) <= TapMs) Do("start", 0);   // the harmless tap keeps Microsoft's Start closed
                 return false;
             }
+            if (vk == 0xAD && down && WinHeld && !eaten.ContainsKey(vk)) { eaten[vk] = time; keyed = true; Mask(); Do("guide", 0); return true; }   // many laptops send "mute" for F1: Win + F1 is the guide there too
+            if (vk == 0xAD && !down && eaten.ContainsKey(vk) && !Parts.On("volume")) return eaten.Remove(vk);
             if (vk >= 0xAD && vk <= 0xAF && Parts.On("volume")) { uint was; bool again = eaten.TryGetValue(vk, out was) && unchecked(time - was) < 1200; if (!down) eaten.Remove(vk); else { eaten[vk] = time; if (vk != 0xAD || !again) Do(vk == 0xAF ? "volup" : vk == 0xAE ? "voldown" : "volmute", 0); } return true; }   // volume keys
             if (!down) return eaten.Remove(vk);
             uint last;
@@ -389,7 +391,7 @@ namespace Halo
                 case 0x4B: Do("devices", 0); return true;    // Win+K
                 case 0x55: Do("access", 0); return true;     // Win+U
                 case 0x13: Do("about", 0); return true;      // Win+Pause
-                case 0x70: Do("guide", 0); return true;      // Win+F1
+                case 0x70: case 0xBF: Do("guide", 0); return true;   // Win+F1 and Win+/
                 case 0x5A: Do("layout", 0); return true;     // Win+Z
                 case 0x0D: Do("terminal", 0); return true;   // Win+Enter
                 case 0x51: Do("close", 0); return true;      // Win+Q

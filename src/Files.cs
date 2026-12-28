@@ -148,22 +148,18 @@ namespace Halo
     public class FilesShell : Grid
     {
         class Tag1 { public FilesPane Pane; public Border Box, Cross; public TextBlock Text; }
-        readonly Window win; readonly ColumnDefinition sideCol = new ColumnDefinition { Width = new GridLength(196) }; public readonly FileSide Side; readonly StackPanel strip = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left }; readonly List<Tag1> tabs = new List<Tag1>(); readonly Grid stage = new Grid(), top = new Grid(); Tag1 now; TextBlock max;
+        readonly Window win; readonly ColumnDefinition sideCol = new ColumnDefinition { Width = new GridLength(196) }; public readonly FileSide Side; readonly StackPanel strip = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left }; readonly List<Tag1> tabs = new List<Tag1>(); readonly Grid stage = new Grid(), top = new Grid(); Tag1 now; internal readonly WinKeys Buttons3;
         public FilesPane Now { get { return now == null ? null : now.Pane; } } public IEnumerable<FilesPane> Panes { get { return tabs.Select(t => t.Pane); } } public int Tabs { get { return tabs.Count; } }
         public FilesShell(Window w)
         {
-            win = w; ColumnDefinitions.Add(sideCol); ColumnDefinitions.Add(new ColumnDefinition()); if (App.Preview) Background = Ui.B(212, 20, 22, 28); Side = new FileSide(this); Children.Add(new Border { Child = Side, Background = Ui.B(34, 0, 0, 0), BorderBrush = Ui.B(18, 255, 255, 255), BorderThickness = new Thickness(0, 0, 1, 0) });
+            win = w; ColumnDefinitions.Add(sideCol); ColumnDefinitions.Add(new ColumnDefinition()); if (App.Preview) Background = Ui.B(212, 20, 22, 28); Buttons3 = new WinKeys(() => win.WindowState = WindowState.Minimized, () => win.WindowState = win.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized, () => win.Close(), 42); Side = new FileSide(this); Children.Add(new Border { Child = Side, Background = Ui.B(34, 0, 0, 0), BorderBrush = Ui.B(18, 255, 255, 255), BorderThickness = new Thickness(0, 0, 1, 0) });
             var main = new Grid(); main.RowDefinitions.Add(new RowDefinition { Height = new GridLength(42) }); main.RowDefinitions.Add(new RowDefinition()); SetColumn(main, 1); Children.Add(main); main.Children.Add(top); SetRow(stage, 1); main.Children.Add(stage);
-            var ctl = Ui.Row(Ctl("\uE921", "Minimise", delegate { win.WindowState = WindowState.Minimized; }), Ctl("\uE922", "Maximise", delegate { win.WindowState = win.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized; }), Ctl("\uE8BB", "Close", delegate { win.Close(); })); max = (TextBlock)((Border)ctl.Children[1]).Child; ctl.Margin = new Thickness(0, 4, 6, 0); ctl.VerticalAlignment = VerticalAlignment.Top; ctl.HorizontalAlignment = HorizontalAlignment.Right;
+            var ctl = Buttons3.Right; ctl.HorizontalAlignment = HorizontalAlignment.Right;
             var add = Ui.Button(Ui.I("\uE710", 10.5), delegate { Tab(null, true); }, "New tab (Ctrl+T)"); add.Width = 28; add.Height = 28; add.Padding = new Thickness(0); add.Margin = new Thickness(3, 0, 0, 0); WindowChrome.SetIsHitTestVisibleInChrome(add, true); var left = Ui.Row(strip, add); left.HorizontalAlignment = HorizontalAlignment.Left; left.Margin = new Thickness(8, 5, 0, 0); top.Children.Add(left); top.Children.Add(ctl); top.SizeChanged += delegate { Widths(); };
-            SizeChanged += delegate { bool slim = ActualWidth < 760; if (slim != Side.Slim) { Side.Slim = slim; sideCol.Width = new GridLength(slim ? 54 : 196); Side.Load(); } }; PreviewKeyDown += Keys; PreviewMouseDown += Buttons; Side.Load();
+            SizeChanged += delegate { bool slim = ActualWidth < 760; if (slim != Side.Slim) { Side.Slim = slim; Room(); Side.Load(); } }; Loaded += delegate { Feel.Changed -= Room; Feel.Changed += Room; Room(); }; Unloaded += delegate { Feel.Changed -= Room; }; PreviewKeyDown += Keys; PreviewMouseDown += Buttons; Side.Load();
         }
-        Border Ctl(string g, string tip, Action a)
-        {
-            bool x = g == "\uE8BB"; var bg = new SolidColorBrush(Color.FromArgb(1, 255, 255, 255)); var b = new Border { Child = Ui.I(g, 10), Width = 42, Height = 32, CornerRadius = new CornerRadius(7), Background = bg, ToolTip = tip }; Color hot = x ? Color.FromArgb(225, 226, 72, 82) : Color.FromArgb(34, 255, 255, 255);
-            b.MouseEnter += delegate { bg.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(hot, Ui.Ms(110))); }; b.MouseLeave += delegate { bg.BeginAnimation(SolidColorBrush.ColorProperty, new ColorAnimation(Color.FromArgb(1, 255, 255, 255), Ui.Ms(190))); }; b.MouseLeftButtonUp += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; a(); }; WindowChrome.SetIsHitTestVisibleInChrome(b, true); return b;
-        }
-        public void Maxed(bool on) { max.Text = on ? "\uE923" : "\uE922"; }
+        void Room() { sideCol.Width = new GridLength(Side.Slim ? WinKeys.AtLeft ? 112 : 54 : 196); }
+        public void Maxed(bool on) { Buttons3.Zoomed(on); }
         public bool Awake(FilesPane p) { return p == Now && (win == null || win.WindowState != WindowState.Minimized && win.IsVisible); }
 
         // ---- tabs
@@ -201,7 +197,7 @@ namespace Halo
         readonly FilesShell shell; readonly StackPanel list = new StackPanel { Margin = new Thickness(8, 0, 8, 10) }; readonly Border glow = new Border { Height = 32, CornerRadius = new CornerRadius(8), Background = Ui.B(36, 168, 196, 255), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 0, 8, 0), Opacity = 0 }; readonly TranslateTransform at = new TranslateTransform(); readonly List<KeyValuePair<string, FrameworkElement>> rows = new List<KeyValuePair<string, FrameworkElement>>(); string mark = "?"; public bool Slim; int turn; readonly TextBlock title;
         public FileSide(FilesShell s)
         {
-            shell = s; title = Ui.T("Files", 14, null, true).At(9, 0, 0, 1); var head = Ui.Row(new Logo(20), title); head.Margin = new Thickness(17, 5, 0, 0); head.Height = 42; SetDock(head, Dock1.Top); Children.Add(head); glow.RenderTransform = at; var g = new Grid(); g.Children.Add(glow); g.Children.Add(list); Children.Add(new SmoothScroll { Content = g }); FilesApp.PinsChanged += Load; list.LayoutUpdated += delegate { if (late) { late = false; Place1(false); } };
+            shell = s; title = Ui.T("Files", 14, null, true).At(9, 0, 0, 1); var head = Ui.Row(shell.Buttons3.Left, new Logo(20), title); head.Margin = new Thickness(17, 5, 0, 0); head.Height = 42; SetDock(head, Dock1.Top); Children.Add(head); glow.RenderTransform = at; var g = new Grid(); g.Children.Add(glow); g.Children.Add(list); Children.Add(new SmoothScroll { Content = g }); FilesApp.PinsChanged += Load; list.LayoutUpdated += delegate { if (late) { late = false; Place1(false); } };
         }
         public void Close() { FilesApp.PinsChanged -= Load; }
         public void Load()

@@ -30,11 +30,15 @@ namespace Halo
             try
             {
                 if (Flyout.Open != null) Flyout.Open.Shut(); if (App.Preview) return; if (!Parts.On("tasks")) { if (page == "startup") Apps.Windows("ms-settings:startupapps"); else if (page != "optimise") { Windows(); return; } if (page == "startup") return; }
-                if (open != null) { if (page != "") open.View.Go(page); open.Front(); return; }
+                if (open != null && open.H != IntPtr.Zero && !N.IsWindow(open.H)) open = null; if (open != null) { if (page != "") open.View.Go(page); open.Front(); return; }
                 var w = new TaskWindow(); open = w; w.Closed += delegate { if (open == w) open = null; }; w.View.Go(page == "" ? "processes" : page); w.Begin();
             }
-            catch (Exception e) { Log.Write("task manager: " + e); Windows(); }
+            catch (Exception e) { open = null; Log.Write("task manager: " + e); Windows(); }
         }
+        // Is this Windows' task manager? By its program, by its name in the list of apps (which differs per version of Windows), or by what it is called in your language.
+        static readonly HashSet<string> called = new HashSet<string>(StringComparer.CurrentCultureIgnoreCase) { "Task Manager", "Taakbeheer", "Windows Taakbeheer", "Windows Task Manager", "Task-Manager", "Gestionnaire des t\u00E2ches", "Administrador de tareas", "Gestione attivit\u00E0", "Gerenciador de Tarefas", "Mened\u017Cer zada\u0144" };
+        public static bool Is(string target) { if (string.IsNullOrEmpty(target)) return false; string id = target.StartsWith("shell:AppsFolder\\", StringComparison.OrdinalIgnoreCase) ? target.Substring(17) : target; return Named(id, a => { AppItem x = Apps.All.Find(y => string.Equals(y.Id, a, StringComparison.OrdinalIgnoreCase)); return x == null ? "" : x.Name; }); }
+        internal static bool Named(string id, Func<string, string> name) { string f = id.Substring(id.LastIndexOfAny(new[] { '\\', '/' }) + 1); return f.Equals("taskmgr", StringComparison.OrdinalIgnoreCase) || f.Equals("taskmgr.exe", StringComparison.OrdinalIgnoreCase) || id.StartsWith("Microsoft.", StringComparison.OrdinalIgnoreCase) && id.IndexOf("TaskManager", StringComparison.OrdinalIgnoreCase) >= 0 || !id.Contains(":") && called.Contains(name(id)); }
         public static bool Owns(IntPtr h) { return open != null && open.H == h; }
         public static string Exe { get { return Path.Combine(Environment.SystemDirectory, "Taskmgr.exe"); } }
         // Microsoft's own, for the rare thing this one does not do.
@@ -463,7 +467,7 @@ namespace Halo
     class TaskView : Grid
     {
         const double Bar = 44; public Action OnMinimise, OnMaximise, OnClose; public string Current = ""; static readonly string[] ids = { "processes", "performance", "lighting", "startup", "optimise" }, names = { "Processes", "Performance", "Lighting", "Startup apps", "Optimise" }, marks = { "\uE8FD", "\uE9D9", "\uE781", "\uE7E8", "\uEC4A" }; public OptPage Optimise;
-        readonly Border nav, highlight, search; readonly TranslateTransform at = new TranslateTransform(); readonly List<TextBlock> labels = new List<TextBlock>(); readonly List<SetTap> items = new List<SetTap>(); readonly Grid hold = new Grid(); readonly TextBlock brand, max, own; readonly SetField field; bool slim;
+        readonly Border nav, highlight, search; readonly TranslateTransform at = new TranslateTransform(); readonly List<TextBlock> labels = new List<TextBlock>(); readonly List<SetTap> items = new List<SetTap>(); readonly Grid hold = new Grid(); readonly TextBlock brand, own; readonly SetField field; bool slim;
         public readonly TaskList List = new TaskList(); readonly DockPanel processes = new DockPanel(); readonly TextBlock status, note; readonly SetTap end, admin; readonly TextBlock endText; List<TaskProc> refused = new List<TaskProc>(); DateTime noteUntil;
         readonly SetScroll charts; readonly TaskCard cpu, mem, gpu, net; readonly TaskCores cores; readonly TaskTiles tiles; readonly TaskFacts cpuFacts = new TaskFacts(), memFacts = new TaskFacts(), netFacts = new TaskFacts(); readonly DockPanel heat; readonly Dictionary<int, DiskCard> disks = new Dictionary<int, DiskCard>(); static readonly Color green = Color.FromRgb(143, 227, 169); readonly TaskParts parts; readonly TaskFacts gpuFacts = new TaskFacts(); TaskEye eye; bool first = true; static string cpuName, gpuName; static long gpuTotal; public Func<bool> Hidden = () => false; public Func<HashSet<int>> Windows = OpenWindows;
 
@@ -472,10 +476,9 @@ namespace Halo
         public TaskView()
         {
             gate = new PrivacyGate(() => Privacy.Window(this)); SetPaint.Fresh(); ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); ColumnDefinitions.Add(new ColumnDefinition()); RowDefinitions.Add(new RowDefinition { Height = new GridLength(Bar) }); RowDefinitions.Add(new RowDefinition()); Background = Ui.Clear; ClipToBounds = true;
-            brand = Ui.T("Task Manager", 13, null, true).At(9, 0, 0, 1); var name = Ui.Row(new Logo(20), brand).At(18, 0, 0, 0); name.IsHitTestVisible = false; Children.Add(name);
-            var mini = SetTap.Glyph("\uE921", "Minimise", () => { if (OnMinimise != null) OnMinimise(); }, 9); var big = SetTap.Glyph("\uE922", "Maximise", () => { if (OnMaximise != null) OnMaximise(); }, 9); var shut = SetTap.Glyph("\uE8BB", "Close", () => { if (OnClose != null) OnClose(); }, 9); max = (TextBlock)big.Child; foreach (var x in new[] { mini, big, shut }) { x.Focusable = false; x.Width = 36; }
+            brand = Ui.T("Task Manager", 13, null, true).At(9, 0, 0, 1); keys = new WinKeys(() => { if (OnMinimise != null) OnMinimise(); }, () => { if (OnMaximise != null) OnMaximise(); }, () => { if (OnClose != null) OnClose(); }, Bar); var name = Ui.Row(new Logo(20), brand); name.IsHitTestVisible = false; var front = Ui.Row(keys.Left, name).At(18, 0, 0, 0); SetColumnSpan(front, 2); Children.Add(front);
             field = new SetField("", "Find a program", "\uE721", null, false); field.Box.TextChanged += delegate { if (Optimise != null) { Optimise.Find(field.Box.Text); return; } if (field.Box.Text != "" && Current != "processes") Go("processes"); List.Find(field.Box.Text); }; search = new Border { Child = field, MaxWidth = 340, HorizontalAlignment = HorizontalAlignment.Stretch, VerticalAlignment = VerticalAlignment.Center };
-            var buttons = Ui.Row(mini, big, shut).At(8, 0, 8, 0); var top = new DockPanel(); DockPanel.SetDock(buttons, Edge.Right); top.Children.Add(buttons); top.Children.Add(search); SetColumn(top, 1); Children.Add(top);
+            var buttons = keys.Right; topRow = new DockPanel(); var top = topRow; Loaded += delegate { Feel.Changed -= Room; Feel.Changed += Room; Room(); }; Unloaded += delegate { Feel.Changed -= Room; }; DockPanel.SetDock(buttons, Edge.Right); top.Children.Add(buttons); top.Children.Add(search); SetColumn(top, 1); Children.Add(top);
             highlight = new Border { Height = 36, CornerRadius = new CornerRadius(8), Background = Ui.B(28, 255, 255, 255), VerticalAlignment = VerticalAlignment.Top, RenderTransform = at, Child = new Border { Width = 3, Height = 16, CornerRadius = new CornerRadius(1.5), Background = SetPaint.Accent, HorizontalAlignment = HorizontalAlignment.Left } }; var list = new StackPanel();
             for (int i = 0; i < ids.Length; i++) { string id = ids[i]; list.Children.Add(Item(marks[i], names[i], () => Go(id))); } own = Ui.T("Windows' own", 12.5, Ui.Dim, false); labels.Add(own); var link = Item("\uE8A7", null, TaskHub.Windows); link.ToolTip = SetPaint.Tip("Open the Task Manager that comes with Windows");
             var stack = new Grid(); stack.Children.Add(highlight); stack.Children.Add(list); var side = new DockPanel { LastChildFill = false }; DockPanel.SetDock(stack, Edge.Top); side.Children.Add(stack); DockPanel.SetDock(link, Edge.Bottom); side.Children.Add(link); nav = new Border { Child = side }; SetRow(nav, 1); Children.Add(nav);
@@ -496,7 +499,7 @@ namespace Halo
         }
         void Fit(bool s, bool force)
         {
-            if (s == slim && !force) return; slim = s; nav.Width = s ? 56 : 196; nav.Padding = s ? new Thickness(8, 4, 8, 8) : new Thickness(10, 4, 10, 8); foreach (var l in labels) l.Visibility = s ? Visibility.Collapsed : Visibility.Visible; brand.Visibility = s ? Visibility.Collapsed : Visibility.Visible; for (int i = 0; i < items.Count; i++) items[i].ToolTip = s ? SetPaint.Tip(names[i]) : null;
+            if (s == slim && !force) return; slim = s; Room(); nav.Width = s ? 56 : 196; nav.Padding = s ? new Thickness(8, 4, 8, 8) : new Thickness(10, 4, 10, 8); foreach (var l in labels) l.Visibility = s ? Visibility.Collapsed : Visibility.Visible; brand.Visibility = s ? Visibility.Collapsed : Visibility.Visible; for (int i = 0; i < items.Count; i++) items[i].ToolTip = s ? SetPaint.Tip(names[i]) : null;
         }
         public void Go(string id)
         {
@@ -571,7 +574,8 @@ namespace Halo
 
         // ---- window
         public bool Typed(string t) { if (field.Box.IsKeyboardFocused || string.IsNullOrEmpty(t) || t.Trim() == "" || char.IsControl(t[0])) return false; field.Box.Focus(); field.Box.Text += t; field.Box.CaretIndex = field.Box.Text.Length; return true; }   // just start typing
-        public void Zoomed(bool on) { max.Text = on ? "\uE923" : "\uE922"; }
+        readonly WinKeys keys; readonly DockPanel topRow; void Room() { topRow.Margin = new Thickness(slim && WinKeys.AtLeft ? 58 : 0, 0, 0, 0); }
+        public void Zoomed(bool on) { keys.Zoomed(on); }
         public bool Caption(Point p) { if (p.Y >= Bar || p.Y < 0) return false; for (var x = InputHitTest(p) as DependencyObject; x != null && x != this; x = VisualTreeHelper.GetParent(x)) if (x is SetTap || x is SetField) return false; return true; }
         public bool Key(Key k, ModifierKeys m)
         {

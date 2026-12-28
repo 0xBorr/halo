@@ -30,7 +30,7 @@ namespace Halo
             var l = new List<Theme>(ready); l.Add(wall ?? new Theme(Wall, "From my wallpaper", Config.Now.Accent, Config.Now.Theme.Tint)); foreach (OwnTheme o in Config.Now.Theme.Own) l.Add(new Theme("own:" + o.Name, o.Name, o.Accent, o.Tint) { Glass = o.Glass, Corners = o.Corners, Own = true }); return l;
         }
         public static string Current { get { ThemeSet s = Config.Now.Theme; Theme t = All().Find(x => (x.Id != Wall || wall != null) && Same(x.Accent, Config.Now.Accent) && Same(x.Tint, s.Tint) && x.Glass == s.Glass && x.Corners == s.Corners); return t == null ? "" : t.Id; } }
-        static bool Same(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
+        internal static bool Same(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
         public static void Apply(string id) { Apply(id, null); }
         public static void Apply(string id, Action done)
         {

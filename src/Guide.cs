@@ -11,10 +11,14 @@ namespace Halo
         {
             try
             {
-                if (Flyout.Open != null) Flyout.Open.Shut(); if (App.Preview) return; if (open != null) { if (chapter != null) open.View.Go(chapter); open.Front(); return; }
+                if (Flyout.Open != null) Flyout.Open.Shut(); if (App.Preview) return; if (open != null && open.Dead) open = null; if (open != null) { if (chapter != null) open.View.Go(chapter); open.Front(); return; }
                 var w = new GuideWindow(); open = w; w.Closed += delegate { if (open == w) open = null; }; w.View.Go(chapter ?? "start"); w.Begin();
             }
-            catch (Exception e) { Log.Write("guide: " + e); }
+            catch (Exception e)
+            {
+                // Never keep a window that did not appear, or the guide would not open any more. The same chapters stand in the settings.
+                Log.Write("guide: " + e); GuideWindow w = open; open = null; try { if (w != null) w.Close(); } catch (Exception) { } SettingsHub.Open("guide");
+            }
         }
         internal static readonly StartTerm Term = new StartTerm("Guide", new[] { "gids", "uitleg", "help", "handleiding", "sneltoetsen", "shortcuts", "where is everything", "waar is alles", "hoe werkt", "manual", "keyboard shortcuts" });
     }
@@ -208,13 +212,12 @@ namespace Halo
 
     class GuideView : Grid
     {
-        const double Bar = 44; public Action OnMinimise, OnMaximise, OnClose; public string Current = "start"; readonly SetField field; readonly StackPanel list = new StackPanel(); readonly Border nav, search, body, glow; readonly TranslateTransform at = new TranslateTransform(); readonly Grid hold = new Grid(), topSearch = new Grid(), navSearch = new Grid(); readonly List<TextBlock> labels = new List<TextBlock>(); readonly List<SetTap> items = new List<SetTap>(); readonly TextBlock max; bool narrow; StackPanel page; internal int Rows; KeyBoard board;
+        const double Bar = 44; public Action OnMinimise, OnMaximise, OnClose; public string Current = "start"; readonly SetField field; readonly StackPanel list = new StackPanel(); readonly Border nav, search, body, glow; readonly TranslateTransform at = new TranslateTransform(); readonly Grid hold = new Grid(), topSearch = new Grid(), navSearch = new Grid(); readonly List<TextBlock> labels = new List<TextBlock>(); readonly List<SetTap> items = new List<SetTap>(); bool narrow; StackPanel page; internal int Rows; KeyBoard board;
         public GuideView()
         {
             SetPaint.Fresh(); ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto }); ColumnDefinitions.Add(new ColumnDefinition()); RowDefinitions.Add(new RowDefinition { Height = new GridLength(Bar) }); RowDefinitions.Add(new RowDefinition()); Background = Ui.Clear; ClipToBounds = true;
-            var brand = Ui.T("Guide", 13, null, true).At(9, 0, 0, 1); labels.Add(brand); var name = Ui.Row(new Logo(20), brand).At(18, 0, 0, 0); name.IsHitTestVisible = false; Children.Add(name);
-            var mini = SetTap.Glyph("\uE921", "Minimise", () => { if (OnMinimise != null) OnMinimise(); }, 9); var big = SetTap.Glyph("\uE922", "Maximise", () => { if (OnMaximise != null) OnMaximise(); }, 9); var shut = SetTap.Glyph("\uE8BB", "Close", () => { if (OnClose != null) OnClose(); }, 9); max = (TextBlock)big.Child; foreach (var x in new[] { mini, big, shut }) { x.Focusable = false; x.Width = 36; }
-            var buttons = Ui.Row(mini, big, shut).At(8, 0, 8, 0); var top = new DockPanel(); DockPanel.SetDock(buttons, Edge.Right); top.Children.Add(buttons); top.Children.Add(topSearch); SetColumn(top, 1); Children.Add(top);
+            var brand = Ui.T("Guide", 13, null, true).At(9, 0, 0, 1); labels.Add(brand); keys = new WinKeys(() => { if (OnMinimise != null) OnMinimise(); }, () => { if (OnMaximise != null) OnMaximise(); }, () => { if (OnClose != null) OnClose(); }, Bar); var name = Ui.Row(new Logo(20), brand); name.IsHitTestVisible = false; var front = Ui.Row(keys.Left, name).At(18, 0, 0, 0); SetColumnSpan(front, 2); Children.Add(front);
+            var buttons = keys.Right; topRow = new DockPanel(); var top = topRow; Loaded += delegate { Feel.Changed -= Room; Feel.Changed += Room; Room(); }; Unloaded += delegate { Feel.Changed -= Room; }; DockPanel.SetDock(buttons, Edge.Right); top.Children.Add(buttons); top.Children.Add(topSearch); SetColumn(top, 1); Children.Add(top);
             field = new SetField("", "Search the guide", "\uE721", null, false); field.Box.TextChanged += delegate { if (field.Box.Text.Trim() == "") Draw(Current, false); else Find(field.Box.Text); }; search = new Border { Child = field };
             glow = new Border { Height = 36, CornerRadius = new CornerRadius(8), Background = Ui.B(28, 255, 255, 255), VerticalAlignment = VerticalAlignment.Top, RenderTransform = at, Child = new Border { Width = 3, Height = 16, CornerRadius = new CornerRadius(1.5), Background = SetPaint.Accent, HorizontalAlignment = HorizontalAlignment.Left } };
             foreach (GuideChapter c in GuideText.All) { string id = c.Id; var l = Ui.T(c.Name, 13, null, false); labels.Add(l); var box = new Border { Width = 38, Child = SetPaint.Icon(c.Glyph, 15, null) }; DockPanel.SetDock(box, Edge.Left); var row = new DockPanel(); row.Children.Add(box); row.Children.Add(l); var t = new SetTap(row, () => { field.Clear(); Go(id); }, 1, 16) { Height = 36, CornerRadius = new CornerRadius(8), Pushes = false }; items.Add(t); list.Children.Add(t); }
@@ -223,12 +226,13 @@ namespace Halo
         }
         void Fit(bool slim, bool force)
         {
-            if (slim == narrow && !force) return; narrow = slim; nav.Width = slim ? 56 : 226; nav.Padding = slim ? new Thickness(8, 4, 8, 8) : new Thickness(10, 4, 10, 8); foreach (var l in labels) l.Visibility = slim ? Visibility.Collapsed : Visibility.Visible; for (int i = 0; i < items.Count; i++) items[i].ToolTip = slim ? SetPaint.Tip(GuideText.All[i].Name) : null;
+            if (slim == narrow && !force) return; narrow = slim; Room(); nav.Width = slim ? 56 : 226; nav.Padding = slim ? new Thickness(8, 4, 8, 8) : new Thickness(10, 4, 10, 8); foreach (var l in labels) l.Visibility = slim ? Visibility.Collapsed : Visibility.Visible; for (int i = 0; i < items.Count; i++) items[i].ToolTip = slim ? SetPaint.Tip(GuideText.All[i].Name) : null;
             navSearch.Children.Clear(); topSearch.Children.Clear(); (slim ? topSearch : navSearch).Children.Add(search); search.Margin = slim ? new Thickness(0, 0, 4, 0) : new Thickness(0, 0, 0, 10); search.VerticalAlignment = VerticalAlignment.Center; Pad();
         }
         void Pad() { if (page != null) page.Margin = narrow ? new Thickness(14, 16, 14, 24) : new Thickness(28, 22, 28, 32); }
-        public void Zoomed(bool full) { max.Text = full ? "\uE923" : "\uE922"; }
-        public bool Caption(Point p) { return p.Y >= 0 && p.Y < Bar && p.X >= 0 && p.X <= ActualWidth - 124 && !(narrow && p.X > 56); }
+        readonly WinKeys keys; readonly DockPanel topRow; void Room() { topRow.Margin = new Thickness(narrow && WinKeys.AtLeft ? 58 : 0, 0, 0, 0); }
+        public void Zoomed(bool on) { keys.Zoomed(on); }
+        public bool Caption(Point p) { if (p.Y >= Bar || p.Y < 0) return false; for (var x = InputHitTest(p) as DependencyObject; x != null && x != this; x = VisualTreeHelper.GetParent(x)) if (x is SetTap || x is SetField) return false; return true; }
         public bool Key(Key k, ModifierKeys m)
         {
             if (k == System.Windows.Input.Key.F && m == ModifierKeys.Control || k == System.Windows.Input.Key.F3) { field.Box.Focus(); return true; }
@@ -287,6 +291,7 @@ namespace Halo
         {
             Mon m = App.Tiler.MouseMon(); RECT a = m.Work; int w = Math.Min((int)(940 * m.Scale), a.W - 40), hh = Math.Min((int)(700 * m.Scale), a.H - 40), x = a.L + (a.W - w) / 2, y = a.T + (a.H - hh) / 2; WinKeep.Place("guide", this, ref x, ref y, ref w, ref hh); Left = x / m.Scale; Top = y / m.Scale; Width = w / m.Scale; Height = hh / m.Scale; new WindowInteropHelper(this).EnsureHandle(); N.SetWindowPos(h, IntPtr.Zero, x, y, w, hh, N.NOZORDER | N.NOACTIVATE | N.FRAMECHANGED); Show(); N.Focus(h); Activate();
         }
+        internal bool Dead { get { return h == IntPtr.Zero || !N.IsWindow(h); } }
         public void Front() { if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal; N.Focus(h); Activate(); }
         protected override void OnSourceInitialized(EventArgs e)
         {
