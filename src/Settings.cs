@@ -344,6 +344,7 @@ namespace Halo
             if (icon != null) Children.Add(icon); Children.Add(text); if (ctl != null) Children.Add(ctl); stretch = ctl is SetRail || ctl is SetField || ctl != null && Equals(ctl.Tag, "wide");
             var t = ctl as SetToggle; if (t != null) Tap = t.Flip;
         }
+        public void Beside2(FrameworkElement e) { control = e; Children.Add(e); InvalidateMeasure(); }   // for a line that was made without one
         public void Beside(FrameworkElement e) { Children.Remove(control); e.Margin = new Thickness(6, 0, -8, 0); control = Ui.Row(control, e); Children.Add(control); InvalidateMeasure(); }   // one more thing at the right end
         public void Say(string s) { Sub.Text = s ?? ""; Sub.Visibility = string.IsNullOrEmpty(s) ? Visibility.Collapsed : Visibility.Visible; }
         protected override Size MeasureOverride(Size a)

@@ -27,7 +27,7 @@ namespace Halo
         static void GiveBack()
         {
             if (App.Preview) return; OnceSet o = Config.Now.Once; if (o.Sonar && o.SonarWas) Set(0x101D, 0, new IntPtr(1), 3); o.Sonar = false;
-            foreach (Action a in new Action[] { LockShow.Back, () => LockPicture.Give(), Pointers.Back, Lights.Back, () => ToolPast.BackAll(), () => { if (SignIn.Installed) SignIn.Ask(false); } }) try { a(); } catch (Exception e) { Log.Write("back: " + e.Message); }
+            foreach (Action a in new Action[] { LockShow.Back, GameBoost.Back, () => LockPicture.Give(), Pointers.Back, Lights.Back, () => ToolPast.BackAll(), () => { if (SignIn.Installed) SignIn.Ask(false); } }) try { a(); } catch (Exception e) { Log.Write("back: " + e.Message); }
         }
     }
 }

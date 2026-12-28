@@ -97,7 +97,7 @@ namespace Halo
         // Copies the program in from; an older one steps aside until the new one has been checked, and comes back when something fails. Settings and notes are never touched. Slow: not on the UI thread.
         public static string Put(string from, Action<string> say)
         {
-            string old = Found(), dir = old ?? Usual, exe = Path.Combine(dir, Workshop(dir) ? Old : New), was = ExeIn(dir), aside = Path.Combine(dir, "Halo-before.bak"); if (string.Equals(from, exe, StringComparison.OrdinalIgnoreCase)) return dir;
+            string old = Found(), dir = old ?? Usual, exe = Path.Combine(dir, New), was = ExeIn(dir), aside = Path.Combine(dir, "Halo-before.bak"); if (string.Equals(from, exe, StringComparison.OrdinalIgnoreCase)) return dir;
             say(old == null ? "Making its folder" : "Closing the Halo that is running"); Directory.CreateDirectory(dir); if (File.Exists(was) && !Win.Stop(was) || was != exe && File.Exists(exe) && !Win.Stop(exe)) throw new IOException("Halo is still running. Sign out and in again, then try once more.");
             var room = new DriveInfo(Path.GetPathRoot(dir)); if (room.IsReady && room.AvailableFreeSpace < 60L << 20) throw new IOException("There is not enough space on the disk.");
             say("Copying Halo"); bool had = File.Exists(was); if (had) { if (File.Exists(aside)) File.Delete(aside); File.Move(was, aside); if (File.Exists(exe)) File.Delete(exe); }

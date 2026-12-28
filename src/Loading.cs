@@ -14,9 +14,9 @@ namespace Halo
     // The steps, how long they took the last times, and how far it is now.
     class LoadPlan
     {
-        public static readonly string[] Steps = { "Starting HaloOS", "Building the top bar and dock", "Loading your apps", "Starting Wallpaper Engine", "Loading your wallpaper", "Starting your other apps", "Making everything ready" };
+        public static readonly string[] Steps = { "Starting HaloOS", "Building the top bar and dock", "Loading your apps", "Starting Wallpaper Engine", "Loading your wallpaper", "Making everything ready" };
         readonly double[] took; readonly double[] real = new double[N]; double at, shown; int step; bool done; public string Extra = "";
-        public LoadPlan(double[] before) { took = before != null && before.Length == N ? before : new double[] { 1500, 2500, 800, 4000, 1200, 6000, 3000 }; } public const int N = 7;
+        public LoadPlan(double[] before) { took = before != null && before.Length == N ? before : new double[] { 1500, 2500, 800, 4000, 1200, 2500 }; } public const int N = 6;
         public int Step { get { return step; } } public double Shown { get { return shown; } } public string Text { get { return done ? "Ready" : Steps[step]; } } public bool Full { get { return done && shown > 99.6; } } public double[] Real { get { return real; } }
         // now: the first step that is not finished, N = all are. ms: since the last call.
         public void Go(int now, double ms)
@@ -38,16 +38,15 @@ namespace Halo
         {
             var t = new Thread(delegate()
             {
-                bool wall = Welcome.WallpaperStarts(); if (wall) Welcome.WallpaperNow(); var names = Startup(); int n = 0; var since = Stopwatch.StartNew(); long i0 = 0, t0 = 0; double busy = 100; long last = 0, settled = 0; int here = 0; var bar = new EventWaitHandle(false, EventResetMode.ManualReset, "Local\\HaloReady");
+                bool wall = Welcome.WallpaperStarts(); if (wall) Welcome.WallpaperNow();  var since = Stopwatch.StartNew(); long i0 = 0, t0 = 0; double busy = 100; long last = 0, settled = 0; var bar = new EventWaitHandle(false, EventResetMode.ManualReset, "Local\\HaloReady");
                 while (!stop)
                 {
                     try
                     {
-                        int b = LoadNote.Read(); bool gone = !Welcome.Alive(halo), up = gone || bar.WaitOne(0); int s = !gone && (b & LoadNote.Settings) == 0 && !up ? 0 : !up ? 1 : !gone && (b & LoadNote.AppList) == 0 ? 2 : !wall || Welcome.WallpaperShown() ? 5 : Process.GetProcessesByName("wallpaper64").Length + Process.GetProcessesByName("wallpaper32").Length == 0 ? 3 : 4;
+                        int b = LoadNote.Read(); bool gone = !Welcome.Alive(halo), up = gone || bar.WaitOne(0); int s = !gone && (b & LoadNote.Settings) == 0 && !up ? 0 : !up ? 1 : !gone && (b & LoadNote.AppList) == 0 ? 2 : !wall || since.ElapsedMilliseconds > 15000 || Welcome.WallpaperShown() ? 5 : Process.GetProcessesByName("wallpaper64").Length + Process.GetProcessesByName("wallpaper32").Length == 0 ? 3 : 4;
                         if (since.ElapsedMilliseconds - last >= 700) { long i, k, u; if (Halo.N.GetSystemTimes(out i, out k, out u)) { long t1 = k + u; if (t0 != 0 && t1 > t0) busy = busy * 0.4 + 0.6 * (100 - 100.0 * (i - i0) / (t1 - t0)); i0 = i; t0 = t1; } last = since.ElapsedMilliseconds; }
-                        // Everything of Halo is prepared, the apps that start with Windows are there, and the processor has come to rest: only then the desktop does not stutter. Each has an end, so one slow app never holds everybody up.
-                        if (s == 5 && !gone) { if ((b & LoadNote.Warm) != 0 && (here >= names.Count || since.ElapsedMilliseconds > 30000)) { if (settled == 0) settled = since.ElapsedMilliseconds; long rest = since.ElapsedMilliseconds - settled; s = rest > 1400 && busy < 40 || rest > 12000 ? LoadPlan.N : 6; } } else if (s == 5) s = LoadPlan.N; if (s > step) step = s;
-                        if (n++ % 6 == 0 && names.Count > 0) { var run = new HashSet<string>(Process.GetProcesses().Select(p => { using (p) return p.ProcessName; }), StringComparer.OrdinalIgnoreCase); here = names.Count(run.Contains); extra = "startup apps " + here + " of " + names.Count; }
+                        // Only what you see: Halo itself, your icons, and a moving wallpaper when you have one. Your own startup programs go on behind it, nobody waits for them.
+                        if (s == 5 && !gone) { if ((b & LoadNote.Warm) != 0) { if (settled == 0) settled = since.ElapsedMilliseconds; long rest = since.ElapsedMilliseconds - settled; if (rest > 500 && busy < 60 || rest > 2500) s = LoadPlan.N; } } else if (s == 5) s = LoadPlan.N; if (s > step) step = s;
                     }
                     catch (Exception) { }
                     Thread.Sleep(150);
@@ -55,14 +54,6 @@ namespace Halo
             }) { IsBackground = true, Priority = ThreadPriority.BelowNormal }; t.Start();
         }
         public void Stop() { stop = true; }
-        static List<string> Startup()
-        {
-            var o = new HashSet<string>(StringComparer.OrdinalIgnoreCase); foreach (var root in new[] { Registry.CurrentUser, Registry.LocalMachine }) try
-                {
-                    using (var k = root.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Run")) using (var a = root.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run")) if (k != null) foreach (string n in k.GetValueNames())
-                            { byte[] b = a == null ? null : a.GetValue(n) as byte[]; if (b != null && b.Length > 0 && (b[0] & 1) == 1) continue; string e = Exe(k.GetValue(n) as string); if (e != null && !e.Equals("Halo", StringComparison.OrdinalIgnoreCase) && !e.Equals("HaloOS", StringComparison.OrdinalIgnoreCase)) o.Add(e); }
-                } catch (Exception) { } return o.ToList();
-        }
         internal static string Exe(string cmd) { if (cmd == null) return null; int i = cmd.IndexOf(".exe", StringComparison.OrdinalIgnoreCase); if (i < 0) return null; string p = cmd.Substring(0, i).Trim('"', ' '); return p.Substring(p.LastIndexOf('\\') + 1); }
     }
 

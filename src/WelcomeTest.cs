@@ -22,8 +22,8 @@ namespace Halo
         }
         public static void Strip(string dir)
         {
-            using (var b = LoadStrip.Draw(800, 172, 2, "Starting Wallpaper Engine", "64%", "about 6 s left  \u00B7  startup apps 3 of 7", 0.64)) b.Save(Path.Combine(dir, "strip.png")); using (var b = LoadStrip.Draw(800, 172, 2, "Shutting down", "", "Esc to stop", 0.4)) b.Save(Path.Combine(dir, "strip-off.png"));
-            var p = new LoadPlan(new double[] { 1500, 2500, 800, 9000, 1200, 1500, 700 }); double was = 0; bool up = true; var o = new StringWriter(); for (int i = 0; i < 1700; i++) { int st = i < 100 ? 0 : i < 300 ? 1 : i < 350 ? 2 : i < 1500 ? 3 : i < 1600 ? 4 : 7; p.Go(st, 10); if (p.Shown < was) up = false; was = p.Shown; if (i == 90 || i == 900 || i == 1590) o.WriteLine(i * 10 + " ms: " + (int)p.Shown + "% " + p.Text + ", " + p.Left); }
+            using (var b = LoadStrip.Draw(800, 172, 2, "Starting Wallpaper Engine", "64%", "about 6 s left", 0.64)) b.Save(Path.Combine(dir, "strip.png")); using (var b = LoadStrip.Draw(800, 172, 2, "Shutting down", "", "Esc to stop", 0.4)) b.Save(Path.Combine(dir, "strip-off.png"));
+            var p = new LoadPlan(new double[] { 1500, 2500, 800, 9000, 1200, 700 }); double was = 0; bool up = true; var o = new StringWriter(); for (int i = 0; i < 1700; i++) { int st = i < 100 ? 0 : i < 300 ? 1 : i < 350 ? 2 : i < 1500 ? 3 : i < 1600 ? 4 : LoadPlan.N; p.Go(st, 10); if (p.Shown < was) up = false; was = p.Shown; if (i == 90 || i == 900 || i == 1590) o.WriteLine(i * 10 + " ms: " + (int)p.Shown + "% " + p.Text + ", " + p.Left); }
             o.WriteLine((up && p.Full && p.Left == "" ? "ok" : "FAIL") + " bar only rises and ends at 100 (" + p.Shown + ")"); o.WriteLine((Farewell.Kind("/s /t 0") == "shutdown" && Farewell.Kind("/r /t 0") == "restart" && Farewell.Kind("/l") == "signout" && Farewell.Kind("/a") == null && Farewell.Kind("/s /t 60") == null ? "ok" : "FAIL") + " kinds"); o.WriteLine((LoadWatch.Exe("\"C:\\A b\\x.exe\" -s") == "x" ? "ok" : "FAIL") + " program names"); File.WriteAllText(Path.Combine(dir, "strip.txt"), o.ToString());
         }
         public static void Live(string dir)

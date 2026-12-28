@@ -5,7 +5,7 @@ namespace Halo
     // the maker's own key, over everything below it: number, address of the program, its SHA-256, then what is new. Nothing without that signature is used.
     public static class Release
     {
-        public const int Number = 10;          // raise it for every version that goes online, together with Changes.cs
+        public const int Number = 11;          // raise it for every version that goes online, together with Changes.cs
         public const string Feed = "https://raw.githubusercontent.com/0xBorr/halo/main/halo-update.txt";        // empty: this version cannot look
         const string Key = "<RSAKeyValue><Modulus>p4GTygVXQfcn9XPDEGgjcpjsvkxujgvY+zyY2Z39/2I+BOzqNEogZjRO2RXi3fWFWbmOYaKuLKfs5kG/xjCAt5tRz/oKeOW/XT897KEGydyKAA7WP0y38rb0O66JacLs448ktCSadl9bWH12wJVEVmz9JUSqPl52ZTIpFK4PqYvIcVTf5AiNKqf1c4a5gzAeOSFdlZK4Kz4LgpISSbbS0G3U9CQNOW8jJ/tENK+bz1PGichvNsT7WZnd82J5BG76POiLV+5EWAzo9/MaRuz3x2IvFucTINwsGyLoAVczvzhNTBn989EQt/PrwwgVnRLZgWihTxAEF41jvny87LSSLAfoMXeM9qWDr9GQ8QxovrSJap+0gxVmZaad4BU8yQtDRsLkpcTtJGzAAPf7lmgbnbandh3MY3lNppCvMck0BmhrvhHgt+8gYQ/OV1OSIraOzTK4llGvH/qjR5uSNOyU1XKq7un5eWwL6ITEnarKZy9ctMaROAvn5TjCvhV9gEWp</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
         public class News { public int Number; public string Url, Sum, When = ""; public string[] What = new string[0]; }
@@ -31,17 +31,23 @@ namespace Halo
         public static News Look() { if (Feed == "") return null; News n = Read(Encoding.UTF8.GetString(Get(Feed + "?" + DateTime.UtcNow.Ticks / TimeSpan.TicksPerMinute, 100000))); if (n == null) throw new IOException("the answer is not from the maker of Halo"); return n.Number > Number ? n : null; }
         public static void Fetch(News n)   // downloads, checks and starts the new version; that one closes this one
         {
-            byte[] d = Get(n.Url, 60 << 20); string sum; using (var h = SHA256.Create()) sum = BitConverter.ToString(h.ComputeHash(d)).Replace("-", ""); if (sum != n.Sum) throw new IOException("the download is not what the maker signed");
+            byte[] d = null; for (int i = 0; ; i++)
+            {
+                try { d = Get(n.Url, 60 << 20); string sum; using (var h = SHA256.Create()) sum = BitConverter.ToString(h.ComputeHash(d)).Replace("-", ""); if (sum == n.Sum) break; Log.Write("halo update: version " + n.Number + " is not the file that Halo knew"); } catch (WebException e) { Log.Write("halo update: " + e.Message); if (i > 0) throw; }
+                if (i > 0) throw new IOException("the download is not what the maker signed"); News again = Look(); if (again == null) throw new IOException("there is no newer version any more"); n = Known = again;   // what Halo remembered can be hours old: ask once more, then try again
+            }
+            Log.Write("halo update: version " + n.Number + " is downloaded");
             string dir = Path.Combine(Path.GetTempPath(), "Halo update " + Guid.NewGuid().ToString("N").Substring(0, 8)); Directory.CreateDirectory(dir); string f = Path.Combine(dir, "HaloSetup.exe"); File.WriteAllBytes(f, d); System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(f, "--update \"" + Config.Dir.TrimEnd('\\') + "\"") { UseShellExecute = false });
         }
 
         // Newest first: the one that is waiting (if any), then everything up to the version that runs now.
         public static System.Collections.Generic.IList<News> History { get { var l = Changes.All.ToList(); News k = Known; if (k != null && k.Number > Number) l.Insert(0, k); return l; } }
+        static System.Windows.Threading.DispatcherTimer later; static void Later(News n) { if (later != null) later.Stop(); later = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMinutes(3) }; later.Tick += delegate { later.Stop(); Tell(Known != null && Known.Number > n.Number ? Known : n); }; later.Start(); }
         // One notification for every new version, not one every time Halo looks. A click opens the Updates page.
         static void Tell(News n)
         {
-            var u = Config.Now.Updates; if (!u.Tell || u.Told >= n.Number) return; if (Config.Now.Quiet) return;   // do not disturb: at the next look
-            if (Toast.Own(new Note { App = "Halo", Title = "A new version of Halo is ready", Text = n.What.Length > 0 ? n.What[0] : "Click to see what is new", At = DateTime.Now, Go = () => SettingsHub.Open("update") })) { u.Told = n.Number; Config.Save(); }
+            var u = Config.Now.Updates; if (!u.Tell || u.Told >= n.Number) return; if (Config.Now.Quiet) { Later(n); return; }   // do not disturb: a little later
+            if (Toast.Own(new Note { App = "Halo", Title = "A new version of Halo is ready", Text = "Version " + n.Number + ". Click to see what is new and to install it", At = DateTime.Now, Go = () => SettingsHub.Open("update") })) { u.Told = n.Number; Config.Save(); } else Later(n);   // a game, a film or the open bell: a little later
         }
         // Once after an update: what this version is, with one click to everything that changed.
         internal static void Fresh()
@@ -50,7 +56,7 @@ namespace Halo
             Toast.Own(new Note { App = "Halo", Title = "Halo is now version " + Number, Text = "Click to see what changed", At = DateTime.Now, Go = () => SettingsHub.Open("update") });
         }
         public static News Known;   // found by itself, shown on the Updates page
-        public static void Begin() { if (Feed == "" || App.Preview) return; Round(); var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(4) }; t.Tick += delegate { Round(); }; t.Start(); }
+        public static void Begin() { if (Feed == "" || App.Preview) return; Round(); var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromHours(1) }; t.Tick += delegate { Round(); }; t.Start(); }
         static void Round() { var ui = System.Windows.Threading.Dispatcher.CurrentDispatcher; Task.Run(() => { try { News n = Look(); bool fresh = n != null && (Known == null || Known.Number < n.Number); Known = n; ui.BeginInvoke(new Action(NewTag.Say)); if (fresh) Log.Write("halo update: version " + n.Number + " is ready"); if (n != null) ui.BeginInvoke(new Action(delegate { Tell(n); })); } catch (Exception e) { Log.Write("halo update: " + e.Message); } }); }
     }
 }

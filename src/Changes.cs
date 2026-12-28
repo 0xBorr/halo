@@ -7,6 +7,12 @@ namespace Halo
     {
         public static readonly Release.News[] All =
         {
+            new Release.News { Number = 11, When = "December 2026", What = new[] {
+                "Update Halo works again: it always asks for the newest file, and says why when something goes wrong",
+                "Discord no longer thinks that you play the game Halo",
+                "The loading screen only waits for what you see, not for every startup program",
+                "Optimise: what your PC does now, sets for gaming, every day and quiet, a game boost, a speed check, and one question from Windows in place of many",
+                "The tag beside Updates remembers what you have seen, and a new version of Halo always gets a notification" } },
             new Release.News { Number = 10, When = "December 2026", What = new[] {
                 "Update Halo now updates the Halo that you use, also when there is a second one on the PC",
                 "Halo\u2019s own command prompt: type cmd in the search, the Run box or Files",

@@ -171,6 +171,22 @@ namespace Halo
                 catch (Exception e) { Log.Write("optimise " + id + ": " + e.Message); return "That did not work: " + e.Message; }
             }
         }
+        // Several that need an administrator, with one question from Windows. Every one is written down first and looked at afterwards, just as with Set.
+        public static string Many(KeyValuePair<OptItem, bool>[] l, bool undo)
+        {
+            lock (gate) try
+            {
+                var all = Load(); var todo = new List<KeyValuePair<OptItem, bool>>(); var bad = new List<string>(); foreach (var p in l)
+                {
+                    OptItem x = p.Key; OptSaved s = all.Find(y => y.Id == x.Id); bool on = p.Value; if (undo) { if (s == null) continue; if (IsOn(x) == s.WasOn && !Same(x, s)) { bad.Add(x.Title + ": something else changed this since; Halo leaves it alone."); continue; } on = s.WasOn; } if (IsOn(x) == on) continue;
+                    if (s != null && (!Fits(x, s) || s.WasOn != on && IsOn(x) == s.WasOn && !Same(x, s))) { all.Remove(s); s = null; } if (s == null) { s = new OptSaved { Id = x.Id, WasOn = !on, When = DateTime.Now.ToString("s"), Before = Values(x) }; if (!Fits(x, s)) { bad.Add(x.Title + ": this PC uses a value Halo does not know, so it leaves it alone."); continue; } all.Add(s); } todo.Add(new KeyValuePair<OptItem, bool>(x, on));
+                }
+                if (todo.Count == 0) return string.Join("\n", bad); Save(all); bool stopped = false; string words = string.Join(",", todo.Select(p => p.Key.Id + (p.Value ? "+" : "-"))); int r = AskAdmin(words, true); stopped = r == 1223;
+                foreach (var p in todo) { OptSaved s = all.Find(y => y.Id == p.Key.Id); if (s == null) continue; bool good = s.WasOn == p.Value ? Same(p.Key, s) : IsOn(p.Key) == p.Value; if (good) Log.Write("optimise: " + p.Key.Id + (p.Value ? " on" : " off")); else if (!stopped) bad.Add(p.Key.Title + ": Windows did not keep the change."); if (Same(p.Key, s)) all.Remove(s); }
+                Save(all); return stopped ? Cancelled : string.Join("\n", bad);
+            }
+            catch (Exception e) { Log.Write("optimise, several: " + e.Message); return "That did not work: " + e.Message; }
+        }
         public static string Undo(string id) { try { OptSaved s = Load().Find(y => y.Id == id); OptItem x = Find(id); if (s == null || x == null) return Done; if (IsOn(x) == s.WasOn && !Same(x, s)) return "Something else changed this since; Halo leaves it alone."; return Set(id, s.WasOn); } catch (Exception e) { Log.Write("optimise undo " + id + ": " + e.Message); return "That did not work: " + e.Message; } }
 
         internal static void Tidy() { lock (gate) { var l = Load(); int n = l.Count; l.RemoveAll(s => { OptItem x = Find(s.Id); return x == null || x.Cells == null || !Fits(x, s) || IsOn(x) == s.WasOn; }); if (l.Count == 0) File.Delete(FileName); else if (l.Count != n) Save(l); } }   // after uninstalling: only what is still changed stays in the record
@@ -187,7 +203,7 @@ namespace Halo
         // 0 done, 1 Windows refused, 2 not allowed
         public static int Helper(string[] a)
         {
-            if (a.Length != 3 || a[0] != "--optimise" || a[2] != "on" && a[2] != "off") return 2; OptItem x = Find(a[1]); bool on = a[2] == "on"; if (x == null || x.Cells == null || !x.Admin || !Elevated()) return 2;
+            if (a.Length != 3 || a[0] != "--optimise" || a[2] != "on" && a[2] != "off") return 2; if (a[1].EndsWith("+") || a[1].EndsWith("-")) { string[] w = a[1].Split(','); int worst = w.Length > 60 ? 2 : 0; if (worst == 0) foreach (string one in w) worst = Math.Max(worst, one.Length < 2 ? 2 : Helper(new[] { a[0], one.Substring(0, one.Length - 1), one.EndsWith("+") ? "on" : "off" })); return worst; } OptItem x = Find(a[1]); bool on = a[2] == "on"; if (x == null || x.Cells == null || !x.Admin || !Elevated()) return 2;
             try { OptSaved s = Load().Find(y => y.Id == x.Id); if (!Fits(x, s) || s.WasOn != on && !Same(x, s)) return 2; Put(x, on, s); return 0; } catch (Exception) { return 1; }
         }
         static int Launch(string id, bool on)

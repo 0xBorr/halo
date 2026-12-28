@@ -17,7 +17,7 @@ namespace Halo
             var top = new SetLine("\uE895", "Updates", " ", go); var halo = new SetLine(new Border { Width = 22, Child = new Logo(20), VerticalAlignment = VerticalAlignment.Center }, "Halo", " ", get); var win = new SetLine("\uE782", "Windows", " ", put) { Key = "Status" }; p.Card(top); p.Card(halo, win); var queue = p.Card(); queue.Visibility = Visibility.Collapsed;
             Action draw = delegate
             {
-                bool h = ready != null, w = wait != null && wait.Count > 0; if (!App.Preview) { if (asked && !installing) NewTag.Count(wait == null ? -1 : wait.Count); NewTag.Read(); } top.Title.Text = looking ? "Checking\u2026" : restart ? "Your PC wants to restart" : h || w ? "There is something new" : asked ? "Everything is up to date" : "Updates"; top.Say(looking ? "Windows can take a minute" : "Halo and Windows, both with one button"); go.Opacity = looking ? 0.45 : 1; go.IsHitTestVisible = !looking;
+                bool h = ready != null, w = wait != null && wait.Count > 0; if (!App.Preview) { if (asked && !installing) NewTag.Tell(wait); NewTag.Read(); } top.Title.Text = looking ? "Checking\u2026" : restart ? "Your PC wants to restart" : h || w ? "There is something new" : asked ? "Everything is up to date" : "Updates"; top.Say(looking ? "Windows can take a minute" : "Halo and Windows, both with one button"); go.Opacity = looking ? 0.45 : 1; go.IsHitTestVisible = !looking;
                 halo.Say(note ?? HaloSays(can, Release.Number, h ? ready.Number : 0)); get.Visibility = h && !fetching ? Visibility.Visible : Visibility.Collapsed; if (!installing) win.Say(winNote ?? WindowsSays(restart, asked, wait == null ? -1 : wait.Count)); put.Visibility = w && !restart && !installing ? Visibility.Visible : Visibility.Collapsed;
                 queue.Visibility = w ? Visibility.Visible : Visibility.Collapsed; if (w) { p.Forget(queue); p.Fill(queue, wait.Take(8).Select(t => (UIElement)new SetLine("\uE896", t, null, null) { MinHeight = 42 })); }
             };
@@ -32,7 +32,7 @@ namespace Halo
             get.Go = delegate
             {
                 if (App.Preview || fetching || ready == null) return; Release.News want = ready; fetching = true; note = "Downloading\u2026 Halo closes for a moment and comes back"; draw(); string why = null;
-                Work(p, delegate { why = "That did not work. You still have the Halo you had"; try { Release.Fetch(want); why = null; } catch (Exception e) { Log.Write("halo update: " + e.Message); } }, delegate { fetching = false; note = why ?? "Starting the new version\u2026"; draw(); if (why != null) return;
+                Work(p, delegate { why = null; try { Release.Fetch(want); } catch (Exception e) { Log.Write("halo update: " + e.Message); why = "That did not work: " + e.Message.TrimEnd('.') + ". You still have the Halo you had"; } }, delegate { fetching = false; note = why ?? "Starting the new version\u2026"; draw(); if (why != null) return;
                     var late = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(45) }; late.Tick += delegate { late.Stop(); if (p.Dead) return; note = "The new version did not take over. Download HaloSetup.exe from github.com/0xBorr/halo and open it"; draw(); }; late.Start(); });
             };
             put.Go = delegate { if (!App.Preview && !looking) UpdateStart(p, win, again); };
