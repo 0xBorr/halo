@@ -16,7 +16,16 @@
 
 You need Windows 11, 64-bit. Halo installs for your own account. A few parts ask for administrator rights, and only when you choose them.
 
-> **An early version.** Halo is made by one person and is not signed with a certificate. Windows can say that it does not know the maker, and Windows Security can block or remove it; that has happened during testing. Do not switch your protection off for it: wait for a later version, or let [Microsoft check the file](https://www.microsoft.com/wdsi/filesubmission). It has been tried on only a few PCs, so make a restore point first.
+> [!IMPORTANT]
+> **Windows may warn you about Halo. It is not a virus.**
+>
+> Halo has no paid certificate, so Windows does not know who made it. On top of that it changes the taskbar, the search and the lock screen, and that is the kind of thing Windows Security watches closely. That is why you can see:
+> - **"Windows protected your PC"**: click **More info**, then **Run anyway**
+> - **A message that Halo is dangerous**, or the file disappears: this has happened during testing. It is a false alarm, but you never have to take my word for it
+>
+> **Check it yourself:** all the code is [in this repository](src), you can [build it yourself](#build-it-yourself), and the SHA-256 of the download is on line 4 of [halo-update.txt](halo-update.txt). Only download Halo from this page, and leave Windows Security on.
+
+> **An early version.** Halo is made by one person. If Windows keeps blocking it, wait for a later version, or let [Microsoft check the file](https://www.microsoft.com/wdsi/filesubmission). It has been tried on only a few PCs, so make a restore point first.
 
 ## Eight styles
 
@@ -69,7 +78,7 @@ Every step says what it does, and most can be skipped. Choose your look, clean u
 - **Removing it**: Settings > Install and setup > Uninstall Halo. It asks first, and then puts the settings of Windows back.
 - **Your PIN stays with Windows**: Halo can stand before the sign-in screen, but never sees what you type there.
 - **Privacy**: Halo has no accounts and no tracking. What it does ask the internet: open-meteo.com for the weather in the city you type, news sites, Google News and Bing for the headlines beside it, the makers of your apps through Microsoft's winget, and this page for new versions.
-- **Language**: English for now. The search also understands many Dutch words.
+- **Language**: English for now.
 - **Something wrong?** Open an [issue](https://github.com/0xBorr/halo/issues) and write what you did, what happened, and your version of Windows.
 
 ## Build it yourself
