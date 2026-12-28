@@ -46,6 +46,8 @@
             "input|Clipboard history|Win + V. In memory only, and passwords from password managers are left out",
             "input|Terminal|Opened with Win + Enter",
             "input|Halo terminal|Halo\u2019s colours, banner and commands. Your own Windows Terminal settings stay as they are",
+            "input|Everyday shortcuts in the terminal|Ctrl + V pastes, T opens another tab, W closes it, F finds, A selects all. Ctrl + C copies what is selected",
+            "input|Menu under the right button|Copy, paste and find. Off: a right-click pastes at once. Counts when you open the terminal again",
             "input|Suggest words while you type|In the apps of Windows that support it",
             "input|Correct words by itself|",
             "input|Suggestions in more than one language|For the languages you have added",

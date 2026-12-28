@@ -25,7 +25,7 @@ namespace Halo
             new SetSub("input", "", "", "", "Pointer speed,Pointer precision,Main button,Lines per notch,Double-click time", SetPages.Mouse),
             new SetSub("input", "", "", "", "Repeat delay,Repeat speed,Clipboard history,Terminal", SetPages.Keys),
             new SetSub("input", "Spelling and suggestions", "\uE8D2", "Help from Windows while you type", "Suggest words while you type,Correct words by itself", SetPages.TypingHelp),
-            new SetSub("input", "", "", "", "Halo terminal", HaloTerm.Row),
+            new SetSub("input", "", "", "", "Halo terminal,Everyday shortcuts in the terminal,Menu under the right button", HaloTerm.Row),
             new SetSub("printers", "", "", "", "Default printer,Follow the last one used,AutoPlay,Tell me about USB problems", SetPages.Printers),
             new SetSub("printers", "Add a printer or scanner", "\uE749", "Add, remove, and see what is waiting", "Printers and scanners", SetPages.PrinterPage),
 

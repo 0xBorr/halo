@@ -758,7 +758,7 @@ namespace Halo
                 try
                 {
                     if (want && !warm) { warm = true; DesktopClicks.Warm(); IntPtr p = Marshal.AllocHGlobal(32); for (int i = 0; i < 32; i++) Marshal.WriteByte(p, i, 0); Marshal.WriteInt32(p, 0xFF); Key(0, new IntPtr(0x100), p); Key(0, new IntPtr(0x101), p); Marshal.FreeHGlobal(p); }   // compile the path now, not at the first key press
-                    if (kh == IntPtr.Zero || !want && !ears || !Listens(want, Config.Now.KeySet.InGames)) { brain.Reset(); Switcher.Reset(); }   // the same keyboard hook stays when a game comes or goes, so a key or Alt+Tab that is under way is not lost
+                    if (kh == IntPtr.Zero || !want && !ears || !Listens(want, Config.Now.KeySet.InGames)) { brain.Reset(); Switcher.Reset(); TermKeys.Forget(); }   // the same keyboard hook stays when a game comes or goes, so a key or Alt+Tab that is under way is not lost
                     if (kh != IntPtr.Zero && ears) { IntPtr was = kh, now = N.SetWindowsHookEx(13, kp, IntPtr.Zero, 0); if (now != IntPtr.Zero) { kh = now; N.UnhookWindowsHookEx(was); } }   // back in front of whatever the game listens with
                     if (want)
                     {
@@ -789,7 +789,7 @@ namespace Halo
                     uint vk = (uint)Marshal.ReadInt32(l), time = (uint)Marshal.ReadInt32(l, 12); int msg = w.ToInt32(); bool down = msg == 0x100 || msg == 0x104; KeySound.Key(vk, down); if (Curtain.Down || App.Leaving && !on || !Listens(on, Config.Now.KeySet.InGames)) return N.CallNextHookEx(IntPtr.Zero, code, w, l);
                     if (vk == 0x1B && down && drag != IntPtr.Zero && !cancelled) { cancelled = true; Post(delegate { tiler.EndDrag(true); }); brain.Eat(vk, time); return new IntPtr(1); }
                     if (Switcher.Hook(vk, (uint)Marshal.ReadInt32(l, 4), down, time)) return new IntPtr(1);
-                    if (brain.Key(vk, down, time)) return new IntPtr(1); if (Typed.Eat(vk, down)) return new IntPtr(1);
+                    if (TermKeys.Take(vk, down, Down)) return new IntPtr(1); if (brain.Key(vk, down, time)) return new IntPtr(1); if (Typed.Eat(vk, down)) return new IntPtr(1);
                 }
             }
             catch { }

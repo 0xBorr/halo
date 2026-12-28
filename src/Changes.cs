@@ -7,6 +7,10 @@ namespace Halo
     {
         public static readonly Release.News[] All =
         {
+            new Release.News { Number = 16, When = "December 2026", What = new[] {
+                "Halo terminal: a menu with copy and paste under the right button",
+                "The shortcuts you know, also in the terminal: Ctrl + V, T, W, F and A",
+                "Paste a link in Halo\u2019s PowerShell and press Enter: it opens in your browser. In both, Ctrl + click on a link opens it" } },
             new Release.News { Number = 15, When = "December 2026", What = new[] {
                 "The guide works in every style: it asks only for what is there, and knows where your dock stands. It also opens with Win + /, and with Win + F1 on laptops",
                 "Halo\u2019s round pointer also comes back after Halo was removed and installed again, and is tried again when Windows did not take it",

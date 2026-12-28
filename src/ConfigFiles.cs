@@ -7,7 +7,7 @@ namespace Halo
         NotesSet notes; public NotesSet Notes { get { if (notes == null) notes = new NotesSet(); if (notes.Languages == null) notes.Languages = new List<string>(); return notes; } set { notes = value; } }
     }
     // Halo's own terminal window. Off: the terminal of Windows opens as it is.
-    public class TermSet { public bool Own { get; set; } public TermSet() { Own = true; } }
+    public class TermSet { public bool Own { get; set; } public bool Keys { get; set; } public bool Menu { get; set; } public TermSet() { Own = Keys = Menu = true; } }   // Keys: the everyday shortcuts; Menu: a menu under the right button
     public class NotesSet
     {
         public bool Spell { get; set; }                  // red line under words that are spelled wrong

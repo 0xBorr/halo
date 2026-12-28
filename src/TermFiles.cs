@@ -70,6 +70,13 @@ if ($haloGit) {
     function global:touch { foreach ($f in $args) { if (Test-Path -LiteralPath $f) { (Get-Item -LiteralPath $f).LastWriteTime = Get-Date } else { [void](New-Item -ItemType File -Path $f) } } }
 }
 try { Set-PSReadLineOption -PromptText '' } catch { }                  # else it swaps our arrow for its own "">""
+# A link by itself and Enter: open it in the browser. Everything else goes on as always.
+try { Set-PSReadLineKeyHandler -Key Enter -ScriptBlock {
+    $l = $null; $c = 0; [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$l, [ref]$c)
+    # PowerShell takes curly quotes for quotes too. Doubled they stay part of the link, so nothing in it can run as a command.
+    if ($l -match '^\s*(https?://\S+)\s*$') { $u = $Matches[1].Replace('""', '%22') -replace ""['\u2018-\u201B]"", '$0$0'; [Microsoft.PowerShell.PSConsoleReadLine]::Replace(0, $l.Length, ""open '$u'"") }
+    [Microsoft.PowerShell.PSConsoleReadLine]::AcceptLine()
+} } catch { }
 # Without Windows Terminal there is no colour scheme, so the plain console gets Halo's background and text colour.
 if (-not $env:WT_SESSION) { $Host.UI.Write(""$HaloEsc]10;rgb:e8/ec/f6$HaloEsc\$HaloEsc]11;rgb:0b/0e/1a$HaloEsc\"") }
 $Host.UI.Write(""$HaloEsc[2J$HaloEsc[H"")
