@@ -1,17 +1,7 @@
-kGYvObUE5w4zx7APN+OVFK2i3rs7ci5M0PCbcpzMGWxXdtbtstE8Cxiwc7I3/a9OXQJg2TsCyzu/fbaVbJ2VOBckYXGBrwkLvodlcqwk2PqeonuS7qHtMfXDrwtpKIVz//I+Ks9LhvZ3XmAKJFgQGlrOQG0PXnD2P/8OiUoL3AQE0NvKdJJ2hyb9Ejy/u5EJcS/ULZd/DUlwBBc3lknFok1cAp5O70t/6TjsOlNp+w7VnkjWAGHGQF3bYHrc+3abiR5Pg7jJaujNcdMktYVRBPrbM5Fy7y+M5QYA9ukDHc+zatM4xMSW57Y/BGhR8tho1xLnItsWfy8wXnJW8Kz+7BMLt/7iIo4GhIjZ/28GLsioFEDeF1Al15cInTQp9IU7J5DCycduWLRoXbij5pea1L6+PWb8SkjO+UhlKJvRoHb2ZnbyoRCgJhMFxHHgAyKiBtn74Wpx20R4azWxxAVNaTXmNLiwVup5LpmY8sDB9jZZu/EibwVOmU3Q/K2aNTdW
-12
-https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-12.exe
-41AF5FBC6D9BBABEACF2023D8603959E41E6EE8ECBCE09D0994450A48E0291BB
-Icons on the desktop can be chosen again after you moved them, and the box follows them quicker. Hold Ctrl to add to what is chosen
-More options and Properties are Halo’s own now, on the desktop and in Files
-Apps no longer open under the bar or the dock, in any style
-The calendar under the clock knows holidays, birthdays and your own dates, tells you about them, and can show your Google, Outlook or iCloud calendar
-The volume of your music is only under the clock now, no longer also in the sound panel
-The weather is back under the clock, also in styles that leave it out of the bar
-Show Halo on your Discord profile when you switch it on: a moving picture in the colour of your style, lines that take turns, Playing or Watching, and your own text
-The dock gets its size, place and hiding back when you take it out of the bar
-With the bar at the bottom, music, the calendar, menus and notifications open where they belong
-Power saving puts the screens at 25%, Balanced and Performance at 100%
-Save power when you are away, and back at the first movement. Not during a game or a film
-The power mode, the power plan, quick settings and Optimise now always say the same
-Brightness works on every screen: Halo dims it itself when the screen does not listen
+WIPDKhjE0wwjLBNEoPZnOmkT9ofhyCsATdyZKZQPNvYF4MqY2dihZ5Q1RfEJ928drFC9GzKgeYb0y+G8xIOuVfJCtFdhDK3sUoeSk4QaDVgSJI8Ohoa/CmTSz+7zLW+ghZuRypWYXtn0dkHzYbej5BnjSS5IsiWefQL4qo2/WmEGcvyDEiJ3nmfLq61743XMWyHlgzHcXgm8tUg8TT4q7y9573MewoYDGlqcRGIBTXQSklG002j0G5FhqlmdAPn3MY0y39cJTgFSjvJoIBwj5Co2lw/yP+fRdGEpq1Cl9/8eDfz+cH14WzPuK8fnbeYimim8SGGBlXCWKP8rUHFZtYB0BfuzWscv290XEKwCYuTccr/midcm5sNihhIYerw273kUzSAmy/SWVmE9F3qk9qvNN2EGKFOCwtcjwQsoFB1qqdzWmm24GZF6sDjJft4tDM78wv9VtbkihXo3hJotfQtQ0upcOVdTlJCLBcMN8wY0lwP+2N7Rgv9UkKJuaMiQ
+13
+https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-13.exe
+084709ADE2FD1FAA5E3CB759EECBF040266282D07B5D53D2B38175820767A5B7
+The selection box on the desktop is always Halo’s own, also right after a click on an icon
+Halo’s pointer clicks exactly on its tip, on every screen
+The board with places for windows is lighter, so dragging a window to the top is calmer
