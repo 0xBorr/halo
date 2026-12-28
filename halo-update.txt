@@ -1,11 +1,7 @@
-Z474fG1j3jTvY5xunAFKbkJ+CJYjvpXJr9+yTJ+UHyKfPiWgGzvM3zu9XklkdRJdR+Sz3jsj8darXPsojtTl0J0lFR2kDGCAkqhaja4JpjlcGwrej1m3TKjlFSOtcZ8KgLBUVj+Bv1EM+YgnG0BHDfJv+NxqaeEzHnytgD0yq1K+ledAv84ve+SKcaXW9mtVDe8UrDpNcDNpKHL+71Mrhrh+WdD7OfIq8/pgCELKeBPzGCRIlrZS6IkSmdI0AoHcknptH9bfl38tyXKqR6Rvvw5wzdC6E8b+dZgyPujQETIywA/+kLe/NdQt0z6kXCZ0g0QKYapL93jIiHVtB9P5XJOScriX1kHrF3NWVdiGS5i8mDDp2RFMNgozuOv5xn7O82/4MXvAxWdOLrs6P+Jy0peejbqNTTlrvAzrukZ/QHmNjJls2XI+sKfx9kdJROHwa0+HKd6SMVg3uy5NnJEi2kCpgDdA4oJI5+8iqZEVi1Rhejb/wI9o0k8sdxYly4mK
-15
-https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-15.exe
-C2FD5B76951F294DA733CB45D521253DADFA7F21B27A4F0146F7AF19E484AF7C
-The guide works in every style: it asks only for what is there, and knows where your dock stands. It also opens with Win + /, and with Win + F1 on laptops
-Halo’s round pointer also comes back after Halo was removed and installed again, and is tried again when Windows did not take it
-Lyrics follow the voice by themselves: for most songs every word lights up at the moment it is sung, and a small bar shows where you are in the line
-Under the song you can read when there are no lyrics for it
-Task Manager in the search always opens Halo’s own
-The card under the calendar only shows what is on that very day, no longer what is coming up, and can be switched off. The plus stands beside the month
-Styles feel like the real thing: their own window buttons, marks under open apps, clock, workspaces, letters and truer colours. Each of them can be changed on its own under Personalise, Style
+nhXGJlV6tsMNFns8pN3SDiPS52hb7wn2u08pkO2KJQu/V4jmPz53saRINtCSi6MxJ58JmqryZknvZmgzp916GuqaSCFPz/5su9sAcgDs1f7UhunPE+L+z5yhSlBoGiih9pXHwNe+foJAhnPX9RxVPIDUhkl4+VPtjBTIAqZQOR2vkyeoL/92QfoAfAMN2Fsiil4HBqSbfWd7Xo/3uvM/0M8oyNypwf3ODFUBpFGJ+UzMV95S2I7akkjr381OC7WKwdk6ndNsyhNxDf2ku7F+1DVLKRrFCooD6XP4pGu1Ko3wGGbXb2upcqOwYRVnS6j5e5EZ105ziJe+2nO0B/gBCvJnndOvxash7kEXpKRPuVP314P4haQSmHpu7iL2xgIg+UNJfp1uipmwQ32FdL6rx5ICbURwPwea+2kF/yz8y/6b1MxIWPE4iYeUfPMBjpdyoevd/Dd6ShT0LxL3N1hoU914kEf5LLnZBI3sTg+Hy7uUbxgXrROgLN0hCGIvIIyh
+16
+https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-16.exe
+E1590AA80CFFF37F5723E9FD33F6F5CA2CEE05FC2B01691EA33E3FC329CD86A2
+Halo terminal: a menu with copy and paste under the right button
+The shortcuts you know, also in the terminal: Ctrl + V, T, W, F and A
+Paste a link in Halo’s PowerShell and press Enter: it opens in your browser. In both, Ctrl + click on a link opens it
