@@ -81,7 +81,7 @@ namespace Halo
         }
         public static void Add(SetPage p)
         {
-            KeySet k = Config.Now.KeySet; Action save = p.View.Save; p.Section("Windows key"); p.Card(new SetLine("\uE765", "Halo keys in games", "The Windows key, Alt + Tab and Halo\u2019s shortcuts. Nothing: only Alt + Tab, volume and pictures. Windows: everything as without Halo", new SetPick(new[] { "Halo", "Nothing", "Windows" }, Math.Max(0, Array.IndexOf(KeySet.Games, k.InGames)), n => { k.InGames = KeySet.Games[n]; save(); })),
+            KeySet k = Config.Now.KeySet; Action save = p.View.Save; p.Section("Windows key"); p.Card(new SetLine("\uE765", "Halo keys in games", "The Windows key, Alt + Tab and Halo\u2019s shortcuts. Nothing: only Alt + Tab, volume and pictures. Windows: as without Halo, except the volume bar", new SetPick(new[] { "Halo", "Nothing", "Windows" }, Math.Max(0, Array.IndexOf(KeySet.Games, k.InGames)), n => { k.InGames = KeySet.Games[n]; save(); })),
                 p.Switch("\uEA8F", "Notifications in games", "Also over full screen games and films. Quiet still keeps them away", () => k.GameToasts, v => { k.GameToasts = v; save(); }),
                 p.Switch("\uE77F", "Clipboard history", "Win + V. In memory only, and passwords from password managers are left out", () => k.Clips, v => { k.Clips = v; Config.Now.Parts.Set("clips", v); save(); Clips.Apply(); }),
                 p.Switch("\uE7C4", "Previews of closed apps", "Rest on an app in the dock that is not open yet", () => k.PeekUnopened, v => { k.PeekUnopened = v; save(); }));

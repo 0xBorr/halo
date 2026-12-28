@@ -93,6 +93,8 @@ namespace Halo
             public int OnDefaultDeviceChanged(int flow, int role, string id) { Ask(true); return 0; }
             public int OnPropertyValueChanged(string id, PKEY key) { if (key.Fmt == NameKey.Fmt && (key.Pid == 2 || key.Pid == 14)) Ask(true); return 0; }
         }
+        // Tests only: what Windows would say after a change by Halo itself (mine) or by something else.
+        internal static void Pretend(bool mine, double v) { IntPtr d = Marshal.AllocHGlobal(64); try { Marshal.StructureToPtr(mine ? me : Guid.NewGuid(), d, false); Marshal.WriteInt32(d, 16, 0); Marshal.WriteInt32(d, 20, BitConverter.ToInt32(BitConverter.GetBytes((float)(v / 100)), 0)); new VolumeEvents(0).OnNotify(d); } finally { Marshal.FreeHGlobal(d); } }
         internal class VolumeEvents : IVolumeNotify
         {
             readonly int flow; public volatile bool Dead;
@@ -107,7 +109,7 @@ namespace Halo
                     ui.BeginInvoke(new Action(delegate
                     {
                         if (Dead) return; if (s != touched[flow]) { Ask(true); return; }
-                        levels[flow] = new AudioLevel { Has = true, Percent = v, Muted = m }; Raise(LevelChanged);
+                        AudioLevel old = levels[flow]; levels[flow] = new AudioLevel { Has = true, Percent = v, Muted = m }; Raise(LevelChanged); if (flow == 0 && old.Has && (old.Muted != m || Math.Abs(old.Percent - v) >= 0.5)) Raise(Outside);
                     }));
                 }
                 catch (Exception e) { Log.Write("audio volume event: " + e.Message); }
@@ -130,6 +132,7 @@ namespace Halo
 
         public static event Action Changed;        // devices or defaults changed (UI thread)
         public static event Action LevelChanged;   // volume or mute of a default device changed (UI thread)
+        public static event Action Outside;        // the volume of the speakers was changed by something that is not Halo (UI thread)
         public static bool Loaded { get; private set; }
         public static List<AudioDevice> Outputs { get { return outputs; } }
         public static List<AudioDevice> Inputs { get { return inputs; } }

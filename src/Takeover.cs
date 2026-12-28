@@ -316,34 +316,4 @@ namespace Halo
         }
     }
 
-    // The volume pill. Halo takes the volume keys itself, so Windows never sees them and does not draw its own; when Halo is off, Windows' one is simply back.
-    public static class VolumeView
-    {
-        class Pill : GlassWindow { public Pill(Mon m) : base(m) { Shade = 0xCC1C1614; ClickThrough = true; } }
-        static Pill w; static DispatcherTimer hide; static ScaleTransform fill; static TextBlock icon, text; static bool on;
-        internal static FrameworkElement Face()
-        {
-            icon = Ui.I("\uE995", 16); text = Ui.T("", 13, null, true); text.Width = 38; text.TextAlignment = TextAlignment.Right; fill = new ScaleTransform(0, 1);
-            var bar = new Border { Width = 150, Height = 5, CornerRadius = new CornerRadius(2.5), Background = Ui.Hover, ClipToBounds = true, Child = new Border { CornerRadius = new CornerRadius(2.5), Background = Ui.AccentB, RenderTransform = fill } };
-            return new Border { Height = 44, Width = 252, Child = new Border { HorizontalAlignment = HorizontalAlignment.Center, Child = Ui.Row(new Border { Width = 22, Child = icon }, bar.At(10, 0, 0, 0), text) } };
-        }
-        internal static void Draw(AudioLevel l, bool glide)
-        {
-            double p = l.Muted ? 0 : l.Percent / 100; icon.Text = l.Muted ? "\uE74F" : l.Percent < 1 ? "\uE992" : l.Percent < 34 ? "\uE993" : l.Percent < 67 ? "\uE994" : "\uE995"; text.Text = l.Muted ? "Off" : Math.Round(l.Percent) + "%";
-            if (glide && Config.Now.AnimationMs > 0) fill.BeginAnimation(ScaleTransform.ScaleXProperty, Ui.Ease(p, 160)); else { fill.BeginAnimation(ScaleTransform.ScaleXProperty, null); fill.ScaleX = p; }
-        }
-        public static void Key(int d)
-        {
-            try
-            {
-                AudioLevel l = Audio.Level(false); if (!l.Has) return; if (d == 0) Audio.SetMute(false, !l.Muted); else Audio.SetVolume(false, Math.Round(l.Percent / 2) * 2 + 2 * d); l = Audio.Level(false);
-                Mon m = App.Tiler.Mons[0]; if (w != null && (w.M.Handle != m.Handle || w.M.Scale != m.Scale)) { w.Close(); w = null; on = false; }
-                bool fresh = !on; if (w == null) { FrameworkElement f = Face(); w = new Pill(m) { Content = f, Width = 252, Height = 44 }; hide = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1400) }; hide.Tick += delegate { hide.Stop(); on = false; Pill was = w; was.Fade(was.Alpha / 255.0, 0, 180, delegate { if (!on && w == was) was.Hide(); }); }; }
-                Draw(l, !fresh); int ww = w.Px(252), hh = w.Px(44), x = (m.Full.L + m.Full.R - ww) / 2, y = m.Full.B - w.Px(150); var r = new RECT(x, y, x + ww, y + hh);
-                if (fresh) { on = true; byte a = w.IsVisible ? w.Alpha : (byte)0; w.Alpha = a; w.Place(r); w.Show(); w.Place(r); w.Fade(a / 255.0, 1, 130, null); }
-                hide.Stop(); hide.Start();
-            }
-            catch (Exception e) { Log.Write("volume: " + e.Message); }
-        }
-    }
 }

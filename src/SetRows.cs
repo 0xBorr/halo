@@ -230,7 +230,7 @@
             "apps|Startup apps|What starts by itself with the PC. Opens the Task Manager",
             "gaming|Game Mode|Windows puts a game first and holds back updates while you play",
             "gaming|Game Bar button|The Xbox button on a controller opens the Game Bar",
-            "gaming|Halo keys in games|The Windows key, Alt + Tab and Halo\u2019s shortcuts. Nothing: only Alt + Tab, volume and pictures. Windows: everything as without Halo",
+            "gaming|Halo keys in games|The Windows key, Alt + Tab and Halo\u2019s shortcuts. Nothing: only Alt + Tab, volume and pictures. Windows: as without Halo, except the volume bar",
             "gaming|Record games|Lets the Game Bar take clips and pictures",
             "gaming|Record in the background|Keeps the last moments ready to save. Costs some speed.",
             "gaming|Graphics scheduling|The graphics card manages its own memory",

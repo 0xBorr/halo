@@ -7,6 +7,8 @@ namespace Halo
     {
         public static readonly Release.News[] All =
         {
+            new Release.News { Number = 17, When = "December 2026", What = new[] {
+                "A new volume bar: quicker, smoother, on the screen you look at, and on top of your game. It also shows when a knob or a headset changes the volume" } },
             new Release.News { Number = 16, When = "December 2026", What = new[] {
                 "Halo terminal: a menu with copy and paste under the right button",
                 "The shortcuts you know, also in the terminal: Ctrl + V, T, W, F and A",

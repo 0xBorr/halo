@@ -749,10 +749,12 @@ namespace Halo
         // In a full screen game Halo's shortcuts work too. Only what could close, move or resize the game does nothing there, and never reaches Windows either.
         static readonly string[] Unsafe = { "close", "max", "float", "grow", "shrink", "swap", "focus", "send", "tiling", "layout" }, Always = { "volup", "voldown", "volmute", "snip", "tasks" };
         internal static bool GameDoes(string mode, string s) { return Array.IndexOf(Always, s) >= 0 || mode == "halo" && Array.IndexOf(Unsafe, s) < 0; }
+        // The volume keys are always Halo's, or Windows would draw its own bar over your game.
+        internal static bool Hears(bool on, string mode, uint vk) { return Listens(on, mode) || vk >= 0xAD && vk <= 0xAF && Parts.On("volume"); }
         internal static bool Listens(bool on, string mode) { return on || mode != "windows"; }
         public void Enable(bool want)
         {
-            bool ears = want || (KeySound.InGames || Config.Now.KeySet.InGames != "windows") && !App.Leaving; if (want == on && ears == hear) { Alive(); return; } on = want; hear = ears; KeySound.Game = !want;   // ears: what still listens while a game is in front
+            bool ears = want || (KeySound.InGames || Config.Now.KeySet.InGames != "windows" || Parts.On("volume")) && !App.Leaving; if (want == on && ears == hear) { Alive(); return; } on = want; hear = ears; KeySound.Game = !want;   // ears: what still listens while a game is in front
             own.BeginInvoke(new Action(delegate
             {
                 try
@@ -786,7 +788,7 @@ namespace Halo
             {
                 if (code == 0 && Marshal.ReadIntPtr(l, 16) != unchecked((IntPtr)(long)N.Mine.ToUInt64()))   // vk, scan, flags, time, extra
                 {
-                    uint vk = (uint)Marshal.ReadInt32(l), time = (uint)Marshal.ReadInt32(l, 12); int msg = w.ToInt32(); bool down = msg == 0x100 || msg == 0x104; KeySound.Key(vk, down); if (Curtain.Down || App.Leaving && !on || !Listens(on, Config.Now.KeySet.InGames)) return N.CallNextHookEx(IntPtr.Zero, code, w, l);
+                    uint vk = (uint)Marshal.ReadInt32(l), time = (uint)Marshal.ReadInt32(l, 12); int msg = w.ToInt32(); bool down = msg == 0x100 || msg == 0x104; KeySound.Key(vk, down); if (Curtain.Down || App.Leaving && !on || !Hears(on, Config.Now.KeySet.InGames, vk)) return N.CallNextHookEx(IntPtr.Zero, code, w, l);
                     if (vk == 0x1B && down && drag != IntPtr.Zero && !cancelled) { cancelled = true; Post(delegate { tiler.EndDrag(true); }); brain.Eat(vk, time); return new IntPtr(1); }
                     if (Switcher.Hook(vk, (uint)Marshal.ReadInt32(l, 4), down, time)) return new IntPtr(1);
                     if (TermKeys.Take(vk, down, Down)) return new IntPtr(1); if (brain.Key(vk, down, time)) return new IntPtr(1); if (Typed.Eat(vk, down)) return new IntPtr(1);
