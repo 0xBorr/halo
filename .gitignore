@@ -1,0 +1,6 @@
+*.exe
+*.log
+*.bak
+halo.json
+private.xml
+update-key/
