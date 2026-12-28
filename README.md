@@ -68,11 +68,9 @@ Every step says what it does, and most can be skipped. Choose your look, clean u
 ## New
 
 <!-- new -->
-**Version 16**
+**Version 17**
 
-- Halo terminal: a menu with copy and paste under the right button
-- The shortcuts you know, also in the terminal: Ctrl + V, T, W, F and A
-- Paste a link in Halo’s PowerShell and press Enter: it opens in your browser. In both, Ctrl + click on a link opens it
+- A new volume bar: quicker, smoother, on the screen you look at, and on top of your game. It also shows when a knob or a headset changes the volume
 <!-- /new -->
 
 ## Good to know
