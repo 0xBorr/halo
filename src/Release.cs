@@ -5,7 +5,7 @@ namespace Halo
     // the maker's own key, over everything below it: number, address of the program, its SHA-256, then what is new. Nothing without that signature is used.
     public static class Release
     {
-        public const int Number = 11;          // raise it for every version that goes online, together with Changes.cs
+        public const int Number = 12;          // raise it for every version that goes online, together with Changes.cs
         public const string Feed = "https://raw.githubusercontent.com/0xBorr/halo/main/halo-update.txt";        // empty: this version cannot look
         const string Key = "<RSAKeyValue><Modulus>p4GTygVXQfcn9XPDEGgjcpjsvkxujgvY+zyY2Z39/2I+BOzqNEogZjRO2RXi3fWFWbmOYaKuLKfs5kG/xjCAt5tRz/oKeOW/XT897KEGydyKAA7WP0y38rb0O66JacLs448ktCSadl9bWH12wJVEVmz9JUSqPl52ZTIpFK4PqYvIcVTf5AiNKqf1c4a5gzAeOSFdlZK4Kz4LgpISSbbS0G3U9CQNOW8jJ/tENK+bz1PGichvNsT7WZnd82J5BG76POiLV+5EWAzo9/MaRuz3x2IvFucTINwsGyLoAVczvzhNTBn989EQt/PrwwgVnRLZgWihTxAEF41jvny87LSSLAfoMXeM9qWDr9GQ8QxovrSJap+0gxVmZaad4BU8yQtDRsLkpcTtJGzAAPf7lmgbnbandh3MY3lNppCvMck0BmhrvhHgt+8gYQ/OV1OSIraOzTK4llGvH/qjR5uSNOyU1XKq7un5eWwL6ITEnarKZy9ctMaROAvn5TjCvhV9gEWp</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
         public class News { public int Number; public string Url, Sum, When = ""; public string[] What = new string[0]; }
@@ -52,7 +52,8 @@ namespace Halo
         // Once after an update: what this version is, with one click to everything that changed.
         internal static void Fresh()
         {
-            var u = Config.Now.Updates; if (u.Ran == Number) return; bool first = u.Ran == 0 && !System.IO.File.Exists(Path.Combine(Config.Dir, "halo.json.day")); u.Ran = Number; Config.Save(); if (first) return;
+            var u = Config.Now.Updates; if (u.Ran > Number) { u.Ran = Number; u.Told = Math.Min(u.Told, Number); u.SeenHalo = Math.Min(u.SeenHalo, Number); Config.Save(); return; }   // a trial version with a higher number ran here: forget that number, or the real one would never be announced
+            if (u.Ran == Number) return; bool first = u.Ran == 0 && !System.IO.File.Exists(Path.Combine(Config.Dir, "halo.json.day")); u.Ran = Number; Config.Save(); if (first) return;
             Toast.Own(new Note { App = "Halo", Title = "Halo is now version " + Number, Text = "Click to see what changed", At = DateTime.Now, Go = () => SettingsHub.Open("update") });
         }
         public static News Known;   // found by itself, shown on the Updates page

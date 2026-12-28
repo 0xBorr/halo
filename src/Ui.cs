@@ -163,10 +163,10 @@ namespace Halo
         void Fit() { Root.Measure(new Size(Width, 2000)); w = Px(Width); h = Px(Root.DesiredSize.Height); }
         public new void Drop(int anchorX, int top, bool centre)
         {
-            Fit(); int g = Px(8); if (Bar.Low && !Free && Parts.On("bar") && top == M.Full.T + g) top = Math.Max(top, M.Full.B - Px(Config.Now.BarHeight + (Config.Now.Gap == 0 ? 0 : 6)) - g - h); x = centre ? anchorX - w / 2 : anchorX;
+            Fit(); int g = Px(8); bool low = Bar.Low && !Free && Parts.On("bar") && top == M.Full.T + g; if (low) top = Math.Max(top, M.Full.B - Px(Config.Now.BarHeight + (Config.Now.Gap == 0 ? 0 : 6)) - g - h); x = centre ? anchorX - w / 2 : anchorX;
             x = Math.Max(M.Full.L + g, Math.Min(M.Full.R - g - w, x)); y = !Free && top + h > M.Full.B - g ? Math.Max(M.Full.T + g, M.Full.B - g - h) : top;
             if (App.Preview) { host.Children.Remove(Root); App.Shoot(Root, Width, Root.DesiredSize.Height, Kind); return; } KeySound.Ui("open");
-            up = y > M.Full.T + M.Full.H / 4 && y + h > M.Full.B - M.Full.H / 5; bool still = Config.Now.AnimationMs == 0, warm = IsVisible;
+            up = low || y > M.Full.T + M.Full.H / 4 && y + h > M.Full.B - M.Full.H / 5; bool still = Config.Now.AnimationMs == 0, warm = IsVisible;
             slide = still ? 0 : Px(Rise); slideSpeed = 0; Alpha = (byte)(still ? 255 : 0); Open = this; Put(); if (!warm) Show(); Put(); if (!still) Reveal();
             N.Focus(H); Activate(); live = true; if (still) return;
             EventHandler first = null; int frames = 0;   // start moving once the content has really been drawn
@@ -198,7 +198,7 @@ namespace Halo
         public void Refit()   // content changed
         {
             if (Open != this) return; Root.Measure(new Size(Width, 2000)); int n = Px(Root.DesiredSize.Height); if (n == h) return;
-            if (up) y += h - n; h = n; Put();
+            if (up) y = Math.Max(M.Full.T + Px(8), y + h - n); h = n; Put();
         }
         public void Shut()
         {

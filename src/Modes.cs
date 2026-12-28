@@ -6,7 +6,7 @@ namespace Halo
     static class PaceMode
     {
         static readonly Guid Cpu = new Guid("54533251-82be-4824-96c1-47b60b740d00"), Max = new Guid("bc5038f7-23e0-4960-96da-33abaf5935ec"), Cool = new Guid("94d3a615-a899-4ac5-ae2b-e4d8f634367f");
-        static readonly string[] names = { "Power saving", "Balanced", "Performance" }; internal static readonly int[] Light = { 10, 50, 100 };
+        static readonly string[] names = { "Power saving", "Balanced", "Performance" }; internal static readonly int[] Light = { 25, 100, 100 };
         static readonly object gate = new object(); static int want = -1; static bool busy;
         static readonly Guid Pci = new Guid("501a4d13-42af-4429-9fd1-a8218c268e20"), Least = new Guid("893dee8e-2bef-41e0-89c6-b55d0929964c"), Awake = new Guid("0cc5b647-c1df-4637-891a-dec35c318583"), Link = new Guid("ee12f906-d277-404b-b6da-e5fa1a576df5");
         public static int Of(Guid g) { return g == SetPages.Saver ? 0 : g == SetPages.Quick ? 2 : 1; }
@@ -57,8 +57,8 @@ namespace Halo
         static bool light = true, card = true; public static void Choose(Guid g) { Choose(g, true, true); }
         public static void Choose(Guid g, bool screens, bool graphics)   // the setup lets you leave these two out
         {
-            if (App.Preview) return; lock (gate) { light = screens; card = graphics; want = Of(g); if (busy) return; busy = true; }
-            Task.Run(delegate { while (true) { int w; lock (gate) { w = want; want = -1; if (w < 0) { busy = false; return; } } try { Go(w); } catch (Exception e) { Log.Write("power mode: " + e); Tell("Power mode did not fully change", "Try it once more. What went wrong is in halo.log."); } } });
+            if (App.Preview) return; IdleSaver.Forget(); lock (gate) { light = screens; card = graphics; want = Of(g); if (busy) return; busy = true; }
+            Task.Run(delegate { while (true) { int w; lock (gate) { w = want; want = -1; if (w < 0) { busy = false; return; } } try { Go(w); Say(); } catch (Exception e) { Say(); Log.Write("power mode: " + e); Tell("Power mode did not fully change", "Try it once more. What went wrong is in halo.log."); } } });
         }
         static void Go(int w)
         {
@@ -71,7 +71,15 @@ namespace Halo
             int full = Watts("power.default_limit"); bool ok = full <= 0 || (quiet ? a.Watt < full : a.Watt == full); if (ok && (a.Fan == null || a.Fan == quiet)) return ""; return Own.Run("power", quiet ? "quiet" : "normal", 40000) ? "" : "The graphics card did not take every change";
         }
         // The card forgets its limit when the PC restarts.
-        public static void Begin() { if (App.Preview) return; Task.Run(delegate { try { if (HaloPlans.Current == 0) Card(true, Look()); } catch (Exception e) { Log.Write("power mode: " + e.Message); } }); }
+        public static void Begin() { if (App.Preview) return; Task.Run(delegate { try { int own = HaloPlans.Of(HaloPlans.Sys.Active()); if (own >= 0 && !GameBoost.Live) foreach (bool mains in new[] { true, false }) if (HaloPlans.Sys.Mode(mains) != Id(own)) HaloPlans.Sys.Mode(mains, Id(own)); if (HaloPlans.Current == 0 && !IdleSaver.Live) Card(true, Look()); } catch (Exception e) { Log.Write("power mode: " + e.Message); } }); }
+        // Everything that shows the power mode draws itself again. On the UI thread.
+        public static event Action Changed; internal static void Say() { Application a = Application.Current; if (a != null) a.Dispatcher.BeginInvoke(new Action(delegate { Action x = Changed; if (x != null) foreach (Action one in x.GetInvocationList()) try { one(); } catch (Exception e) { Log.Write("power mode: " + e.Message); } })); }
+        internal static Guid Id(int mode) { return mode == 0 ? SetPages.Saver : mode == 2 ? SetPages.Quick : Guid.Empty; }
+        // First the mode, then the rest: what follows is written into the plan of that mode.
+        internal static void Then(int mode, Action next)
+        {
+            if (App.Preview) { if (next != null) next(); return; } IdleSaver.Forget(); System.Windows.Threading.Dispatcher ui = Application.Current.Dispatcher; Task.Run(delegate { try { string bad = HaloPlans.Current == mode ? null : HaloPlans.Use(mode); if (bad != null) SetPages.Pace(Id(mode)); if (Parts.On("light")) Bright.Set(Light[mode]); } catch (Exception e) { Log.Write("power mode: " + e.Message); } Say(); if (next != null) ui.BeginInvoke(next); });
+        }
         static void Tell(string title, string text) { Application.Current.Dispatcher.BeginInvoke(new Action(delegate { Toast.Offer(new List<Note> { new Note { App = "Halo", Title = title, Text = text, At = DateTime.Now, Fresh = true } }); })); }
     }
 }

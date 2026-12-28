@@ -200,7 +200,7 @@ namespace Halo
         }
         void Show(MouseButtonEventArgs e) { BarPanel.Toggle(this, (int)PointToScreen(e.GetPosition(this)).X, 0); }
         static event Action Sized; public static void Resize() { if (Sized != null) Sized(); } void Again() { if (H != IntPtr.Zero) Dock(); }   // the height was changed: the bar and its strip of the screen follow
-        readonly BarCells cells; readonly Dictionary<string, FrameworkElement> chosen; void Pieces() { foreach (var x in chosen) x.Value.Visibility = BarBits.On(x.Key) && BarCells.Fits(x.Key) && (full || x.Key != "weather") ? Visibility.Visible : Visibility.Collapsed; }
+        readonly BarCells cells; readonly Dictionary<string, FrameworkElement> chosen; void Pieces() { foreach (var x in chosen) x.Value.Visibility = BarBits.On(x.Key) && BarCells.Fits(x.Key) && (x.Key != "weather" || full && Parts.On("sky")) ? Visibility.Visible : Visibility.Collapsed; }
         readonly StackPanel leftSide, rightSide; string laid;
         // The order comes from the settings. What changes place glides to it.
         void Lay()
@@ -243,6 +243,11 @@ namespace Halo
             Place(new RECT(M.Full.L + side, d.rc.T + off, M.Full.R - side, d.rc.T + low)); App.Tiler.Soon();
         }
         public void Undock() { var d = Data(); N.SHAppBarMessage(1, ref d); appbar = false; }
+        // Pixels a panel may use, and where a menu starts: a menu near the bottom opens upwards by itself.
+        public int Room { get { return under && Parts.On("bar") ? M.Full.B - Px(Config.Now.BarHeight + (flush ? 7 : 12)) - M.Full.T - Px(8) : M.Full.B - Under; } }
+        public static int MenuY(Mon m) { int d = (int)Math.Round((Parts.On("bar") ? Config.Now.BarHeight + 12 : 8) * m.Scale); return Low && Parts.On("bar") ? m.Full.B - d : m.Full.T + d; }
+        public static int PanelY(Mon m) { return Low && Parts.On("bar") ? m.Full.T + (int)Math.Round(8 * m.Scale) : MenuY(m); }
+        internal int Middle { get { Point? p = island.Centre(); return p == null ? (M.Full.L + M.Full.R) / 2 : (int)p.Value.X; } }   // the middle of the clock, wherever it stands
         public int Under { get { return M.Full.T + Px(Parts.On("bar") && !under ? Config.Now.BarHeight + (flush ? 7 : 12) : 8); } }   // panels of a bar at the bottom go up from it: Flyout.Drop
 
         void Refresh()

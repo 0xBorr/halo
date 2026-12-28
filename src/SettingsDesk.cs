@@ -5,7 +5,7 @@ namespace Halo
     static partial class SetPages
     {
         // ---- switches for parts of Halo. Each stands where you would look for it; the rest is under "Parts of Halo".
-        internal const string InBar = "title,song,beats,date,layout,tray,sound,network,gear,weather,news"; const string Elsewhere = "bar,dock," + InBar + ",card,dj,box,menu,light,farewell";
+        internal const string InBar = "title,song,beats,date,layout,tray,sound,network,gear,sky,weather,news"; const string Elsewhere = "bar,dock," + InBar + ",card,dj,box,menu,light,farewell";
         internal static string Loose { get { var gone = Elsewhere.Split(','); return string.Join(",", Parts.All.Where(x => x.See == null && !gone.Contains(x.Id)).Select(x => x.Id)); } }
         internal static string Named(string ids) { return string.Join(",", ids.Split(',').Select(x => "Feature: " + Parts.Find(x).Name)); }
         internal static UIElement[] Switches(SetPage p, string ids, Action told = null) { return ids.Split(',').Select(x => (UIElement)Part(p, Parts.Find(x), told)).ToArray(); }
@@ -25,20 +25,20 @@ namespace Halo
         static void Moved(SetPage p) { p.View.Save(); if (!App.Preview) App.PartsChanged("places"); }
         internal static void TopBar(SetPage p)
         {
-            Action save = p.View.Save; p.Card(Switches(p, "bar").Concat(new UIElement[] { p.Slide("\uE740", "Bar height", null, 26, 56, 1, K.BarHeight, v => (int)v + " px", v => { K.BarHeight = (int)v; save(); }, Redraw), new SetLine("\uE7C2", "Place of the bar", "At the bottom it becomes a taskbar, with the clock at the right", new SetPick(new[] { "Top", "Bottom" }, K.Shell.BarLow ? 1 : 0, n => { K.Shell.BarLow = n == 1; if (n == 0 && K.Shell.DockForm == "bar") K.Shell.DockForm = "float"; save(); if (!App.Preview) App.Rebuild(); })) }).ToArray());
+            Action save = p.View.Save; p.Card(Switches(p, "bar").Concat(new UIElement[] { p.Slide("\uE740", "Bar height", null, 26, 56, 1, K.BarHeight, v => (int)v + " px", v => { K.BarHeight = (int)v; save(); }, Redraw), new SetLine("\uE7C2", "Place of the bar", "At the bottom it becomes a taskbar, with the clock at the right", new SetPick(new[] { "Top", "Bottom" }, K.Shell.BarLow ? 1 : 0, n => { if (n == 0 && K.Shell.DockForm == "bar") DockForms.Use(K, 0); K.Shell.BarLow = n == 1; save(); if (!App.Preview) App.Rebuild(); })) }).ToArray());
             ArrangeBoard.Add(p); p.Section("What stands in it"); p.Card(Switches(p, "title,song,beats,date,layout,tray,sound,network,gear")); p.Card(p.Link("Workspaces", "The dots at the left, and how many there are", "multitasking", "\uE8A9"));
             p.Section("Weather and news"); SetLine line = null; SetField f = null; f = new SetField(K.City, "City", null, async s =>
             {
                 if (App.Preview) return; if (s == "") { K.City = ""; Weather.Text = Weather.Detail = ""; save(); SignInFeed.Write(); Redraw(); line.Say("Weather is off"); return; }
                 line.Say("Looking for " + s + "\u2026"); bool ok = await Weather.SetCity(s); line.Say(ok ? "Found " + K.City : "No city found with that name"); if (ok) f.Box.Text = K.City;
-            }, false) { Width = 200 }; line = new SetLine("\uE707", "Weather city", "Press Enter. Leave it empty for no weather", f); p.Card(new UIElement[] { line }.Concat(Switches(p, "weather,news")).ToArray());
+            }, false) { Width = 200 }; line = new SetLine("\uE707", "Weather city", "Press Enter. Leave it empty for no weather", f); p.Card(new UIElement[] { line }.Concat(Switches(p, "sky,weather,news")).ToArray());
         }
         internal static void DockPage(SetPage p)
         {
             Action save = p.View.Save; p.Card(Switches(p, "dock").Concat(new UIElement[] {
                 p.Slide("\uE740", "Dock size", null, 24, 72, 1, K.DockIcon, v => (int)v + " px", v => { K.DockIcon = (int)v; Retile(); save(); }, null),
                 p.Slide("\uE8A3", "Dock zoom", "How much icons grow under the pointer", 1, 2, 0.05, K.DockZoom, v => (int)Math.Round(v * 100) == 100 ? "Off" : Math.Round(v * 100) + "%", v => { K.DockZoom = Math.Round(v, 2); Retile(); save(); }, null),
-                new SetLine("\uE7F4", "Edge of the dock", "In the bar: for a bar at the bottom", new SetPick(new[] { "Bottom", "Left", "In the bar" }, K.Shell.DockForm == "left" ? 1 : K.Shell.DockForm == "bar" ? 2 : 0, n => { K.Shell.DockForm = n == 1 ? "left" : n == 2 ? "bar" : "float"; if (n == 2) { K.Shell.BarLow = true; K.DockAutoHide = false; K.DockIcon = Math.Min(K.DockIcon, 30); K.BarHeight = Math.Max(K.BarHeight, K.DockIcon + 22); } save(); if (!App.Preview) App.Rebuild(); p.View.Again(); })),
+                new SetLine("\uE7F4", "Edge of the dock", "In the bar: for a bar at the bottom", new SetPick(new[] { "Bottom", "Left", "In the bar" }, K.Shell.DockForm == "left" ? 1 : K.Shell.DockForm == "bar" ? 2 : 0, n => { DockForms.Use(K, n); save(); if (!App.Preview) App.Rebuild(); p.View.Again(); })),
                 new SetLine("\uE7C2", "Place of the dock", "Along that edge", new SetPick(new[] { "Start", "Middle", "End" }, K.Places.Dock + 1, n => { K.Places.Dock = n - 1; Moved(p); })),
                 p.Switch("\uE7B3", "Hide the dock by itself", "It comes back when you move to the bottom edge", () => K.DockAutoHide, v => { K.DockAutoHide = v; Retile(); save(); }) }).ToArray());
             p.Section("When you use it"); p.Card(p.Take(MovePage.Add, "Window previews", "Preview size", "Preview delay", "Previews arrive").Concat(p.Take(KeyPage.Add, "Previews of closed apps")).Concat(p.Take(MovePage.Add, "Dock bubble")).ToArray());

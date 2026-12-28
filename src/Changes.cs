@@ -7,6 +7,20 @@ namespace Halo
     {
         public static readonly Release.News[] All =
         {
+            new Release.News { Number = 12, When = "December 2026", What = new[] {
+                "Icons on the desktop can be chosen again after you moved them, and the box follows them quicker. Hold Ctrl to add to what is chosen",
+                "More options and Properties are Halo\u2019s own now, on the desktop and in Files",
+                "Apps no longer open under the bar or the dock, in any style",
+                "The calendar under the clock knows holidays, birthdays and your own dates, tells you about them, and can show your Google, Outlook or iCloud calendar",
+                "The volume of your music is only under the clock now, no longer also in the sound panel",
+                "The weather is back under the clock, also in styles that leave it out of the bar",
+                "Show Halo on your Discord profile when you switch it on: a moving picture in the colour of your style, lines that take turns, Playing or Watching, and your own text",
+                "The dock gets its size, place and hiding back when you take it out of the bar",
+                "With the bar at the bottom, music, the calendar, menus and notifications open where they belong",
+                "Power saving puts the screens at 25%, Balanced and Performance at 100%",
+                "Save power when you are away, and back at the first movement. Not during a game or a film",
+                "The power mode, the power plan, quick settings and Optimise now always say the same",
+                "Brightness works on every screen: Halo dims it itself when the screen does not listen" } },
             new Release.News { Number = 11, When = "December 2026", What = new[] {
                 "Update Halo works again: it always asks for the newest file, and says why when something goes wrong",
                 "Discord no longer thinks that you play the game Halo",

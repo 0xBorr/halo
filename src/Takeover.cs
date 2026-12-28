@@ -237,7 +237,7 @@ namespace Halo
                 new MenuEntry("\uE71D", "Installed apps", null, delegate { SettingsHub.Open("apps"); }), new MenuEntry("\uE945", "Power options", null, delegate { SettingsHub.Open("power"); }), new MenuEntry("\uE770", "System", null, delegate { SettingsHub.Open("system"); }), MenuEntry.Rule,
                 new MenuEntry { Icon = "\uE7E8", Text = "Shut down or sign out", Sub = off } };
         }
-        public static void PowerMenu() { Mon m = Here(); if (Flyout.Open != null) Flyout.Open.Shut(); HaloMenu.Show(m.Full.L + (int)(8 * m.Scale), m.Full.T + (int)((Config.Now.BarHeight + 12) * m.Scale), PowerItems()); }
+        public static void PowerMenu() { Mon m = Here(); if (Flyout.Open != null) Flyout.Open.Shut(); HaloMenu.Show(m.Full.L + (int)(8 * m.Scale), Bar.MenuY(m), PowerItems()); }
         #endregion
     }
 
@@ -285,7 +285,7 @@ namespace Halo
         public static void Toggle()
         {
             if (!Flyout.Toggle("quick")) return; Mon m = Takeover.Here(); var grid = new System.Windows.Controls.Primitives.UniformGrid { Columns = 3, Margin = new Thickness(-3, 0, -3, 5) };
-            grid.Children.Add(Tile("\uF7ED", "Screenshot", () => Snip.Open())); grid.Children.Add(Tile("\uE7F4", "Project", () => Screens.Menu(m.Full.R - (int)(300 * m.Scale), m.Full.T + (int)((Config.Now.BarHeight + 12) * m.Scale)))); grid.Children.Add(Tile("\uE793", "Night light", () => Night.Set(!Night.On)));
+            grid.Children.Add(Tile("\uF7ED", "Screenshot", () => Snip.Open())); grid.Children.Add(Tile("\uE7F4", "Project", () => Screens.Menu(m.Full.R - (int)(300 * m.Scale), Bar.MenuY(m)))); grid.Children.Add(Tile("\uE793", "Night light", () => Night.Set(!Night.On)));
             var c = Ui.Col(Ui.T("Quick tools", 15, null, true).At(4, 0, 0, 9), grid);
             var used = Using("microphone"); AudioLevel mic = Audio.Level(true);
             if (mic.Has)
@@ -303,7 +303,7 @@ namespace Halo
             if (GetKeyboardLayoutList(0, null) > 1) c.Children.Add(Item("\uE765", "Keyboard layout", "Alt+Shift switches", delegate { Shut(); Apps.Open("ms-settings:keyboard", null); }));
             if (RestartPending()) c.Children.Add(Item("\uE777", "Windows wants to restart", "Update", delegate { Shut(); Apps.Open("ms-settings:windowsupdate", null); }));
             var foot = Ui.T("Win+V  clipboard history     Win+.  emoji", 11.5, Ui.Dim, false).At(6, 8, 0, 0); c.Children.Add(foot);
-            new Flyout(m, "quick", c, 320).Drop(m.Full.R - (int)(328 * m.Scale), m.Full.T + (int)((Config.Now.BarHeight + 12) * m.Scale), false);
+            new Flyout(m, "quick", c, 320).Drop(m.Full.R - (int)(328 * m.Scale), Bar.PanelY(m), false);
         }
         // The same "Eject" that Windows' own menu runs; Windows refuses it while files are open.
         static void Eject(string root, Action<string> done)

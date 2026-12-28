@@ -31,7 +31,7 @@ namespace Halo
         {
             battery = cell(Ui.Row(mark, percent.At(6, 0, 0, 0)), () => SettingsHub.Open("power"), "Battery"); All["battery"] = battery;
             pulse = cell(load, () => TaskHub.Open("performance"), "Processor and memory. Click for the task manager"); All["pulse"] = pulse; All["shot"] = cell(Ui.I("\uE7F9", 14), () => Snip.Open(), "Screenshot"); All["clip"] = cell(Ui.I("\uE77F", 14), () => ClipPanel.Toggle(), "Clipboard history");
-            night = cell(Ui.I("\uE708", 14), delegate { Night.Set(!Night.On); Tick(true); }, "Night light"); All["night"] = night; Border power = null; power = cell(Ui.I("\uE7E8", 14), delegate { if (Flyout.Open != null) Flyout.Open.Shut(); Point p = power.PointToScreen(new Point(0, 0)); HaloMenu.Show((int)p.X, b.Under, Takeover.PowerItems()); }, "Shut down, restart, and Windows\u2019 own tools"); All["power"] = power;
+            night = cell(Ui.I("\uE708", 14), delegate { Night.Set(!Night.On); Tick(true); }, "Night light"); All["night"] = night; Border power = null; power = cell(Ui.I("\uE7E8", 14), delegate { if (Flyout.Open != null) Flyout.Open.Shut(); Point p = power.PointToScreen(new Point(0, 0)); HaloMenu.Show((int)p.X, Bar.MenuY(b.M), Takeover.PowerItems()); }, "Shut down, restart, and Windows\u2019 own tools"); All["power"] = power;
         }
         public static bool Fits(string id) { return id != "battery" || Battery.Here || App.Preview; }
         public void Tick(bool now)

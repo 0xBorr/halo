@@ -95,33 +95,27 @@ namespace Halo
         }
 
         // ---- calendar: the player (when music is on), the month, the weather
-        static FrameworkElement Month(DateTime month)
-        {
-            var g = new System.Windows.Controls.Primitives.UniformGrid { Columns = 7 }; var f = CultureInfo.CurrentCulture.DateTimeFormat; int first = (int)f.FirstDayOfWeek; Brush far = Ui.B(70, 255, 255, 255), rest = Ui.B(185, 255, 255, 255); Color k = Ui.Accent; bool light = 0.3 * k.R + 0.59 * k.G + 0.11 * k.B > 150;
-            for (int i = 0; i < 7; i++) { var t = Ui.T(f.ShortestDayNames[(first + i) % 7], 11.5, Ui.Dim, false); t.HorizontalAlignment = HorizontalAlignment.Center; g.Children.Add(new Border { Height = 28, Child = t }); }
-            DateTime d = month.AddDays(-(((int)month.DayOfWeek - first + 7) % 7));
-            for (int i = 0; i < 42; i++, d = d.AddDays(1))
-            {
-                bool now = d == DateTime.Today, week = d.DayOfWeek == DayOfWeek.Saturday || d.DayOfWeek == DayOfWeek.Sunday; var t = Ui.T(d.Day.ToString(), 13, now ? (light ? Ui.B(255, 16, 20, 30) : Brushes.White) : d.Month != month.Month ? far : week ? rest : Ui.White, now); t.HorizontalAlignment = HorizontalAlignment.Center;
-                g.Children.Add(new Border { Width = 32, Height = 32, Margin = new Thickness(0, 1, 0, 1), CornerRadius = new CornerRadius(16), Background = now ? Ui.AccentB : null, Child = t });
-            }
-            return g;
-        }
+        // One slim line, right under the music. Also when there is nothing to show yet: then it says why.
         static FrameworkElement Sky()
         {
-            int cut = Weather.Text.IndexOf(' '); string deg = cut < 0 ? Weather.Text : Weather.Text.Substring(0, cut), what = cut < 0 ? "" : Weather.Text.Substring(cut + 1); var words = Ui.Col(Ui.T(what, 13, null, true), Ui.T(Weather.Detail, 12, Ui.Dim, false).At(0, 1, 0, 0)); words.VerticalAlignment = VerticalAlignment.Center;
-            var d = new DockPanel(); var g = new Glyph(Glyph.Sky(), 26); DockPanel.SetDock(g, System.Windows.Controls.Dock.Left); d.Children.Add(g); var n = Ui.T(deg, 20, null, true).At(12, 0, 14, 1); DockPanel.SetDock(n, System.Windows.Controls.Dock.Left); d.Children.Add(n); d.Children.Add(words); var c = Ui.Card(d); c.Margin = new Thickness(0, 8, 0, 0); c.Padding = new Thickness(14, 10, 14, 11); return c;
+            Border c; if (!Parts.On("sky") || Config.Now.City == "" || Weather.Text == "")
+            {
+                bool off = !Parts.On("sky"), city = Config.Now.City == ""; var t = Ui.T(off ? "The weather is off" : city ? "Which city should the weather be for?" : "Looking up the weather\u2026", 12.5, Ui.Dim, false); t.VerticalAlignment = VerticalAlignment.Center; var row = new DockPanel(); if (off || city) { var go = Ui.Button(Ui.T(off ? "Turn on" : "Choose", 12.5, null, true), delegate { if (off) { Parts.Set("sky", true); return; } Bar b = App.BarHere(); if (Flyout.Open != null) Flyout.Open.Shut(); CityAsk.Open(b, b.Middle); }, null); go.Padding = new Thickness(10, 4, 10, 5); DockPanel.SetDock(go, System.Windows.Controls.Dock.Right); row.Children.Add(go); } row.Children.Add(t);
+                c = Ui.Card(row); c.Margin = new Thickness(0, 0, 0, 10); c.Padding = new Thickness(14, 5, 6, 6); return c;
+            }
+            int cut = Weather.Text.IndexOf(' '); string deg = cut < 0 ? Weather.Text : Weather.Text.Substring(0, cut), what = cut < 0 ? "" : Weather.Text.Substring(cut + 1); var words = Ui.Col(Ui.T(what, 12.5, null, true), Ui.T(Weather.Detail, 11.5, Ui.Dim, false)); words.VerticalAlignment = VerticalAlignment.Center;
+            var d = new DockPanel(); var g = new Glyph(Glyph.Sky(), 22); DockPanel.SetDock(g, System.Windows.Controls.Dock.Left); d.Children.Add(g); var n = Ui.T(deg, 18, null, true).At(10, 0, 12, 1); DockPanel.SetDock(n, System.Windows.Controls.Dock.Left); d.Children.Add(n); d.Children.Add(words); c = Ui.Card(d); c.Margin = new Thickness(0, 0, 0, 10); c.Padding = new Thickness(14, 7, 14, 8); return c;
         }
         public static void Calendar(Bar b)
         {
-            if (!Flyout.Toggle("calendar")) return; var month = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1); Flyout f = null;
+            if (!Flyout.Toggle("calendar")) return; var month = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1); Flyout f = null; var view = new DayView();
             var song = new Border(); var sky = new Border(); var name = Ui.T("", 15, null, true); var days = new Border { ClipToBounds = true };
             Action<int> show = by =>
             {
-                month = month.AddMonths(by); name.Text = month.ToString("MMMM yyyy"); var g = Month(month); days.Child = g; if (by == 0 || Config.Now.AnimationMs == 0) return;
+                month = month.AddMonths(by); name.Text = month.ToString("MMMM yyyy"); var g = view.Month(month); days.Child = g; if (by == 0 || Config.Now.AnimationMs == 0) return;
                 var t = new TranslateTransform(); g.RenderTransform = t; Ui.Fade(g, 0, 1, 0, 200); t.BeginAnimation(TranslateTransform.XProperty, Ui.From(by > 0 ? 18 : -18, 0, 0, 280));
             }; show(0);
-            Action today = delegate { var n = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1); int by = (n.Year - month.Year) * 12 + n.Month - month.Month; if (by != 0) show(by); };
+            Action today = delegate { var n = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1); int by = (n.Year - month.Year) * 12 + n.Month - month.Month; if (by != 0) show(by); }; view.Redraw = () => show(0); view.Show();
             var left = Ui.Button(Ui.I("\uE76B", 11), () => show(-1), "Previous month"); var right = Ui.Button(Ui.I("\uE76C", 11), () => show(1), "Next month"); foreach (Border x in new[] { left, right }) { x.Width = x.Height = 30; x.Padding = new Thickness(0); }
             var nav = Ui.Row(left, right); DockPanel.SetDock(nav, System.Windows.Controls.Dock.Right); var title = Ui.Button(name, today, "Back to today"); title.HorizontalAlignment = HorizontalAlignment.Left; title.Margin = new Thickness(-4, 0, 0, 0);
             var head = new DockPanel { Margin = new Thickness(4, 0, 0, 6) }; head.Children.Add(nav); head.Children.Add(title); var cal = Ui.Col(head, days); cal.Background = Ui.Clear; cal.MouseWheel += delegate(object s, MouseWheelEventArgs e) { e.Handled = true; show(e.Delta > 0 ? -1 : 1); };
@@ -129,10 +123,12 @@ namespace Halo
             {
                 if (!Parts.On("card") || Media.Now != null && song.Child != null) return; var mc = MusicCard.Make(); if (mc != null || song.Child != null) song.Child = mc;
             }; music();
-            Action wx = delegate { sky.Child = Weather.Text == "" ? null : Sky(); }; wx();
-            f = new Flyout(b.M, "calendar", Ui.Col(song, cal, sky), 320); Action media = delegate { music(); f.Dispatcher.BeginInvoke(new Action(f.Refit)); }, air = delegate { wx(); f.Refit(); };
-            if (!App.Preview) { Media.Changed += media; Weather.Changed += air; f.Closed += delegate { Media.Changed -= media; Weather.Changed -= air; }; }
-            f.Drop((b.M.Full.L + b.M.Full.R) / 2, b.Under, true);
+            Action wx = delegate { sky.Child = Sky(); }; wx();
+            // Not higher than two thirds of the screen: music and weather stay, your dates scroll when they have to. On a low screen the whole month still fits when there is room for it.
+            var roll = new SetScroll(Ui.Col(cal, view.List)); Action size = delegate { double room = b.Room / b.M.Scale - 34, most = Math.Min(room, Math.Max(430, b.M.Full.H / b.M.Scale * 0.66) - 26), used = 0; foreach (Border x in new[] { song, sky }) { x.Measure(new Size(294, 2000)); used += x.DesiredSize.Height; } roll.MaxHeight = Math.Max(180, Math.Max(most - used, Math.Min(262, room - used))); }; size();
+            f = new Flyout(b.M, "calendar", Ui.Col(song, sky, roll), 320); view.Fit = delegate { size(); f.Refit(); }; Action media = delegate { music(); f.Dispatcher.BeginInvoke(new Action(view.Fit)); }, air = delegate { wx(); view.Fit(); };
+            Action dates = delegate { show(0); if (!view.Typing) view.Show(); }; if (!App.Preview) { Media.Changed += media; Weather.Changed += air; Dates.Changed += dates; f.Closed += delegate { Media.Changed -= media; Weather.Changed -= air; Dates.Changed -= dates; }; }
+            f.Drop(b.Middle, b.Under, true);
         }
 
         public static void Settings(Bar b) { SettingsHub.Open("halo"); }

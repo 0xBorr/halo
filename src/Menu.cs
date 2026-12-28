@@ -19,7 +19,7 @@ namespace Halo
 {
     public class MenuEntry
     {
-        public string Icon, Text, Hint; public Action Go; public bool Off, Danger, Checked, Line; public List<MenuEntry> Sub;   // Line = separator, Sub = submenu
+        public string Icon, Text, Hint; public ImageSource Pic; public Action Go; public bool Off, Danger, Checked, Line; public List<MenuEntry> Sub;   // Line = separator, Sub = submenu
         public MenuEntry() { } public MenuEntry(string icon, string text, string hint, Action go) { Icon = icon; Text = text; Hint = hint; Go = go; }
         public static MenuEntry Rule { get { return new MenuEntry { Line = true }; } }
         internal bool Live { get { return !Line && !Off; } }
@@ -51,7 +51,7 @@ namespace Halo
             {
                 if (E.Line) { d.DrawRectangle(rule, null, new Rect(9, 4, Width - 18, 1)); return; }
                 Brush b = E.Off ? (E.Danger ? offRed : off) : E.Danger ? red : Ui.White, ib = E.Off || E.Danger ? b : soft; bool icon = !string.IsNullOrEmpty(E.Icon);
-                if (icon) Glyph(d, E.Icon, 14, ib, 19); else if (E.Checked) Glyph(d, "\uE73E", 12, b, 19);
+                if (E.Pic != null) { if (E.Off) d.PushOpacity(0.4); d.DrawImage(E.Pic, new Rect(11, (RowH - 16) / 2, 16, 16)); if (E.Off) d.Pop(); } else if (icon) Glyph(d, E.Icon, 14, ib, 19); else if (E.Checked) Glyph(d, "\uE73E", 12, b, 19);
                 double x = icons ? 38 : 13, right = Width - 13;
                 if (E.Sub != null) { Glyph(d, "\uE76C", 9, E.Off ? off : hint, Width - 14); right = Width - 27; }
                 else if (icon && E.Checked) { Glyph(d, "\uE73E", 12, b, Width - 17); right = Width - 31; }
@@ -90,7 +90,7 @@ namespace Halo
         // Fills the pane and works out its size. maxH = the most it may take, in units.
         public void Load(List<MenuEntry> items, Mon m, double maxH)
         {
-            M = m; Items = items; Sel = SubRow = -1; list.Children.Clear(); rows.Clear(); tops.Clear(); double text = 0, tail = 0; bool icons = items.Any(e => !e.Line && (!string.IsNullOrEmpty(e.Icon) || e.Checked));
+            M = m; Items = items; Sel = SubRow = -1; list.Children.Clear(); rows.Clear(); tops.Clear(); double text = 0, tail = 0; bool icons = items.Any(e => !e.Line && (!string.IsNullOrEmpty(e.Icon) || e.Pic != null || e.Checked));
             foreach (MenuEntry e in items)
             {
                 if (e.Line) continue; double t = e.Sub != null ? 14 : !string.IsNullOrEmpty(e.Icon) && e.Checked ? 18 : 0; if (!string.IsNullOrEmpty(e.Hint)) t += Txt(e.Hint, face, 11.5, hint, 170).Width + 28;
@@ -434,7 +434,8 @@ namespace Halo
         internal static bool Icons(World w, POINT p) { IntPtr h = w.At(p); if (h == IntPtr.Zero || w.Class(h) != "SysListView32" || w.Class(w.Parent(h)) != "SHELLDLL_DefView") return false; IntPtr r = w.Root(h); return Back(w.Class(r)) && w.Shell(r); }
         public static bool Take(int msg, POINT p) { if (pass > 0 && (msg == 0x204 || msg == 0x205)) { pass--; if (Environment.TickCount < until) return false; pass = 0; } return Take(real, msg, p); }
         // What a press of the left button lands on: 1 the bare desktop, 2 the empty space between the icons, 0 something else.
-        public static int Ground(POINT p) { try { if (Bare(real, p)) return real.Fullscreen() ? 0 : 1; return Icons(real, p) && DeskIcons.At(p, true) == false && !real.Shift() && (N.GetAsyncKeyState(0x11) & 0x8000) == 0 && !real.Fullscreen() ? 2 : 0; } catch { return 0; } }
+        public static bool OnIcons;   // the last press was on the desktop with its icons
+        public static int Ground(POINT p) { try { OnIcons = false; if (Bare(real, p)) return real.Fullscreen() ? 0 : 1; return (OnIcons = Icons(real, p)) && DeskIcons.At(p, true) == false && !real.Fullscreen() ? 2 : 0; } catch { return 0; } }
         public static void Reset() { held = false; }   // the hook was removed
         public static void Warm() { try { var p = new POINT { X = -30000, Y = -30000 }; Take(0x204, p); Take(0x205, p); IntPtr v = FindView(); if (v != IntPtr.Zero) { N.Class(v); real.Shell(real.Root(v)); real.Visible(real.List(v)); } real.Fullscreen(); real.Shift(); held = false; } catch { } }
         // Both the press and the release are swallowed, or neither.

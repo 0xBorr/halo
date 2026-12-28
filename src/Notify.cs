@@ -224,7 +224,7 @@ namespace Halo
         }
         internal static void Open(Bar b, string kind, Action<NotifyList> pose)
         {
-            Toast.Clear(); Notify.Now(); double room = (b.M.Full.B - b.Under) / b.M.Scale - 8 - 13 - 42; Flyout f = null;
+            Toast.Clear(); Notify.Now(); double room = b.Room / b.M.Scale - 8 - 13 - 42; Flyout f = null;
             var count = Ui.T("", 12, Ui.Dim, false).At(8, 2, 0, 0); var clear = Ui.Button(Ui.T("Clear all", 12, Ui.Dim, false), Notify.ClearAll, null); clear.HorizontalAlignment = HorizontalAlignment.Right; clear.VerticalAlignment = VerticalAlignment.Center;
             var head = new Grid { Height = 32, Margin = new Thickness(4, 0, 0, 10) }; head.Children.Add(Ui.Row(Ui.T("Notifications", 16, null, true), count)); var moon = Ui.I("\uE708", 13); Border hush = null; hush = Ui.Button(moon, delegate { if (!App.Preview) Bell.Hush(); }, null); hush.Width = hush.Height = 28; hush.Padding = new Thickness(0); hush.CornerRadius = new CornerRadius(14); hush.BorderThickness = new Thickness(1);
             var tools = Ui.Row(clear, hush.At(4, 0, 0, 0)); tools.HorizontalAlignment = HorizontalAlignment.Right; head.Children.Add(tools); var offer = Offer(delegate { if (f != null) f.Refit(); }, delegate { if (f != null) f.Shut(); }); if (offer != null) room -= 92;

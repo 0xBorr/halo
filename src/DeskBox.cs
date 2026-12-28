@@ -13,7 +13,7 @@ namespace Halo
         internal static Func<POINT> Where = Pointer; internal static Func<bool> Down = Pressed;
         static POINT Pointer() { POINT p; N.GetCursorPos(out p); return p; }
         static bool Pressed() { return ((N.GetAsyncKeyState(1) | N.GetAsyncKeyState(2)) & 0x8000) != 0; }   // either button: they can be swapped
-        public static void Press(POINT p, bool among) { int t = Interlocked.Increment(ref turn); held = true; eaten = among; Application a = Application.Current; if (a != null) a.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(delegate { if (t == turn && held) { Begin(p); if (among) { icons = true; DeskIcons.Bare(); } } })); }
+        public static void Press(POINT p, bool among) { int t = Interlocked.Increment(ref turn); held = true; eaten = among; Application a = Application.Current; if (a != null) a.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(delegate { if (t == turn && held) { Begin(p); if (among) { icons = true; DeskIcons.Bare(p); } } })); }
         public static void Release() { held = eaten = false; }
         static bool icons;   // between the icons: Halo chooses them itself
         internal static void Begin(POINT p) { Gone(); icons = false; from = p; held = true; going = true; was = Pulse.Seconds; Pulse.Tick += Tick; }
@@ -25,7 +25,7 @@ namespace Halo
             if (held)
             {
                 RECT r = Box(from, Where()); if (!shown) { if (r.W < Least && r.H < Least) return; if (h == IntPtr.Zero) { tint = DropPreview.Make(true); h = DropPreview.Make(true); } if (h == IntPtr.Zero || tint == IntPtr.Zero) { Gone(); return; } DropPreview.Paint(h, 0, 0); DropPreview.Paint(tint, 255, 1); N.Attr(tint, 34, unchecked((int)0xFFFFFFFE)); N.Attr(tint, 2, 1); shown = true; alpha = 0; last = new RECT(); }
-                alpha = still ? 255 : Math.Min(255, alpha + dt * 255 / 0.09); Put(r); return;
+                alpha = still ? 255 : Math.Min(255, alpha + dt * 255 / 0.05); Put(r); return;
             }
             if (!shown) { Gone(); return; } alpha -= dt * 255 / 0.17; if (still || alpha <= 0) { Gone(); return; } Fade();
         }

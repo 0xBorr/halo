@@ -168,7 +168,7 @@ namespace Halo
         }
         internal static ForecastView Show(Bar b, int x, string kind, double tall)
         {
-            double room = tall > 0 ? tall : Math.Min(1000, (b.M.Full.B - b.Under) / b.M.Scale - 8); var v = new ForecastView(room - 28); var f = new Flyout(b.M, kind, v, ForecastView.Wide + 26);
+            double room = tall > 0 ? tall : Math.Min(1000, b.Room / b.M.Scale - 8); var v = new ForecastView(room - 28); var f = new Flyout(b.M, kind, v, ForecastView.Wide + 26);
             if (!App.Preview)
             {
                 Action change = delegate { v.Update(false); f.Refit(); }; var clock = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) }; clock.Tick += delegate { v.Ages(); };

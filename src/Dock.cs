@@ -80,7 +80,7 @@ namespace Halo
             if (Left) { Dock e = live.Find(x => x.M.Handle == m.Handle); int bar = Parts.On("bar") ? (int)(Config.Now.BarHeight * m.Scale) : 0, t = m.Full.T + (Config.Now.Shell.BarLow ? 0 : bar), b = m.Full.B - (Config.Now.Shell.BarLow ? bar : 0), mid = (t + b) / 2, room = e == null ? 0 : Math.Max(0, (int)((b - t) / 2 - (e.wide / 2 + Side + 8) * m.Scale)); return mid + Config.Now.Places.Dock * room; }
             int c = (m.Full.L + m.Full.R) / 2, n = Config.Now.Shell.DockForm == "bar" ? 0 : Config.Now.Places.Dock; if (n == 0) return c; Dock d = live.Find(x => x.M.Handle == m.Handle); double half = Math.Max(d == null ? 0 : d.wide / 2 + Side, 363) + 14; int far = Math.Max(0, m.Full.W / 2 - (int)Math.Round(half * m.Scale)); return c + n * far;
         }
-        public static int SearchAt(Mon m) { return Left ? (m.Full.L + m.Full.R) / 2 : Mid(m); }   // where the search stands
+        public static int SearchAt(Mon m) { if (Left) return (m.Full.L + m.Full.R) / 2; Dock d = live.Find(x => x.M.Handle == m.Handle); return Mid(m) + (d == null ? 0 : d.Px(d.Aside)); }   // where the search stands
         Spring put; bool putOn; int Here { get { if (App.Preview || Config.Now.AnimationMs == 0 || !putOn) return Mid(M); return (int)Math.Round(put.X); } }
         internal static void Settle() { foreach (Dock d in live) d.Run(); }
         // How much of the bottom of the screen the dock covers, so a menu in Start can stay clear of it.
@@ -111,7 +111,7 @@ namespace Halo
         public static void Stay(string key, double ms) { stay[key.ToLowerInvariant()] = DateTime.Now.AddMilliseconds(ms); }
         public static void Swallow(string key) { key = key.ToLowerInvariant(); stay.Remove(key); foreach (Dock d in live) { if (Config.Now.Moves.Bubble) foreach (DockItem i in d.items) if (i.Key == key) i.Wave = 0; d.Rebuild(); } }
         // The place where an app without an icon yet will get one: at the right end.
-        public static bool EndOf(IntPtr mon, out RECT r) { r = new RECT(); Dock d = live.Find(x => x.M.Handle == mon); if (d == null) return false; RECT z = d.Zone; int half = d.Px(d.S * 0.46); r = d.Spot(d.bare ? d.Here + d.Px(d.wide / 2) - half : (d.turned ? z.B : z.R) - d.Px(Side) - half); return true; }
+        public static bool EndOf(IntPtr mon, out RECT r) { r = new RECT(); Dock d = live.Find(x => x.M.Handle == mon); if (d == null) return false; RECT z = d.Zone; int half = d.Px(d.S * 0.46); r = d.Spot(d.bare ? d.Here + d.Px(d.Aside) + d.Px(d.wide / 2) - half : (d.turned ? z.B : z.R) - d.Px(Side) - half); return true; }
         RECT Spot(int along) { int half = Px(S * 0.46), deep = Px(Foot + Base + S / 2); return turned ? new RECT(M.Full.L + deep - half, along - half, M.Full.L + deep + half, along + half) : new RECT(along - half, M.Full.B - deep - half, along + half, M.Full.B - deep + half); }
         // For Start, which grows out of the dock: how high the plate is, and how wide it is on this screen.
         public static double High { get { Dock d = live.Find(x => x.M.Primary); return d == null ? Head + Full + Base : d.turned ? 14 : d.PlateH; } } public static double Across(Mon m) { Dock d = live.Find(x => x.M.Handle == m.Handle); return d == null || d.turned ? 420 : d.wide + Side * 2; }

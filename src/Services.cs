@@ -67,7 +67,7 @@ namespace Halo
         static int busy; static string last;
         public static async void Refresh()
         {
-            if (!Parts.On("weather")) { if (Text != "") { Text = Detail = ""; if (Changed != null) Changed(); } return; }
+            if (!Parts.On("sky")) { if (Text != "") { Text = Detail = ""; if (Changed != null) Changed(); } return; }
             if (Config.Now.City == "" || System.Threading.Interlocked.Exchange(ref busy, 1) == 1) return;
             try
             {

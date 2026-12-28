@@ -39,7 +39,7 @@ namespace Halo
         [ComImport, Guid("000214E2-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         interface IShellBrowser { void a(); void b(); void c(); void d(); void e(); void f(); void g(); void h(); void i(); void j(); void k(); void l(); [PreserveSig] int View([MarshalAs(UnmanagedType.IUnknown)] out object o); }
         [ComImport, Guid("000214E3-0000-0000-C000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        interface IShellView { void a(); void b(); void c(); void d(); void e(); [PreserveSig] int Refresh(); }
+        interface IShellView { void a(); void b(); void c(); void d(); [PreserveSig] int UIActivate(uint state); [PreserveSig] int Refresh(); void f(); void g(); void h(); void i(); void j(); [PreserveSig] int SelectItem(IntPtr id, uint flags); }
         [StructLayout(LayoutKind.Sequential)] struct SORT { public Guid Set; public int Id, Way; }
         [ComImport, Guid("1af3a467-214f-4298-908e-06b03e0b39f9"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         interface IFolderView2
@@ -81,10 +81,10 @@ namespace Halo
             {
                 foreach (IntPtr x in hooks) UnhookWinEvent(x); hooks.Clear(); hooked = list; uint pid, tid = N.GetWindowThreadProcessId(list, out pid); foreach (uint[] r in new[] { new uint[] { 0x8000, 0x8004 }, new uint[] { 0x800B, 0x800C } }) { IntPtr x = N.SetWinEventHook(r[0], r[1], IntPtr.Zero, heard, pid, tid, 0); if (x != IntPtr.Zero) hooks.Add(x); }
             }
-            reading = true; stale = false; var ui = Dispatcher.CurrentDispatcher; Task.Run(delegate
+            reading = true; stale = false; bool was = moved; var ui = Dispatcher.CurrentDispatcher; Task.Run(delegate
             {
                 Map m = null; try { m = Look(list); } catch (Exception e) { Log.Write("desktop icons: " + e.Message); }
-                map = m; ui.BeginInvoke(new Action(delegate { reading = false; if (stale) soon.Start(); }));
+                map = m; if (was) moved = false; ui.BeginInvoke(new Action(delegate { reading = false; if (stale) soon.Start(); }));
             });
         }
         static Map Look(IntPtr list)
@@ -95,41 +95,70 @@ namespace Halo
         // Is there an icon here? Null: not known at this moment, so it has to be asked. Never waits.
         public static bool? At(POINT p) { return At(p, false); }
         // fine: a map that is being read again right now is good enough (icons rarely move)
-        public static bool? At(POINT p, bool fine) { Map m = map; if (m == null || m.List != DesktopClicks.List || !fine && stale) return null; return Over(m.At, p) >= 0; }
+        public static bool? At(POINT p, bool fine) { Map m = map; if (moved || m == null || m.List != DesktopClicks.List || !fine && stale) return null; return Over(m.At, p) >= 0; }
+        // The button was let go over the icons: one may have been dragged. Until its new place is known, every press there is for Windows itself.
+        static volatile bool moved; static DispatcherTimer again;
+        public static void Dropped() { moved = true; if (soon == null) { moved = false; return; } soon.Dispatcher.BeginInvoke(new Action(delegate { if (App.Leaving) return; if (again == null) { again = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(130) }; int n = 0; again.Tick += delegate { if (n++ == 0) again.Interval = TimeSpan.FromMilliseconds(900); else { n = 0; again.Stop(); again.Interval = TimeSpan.FromMilliseconds(130); } stale = true; Read(); }; } again.Stop(); again.Start(); })); }
         public static void Stale() { stale = true; if (soon != null) soon.Dispatcher.BeginInvoke(new Action(delegate { if (!App.Leaving) { soon.Stop(); soon.Start(); } })); }
 
         // ---- choosing them with Halo's own box
-        static readonly object gate = new object(); static HashSet<int> want; static bool busy; static HashSet<int> have = new HashSet<int>();
+        static readonly object gate = new object(); static readonly AutoResetEvent ask = new AutoResetEvent(false); static RECT box; static POINT press; static bool busy, clean, news, add;
         // An icon counts once the box really covers a part of it, not only its empty edge.
-        internal static HashSet<int> Hit(RECT[] at, RECT box) { var o = new HashSet<int>(); if (box.W < 1 || box.H < 1) return o; for (int i = 0; i < at.Length; i++) { RECT r = at[i]; int dx = r.W / 7, dy = r.H / 9; if (box.L < r.R - dx && box.R > r.L + dx && box.T < r.B - dy && box.B > r.T + dy) o.Add(i); } return o; }
-        public static void Fresh() { lock (gate) { want = null; have = new HashSet<int>(); } }   // the press on the empty desktop let go of everything
-        // A press on the empty desktop: the desktop comes to the front and lets go of everything that was chosen, as Windows would do.
-        public static void Bare()
+        internal static HashSet<int> Hit(RECT[] at, RECT box) { var o = new HashSet<int>(); if (box.W < 1 || box.H < 1) return o; for (int i = 0; i < at.Length; i++) { RECT r = at[i]; int dx = r.W / 12, dy = r.H / 16; if (box.L < r.R - dx && box.R > r.L + dx && box.T < r.B - dy && box.B > r.T + dy) o.Add(i); } return o; }
+        // A press on the empty desktop: the desktop comes to the front and lets go of everything that was chosen, as Windows would do. With Ctrl or Shift the box adds to it.
+        public static void Bare(POINT p)
         {
-            Fresh(); Map m = map; if (m == null) return; IntPtr top = N.GetAncestor(m.List, 2); if (N.GetForegroundWindow() != top) N.Focus(top);
-            lock (gate) { if (busy) return; busy = true; } Task.Run(delegate
-            {
-                try { for (int i = 0; i < m.At.Length; i++) { object st; if (m.Acc.State(i + 1, out st) == 0 && st is int && ((int)st & 2) != 0) m.Acc.Select(16, i + 1); } } catch (Exception e) { Log.Write("choosing icons: " + e.Message); }
-                bool more; lock (gate) { busy = false; more = want != null; } if (more) Work2(m);
-            });
+            Map m = map; if (m == null) return; IntPtr top = N.GetAncestor(m.List, 2); if (N.GetForegroundWindow() != top) N.Focus(top); bool more = ((N.GetAsyncKeyState(0x11) | N.GetAsyncKeyState(0x10)) & 0x8000) != 0; lock (gate) { clean = true; add = more; box = new RECT(); press = p; news = true; } Kick();
         }
-        static void Work2(Map m) { lock (gate) { if (busy) return; busy = true; } Pick(m); }
-        public static void Choose(RECT box)
+        public static void Choose(RECT r) { if (map == null) return; lock (gate) { if (box.Same(r)) return; box = r; news = true; } Kick(); }
+        static void Kick() { ask.Set(); lock (gate) { if (busy) return; busy = true; } Work(Pick); }
+        // One thread that stays for a while, so that the next box starts at once. It asks the desktop's own view, looks whether that worked, and else goes the accessible way.
+        static void Pick()
         {
-            Map m = map; if (m == null) return; HashSet<int> now = Hit(m.At, box); lock (gate) { if (want != null && want.SetEquals(now) || want == null && !busy && now.SetEquals(have)) return; want = now; if (busy) return; busy = true; }
-            Task.Run(delegate { Pick(m); });
-        }
-        static void Pick(Map m)
-        {
-            while (true)
+            try
             {
-                HashSet<int> w, h; lock (gate) { if (want == null) { busy = false; return; } w = want; want = null; h = have; have = w; }
-                try { foreach (int i in h) if (!w.Contains(i)) m.Acc.Select(16, i + 1); foreach (int i in w) if (!h.Contains(i)) m.Acc.Select(8, i + 1); } catch (Exception e) { Log.Write("choosing icons: " + e.Message); lock (gate) { want = null; busy = false; } return; }
+                IntPtr list = DesktopClicks.List; IAcc a = Ask(list); IFolderView2 v = null; try { v = (IFolderView2)View(); } catch (Exception e) { Log.Write("choosing icons, view: " + e.Message); } Map m = map; var have = new HashSet<int>(); var kept = new HashSet<int>(); bool sure = false; var clock = System.Diagnostics.Stopwatch.StartNew(); double most = 0;
+                Func<int, bool> on = i => { object st; return a != null && a.State(i + 1, out st) == 0 && st is int && ((int)st & 2) != 0; };
+                Action<int, bool> set = (i, to) =>
+                {
+                    int r = -1; if (v != null) { if (!sure) { string name; if (a != null && a.Name(i + 1, out name) == 0 && !Same(v, i, name)) { Log.Write("choosing icons: the view counts differently"); v = null; } } if (v != null) r = v.SelectItem(i, to ? 1u : 0u); }
+                    if (r == 0 && (sure || a == null)) return; bool good = r == 0 && on(i) == to; if (!good && a != null) { int q = a.Select(to ? 8 : 16, i + 1); good = on(i) == to; if (!good) Log.Write("choosing icons: refused, " + r.ToString("X") + " " + q.ToString("X")); else v = null; } if (good && !sure) { sure = true; Log.Write("choosing icons: works by the " + (v != null ? "view" : "accessible way")); }
+                };
+                while (true)
+                {
+                    RECT r; bool all, some, plus; POINT at; lock (gate) { r = box; some = news; all = clean; plus = add; at = press; news = clean = false; }
+                    if (all)
+                    {   // where the icons are at this moment, not where they were
+                        if (DesktopClicks.List != list) { lock (gate) { clean = news = true; busy = false; } Kick(); return; }
+                        try { Map now = Look(list); if (now != null) map = m = now; } catch (Exception e) { Log.Write("choosing icons, places: " + e.Message); } int n = m == null ? 0 : m.At.Length; have.Clear(); kept.Clear();
+                        if (plus) { for (int i = 0; i < n; i++) if (on(i)) { have.Add(i); kept.Add(i); } } else if (v == null || ((IShellView)v).SelectItem(IntPtr.Zero, 4) != 0) for (int i = 0; i < n; i++) if (on(i)) set(i, false);
+                        try { if (v != null) ((IShellView)v).UIActivate(2); } catch (Exception) { }   // the keys go to the icons: Delete, Enter, F2
+                        int under = m == null ? -1 : Over(m.At, at); if (under >= 0) { set(under, true); kept.Add(under); have.Add(under); }   // it was not empty after all
+                    }
+                    if (some && m != null)
+                    {
+                        clock.Restart(); var w = Hit(m.At, r); w.UnionWith(kept); int k = 0; foreach (int i in have.Where(x => !w.Contains(x)).ToList()) { set(i, false); k++; } foreach (int i in w.Where(x => !have.Contains(x)).ToList()) { set(i, true); k++; } have = w; if (k > 0 && clock.Elapsed.TotalMilliseconds > most) { most = clock.Elapsed.TotalMilliseconds; if (most > 25) Log.Write("choosing icons: " + k + " took " + most.ToString("0") + " ms"); } continue;
+                    }
+                    if (ask.WaitOne(20000)) continue; lock (gate) if (!news && !clean) { busy = false; return; }
+                }
             }
+            catch (Exception e) { Log.Write("choosing icons: " + e.Message); lock (gate) { news = clean = busy = false; } }
         }
 
         // ---- the shell's own view of the desktop
         static void Work(Action a) { if (App.Preview) return; var t = new Thread(delegate() { try { a(); } catch (Exception e) { Log.Write("desktop: " + e.GetType().Name + " " + e.Message); } }) { IsBackground = true, Name = "desktop" }; t.SetApartmentState(ApartmentState.STA); t.Start(); }
+        // TEST ONLY, on the real desktop: chooses the first icon and lets go of it again, by both ways. Writes no names.
+        internal static void Try(string file)
+        {
+            var o = new List<string>(); var t = new Thread(delegate() { try
+                {
+                    IntPtr list = DesktopClicks.List; IAcc a = Ask(list); o.Add("icons shown: " + DesktopClicks.IconsShown + ", list " + (list != IntPtr.Zero) + ", accessible " + (a != null)); IFolderView2 v = null; try { v = (IFolderView2)View(); } catch (Exception e) { o.Add("view: " + e.GetType().Name + " " + e.Message); }
+                    o.Add("view " + (v != null)); if (a == null) return; string name; int q = a.Name(1, out name); o.Add("name code " + q + ", same in the view: " + (v != null && Same(v, 0, name))); Func<string> st = () => { object s; int r = a.State(1, out s); return r + ":" + (s is int ? ((int)s & 2) != 0 ? "chosen" : "not chosen" : "?"); }; string was = st(); o.Add("before " + was);
+                    if (v != null) { int r = v.SelectItem(0, 1); o.Add("view, choose: " + r.ToString("X") + " " + st()); r = v.SelectItem(0, 0); o.Add("view, let go: " + r.ToString("X") + " " + st()); }
+                    int k = a.Select(8, 1); o.Add("accessible, choose: " + k.ToString("X") + " " + st()); k = a.Select(16, 1); o.Add("accessible, let go: " + k.ToString("X") + " " + st());
+                }
+                catch (Exception e) { o.Add(e.GetType().Name + " " + e.Message); } }) { IsBackground = true }; t.SetApartmentState(ApartmentState.STA); t.Start(); if (!t.Join(8000)) o.Add("no answer in 8 seconds"); System.IO.File.WriteAllLines(file, o.ToArray());
+        }
         static object View()
         {
             object at = 0, root = null, o, b, v; int h; var w = (IShellWindows)Activator.CreateInstance(Type.GetTypeFromCLSID(new Guid("9BA05972-F6A8-11CF-A442-00A0C90A8F39"))); if (w.Find(ref at, ref root, 8, out h, 1, out o) != 0 || o == null) throw new InvalidOperationException("no desktop view");

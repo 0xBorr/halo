@@ -210,7 +210,7 @@ namespace Halo
         [DllImport("user32.dll")] static extern int TrackPopupMenuEx(IntPtr m, uint f, int x, int y, IntPtr h, IntPtr p);
         [DllImport("ole32.dll")] static extern int OleInitialize(IntPtr p); [DllImport("ole32.dll")] static extern int OleFlushClipboard();
         [DllImport("uxtheme.dll", EntryPoint = "#135")] static extern int SetPreferredAppMode(int m);
-        [DllImport("shcore.dll")] static extern int SHCreateThreadRef(ref int count, [MarshalAs(UnmanagedType.IUnknown)] out object o); [DllImport("shcore.dll")] static extern int SHSetThreadRef([MarshalAs(UnmanagedType.IUnknown)] object o); [DllImport("shcore.dll")] static extern void SetProcessReference([MarshalAs(UnmanagedType.IUnknown)] object o);
+        [DllImport("shcore.dll")] static extern int SHCreateThreadRef(IntPtr count, [MarshalAs(UnmanagedType.IUnknown)] out object o); [DllImport("shcore.dll")] static extern int SHSetThreadRef([MarshalAs(UnmanagedType.IUnknown)] object o); [DllImport("shcore.dll")] static extern void SetProcessReference([MarshalAs(UnmanagedType.IUnknown)] object o);
         [ComImport, Guid("b63ea76d-1f85-456f-a19c-48159efa858b"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         interface IShellItemArray { [PreserveSig] int BindToHandler(IntPtr bc, [MarshalAs(UnmanagedType.LPStruct)] Guid h, [MarshalAs(UnmanagedType.LPStruct)] Guid g, out IntPtr o); }
         [ComImport, Guid("000214e4-0000-0000-c000-000000000046"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -225,8 +225,10 @@ namespace Halo
         public const int Nothing = 0, Failed = 1, OpenFolder = 3;
 
         // ---- Halo's side
-        public static void Menu(string dir, List<string> names, int x, int y, bool extended, Action<int> done) { Launch("menu " + x + " " + y + (extended ? " all" : ""), dir, names, done); }
-        public static void Properties(string dir, List<string> names, Action<int> done) { Launch("properties", dir, names, done); }
+        public static void Menu(string dir, List<string> names, int x, int y, bool extended, Action<int> done) { ShellMenu.Show(dir, names, x, y, extended, done); }
+        internal static void Plain(string dir, List<string> names, int x, int y, bool extended, Action<int> done) { Launch("menu " + x + " " + y + (extended ? " all" : ""), dir, names, done); }
+        public static void Properties(string dir, List<string> names, Action<int> done) { bool own = false; try { own = PropsApp.Open(dir, names); } catch (Exception e) { Log.Write("properties: " + e); } if (own) done(Nothing); else PlainProperties(dir, names, done); }
+        internal static void PlainProperties(string dir, List<string> names, Action<int> done) { Launch("properties", dir, names, done); }
         static void Launch(string what, string dir, List<string> names, Action<int> done)
         {
             if (App.Preview) return; string exe = System.Reflection.Assembly.GetExecutingAssembly().Location;
@@ -263,9 +265,10 @@ namespace Halo
         static int Host(string[] a, Stream input)
         {
             OleInitialize(IntPtr.Zero); Fp.Quiet(); try { SetPreferredAppMode(2); } catch { }
-            string all; using (var r = new StreamReader(input, Encoding.UTF8)) all = r.ReadToEnd(); var l = all.Split('\n').ToList(); string dir = l[0]; l.RemoveAt(0); l.RemoveAll(x => x == "");
-            bool menu = a[1] == "menu"; int px = menu ? int.Parse(a[2]) : 0, py = menu ? int.Parse(a[3]) : 0; if (!menu && l.Count == 0) { string up = Fp.Parent(dir); if (up == null) { l.Add(""); } else { l.Add(Fp.Name(dir)); dir = up; } }
-            object o = null, tref = null; int refs = 0; IntPtr m = IntPtr.Zero; SHCreateThreadRef(ref refs, out tref); SHSetThreadRef(tref); SetProcessReference(tref);
+            bool list = a[1] == "list"; string all; StreamReader ear = null; if (list) { ear = new StreamReader(input, Encoding.UTF8); all = Encoding.UTF8.GetString(Convert.FromBase64String(ear.ReadLine() ?? "")); } else using (var r = new StreamReader(input, Encoding.UTF8)) all = r.ReadToEnd(); var l = all.Split('\n').ToList(); string dir = l[0]; l.RemoveAt(0); l.RemoveAll(x => x == "");
+            bool menu = a[1] == "menu" || list; int px = menu ? int.Parse(a[2]) : 0, py = menu ? int.Parse(a[3]) : 0; if (!menu && l.Count == 0) { string up = Fp.Parent(dir); if (up == null) { l.Add(""); } else { l.Add(Fp.Name(dir)); dir = up; } }
+            object o = null, tref = null; IntPtr refs = Marshal.AllocHGlobal(4), m = IntPtr.Zero; Marshal.WriteInt32(refs, 0); SHCreateThreadRef(refs, out tref);   // Windows keeps this address, so it is a place that never moves. It lives as long as this short process
+             SHSetThreadRef(tref); SetProcessReference(tref);
             var src = new HwndSource(new HwndSourceParameters("Halo menu") { Width = 0, Height = 0, PositionX = px, PositionY = py, WindowStyle = unchecked((int)0x80000000), ExtendedWindowStyle = 0x80 });
             try
             {
@@ -279,19 +282,27 @@ namespace Halo
                 var i = new INVOKE { cb = Marshal.SizeOf(typeof(INVOKE)), Mask = 0x4000 | 0x20000000, H = src.Handle, Show = 1, DirW = l.Count == 0 || l[0] == "" ? null : dir, At = new POINT { X = px, Y = py } }; IntPtr v1 = IntPtr.Zero, v2 = IntPtr.Zero;
                 if (menu)
                 {
-                    N.ShowWindow(src.Handle, 8); N.SetForegroundWindow(src.Handle); int id = TrackPopupMenuEx(m, 0x100 | 0x2, px, py, src.Handle, IntPtr.Zero); N.PostMessage(src.Handle, 0, IntPtr.Zero, IntPtr.Zero); N.ShowWindow(src.Handle, 0); if (id <= 0) return Nothing;
-                    var s = new byte[520]; string verb = c.GetCommandString(new UIntPtr((uint)(id - 1)), 4, IntPtr.Zero, s, 260) == 0 ? Encoding.Unicode.GetString(s).Split('\0')[0].ToLowerInvariant() : "";
+                    Func<int, string> named = k => { var s = new byte[520]; try { return c.GetCommandString(new UIntPtr((uint)(k - 1)), 4, IntPtr.Zero, s, 260) == 0 ? Encoding.Unicode.GetString(s).Split('\0')[0].ToLowerInvariant() : ""; } catch (Exception) { return ""; } }; int id;
+                    if (list)
+                    {   // hand the commands over, then wait for the choice
+                        IntPtr res; var rows = ShellMenu.Read(m, (sub, at) => { if (c3 != null) c3.HandleMenuMsg2(0x117, sub, new IntPtr(at), out res); else if (c2 != null) c2.HandleMenuMsg(0x117, sub, new IntPtr(at)); }, named, 2);
+                        using (var o1 = new StreamWriter(Console.OpenStandardOutput(), new UTF8Encoding(false))) { o1.WriteLine(ShellMenu.Pack(rows)); o1.Flush(); }
+                        string got = null; bool there = false; new Thread(delegate() { try { got = ear.ReadLine(); } catch (Exception) { } there = true; }) { IsBackground = true }.Start(); var wait = new DispatcherFrame(); int from = Environment.TickCount; var look = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(15) }; look.Tick += delegate { if (there || unchecked(Environment.TickCount - from) > 300000) wait.Continue = false; }; look.Start(); Dispatcher.PushFrame(wait); look.Stop();
+                        if (!int.TryParse(got, out id) || id <= 0) return Nothing;
+                    }
+                    else { N.ShowWindow(src.Handle, 8); N.SetForegroundWindow(src.Handle); id = TrackPopupMenuEx(m, 0x100 | 0x2, px, py, src.Handle, IntPtr.Zero); N.PostMessage(src.Handle, 0, IntPtr.Zero, IntPtr.Zero); N.ShowWindow(src.Handle, 0); if (id <= 0) return Nothing; }
+                    string verb = named(id);
                     if (verb == "open" && l.Count == 1 && (Fp.Attr(Fp.Join(dir, l[0])) & 0x10) != 0) return OpenFolder; i.Verb = i.VerbW = new IntPtr(id - 1);
                 }
                 else { v1 = Marshal.StringToHGlobalAnsi("properties"); v2 = Marshal.StringToHGlobalUni("properties"); i.Verb = v1; i.VerbW = v2; }
-                int hr = c.InvokeCommand(ref i);
+                int before = Math.Max(1, Marshal.ReadInt32(refs)), hr = c.InvokeCommand(ref i);   // before: what the menus of other programs hold on to by themselves
                 // Stay as long as the command still has windows open or work to do.
-                var frame = new DispatcherFrame(); int start = Environment.TickCount, calm = 0; var tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
-                tick.Tick += delegate { bool busy = refs > 1 || Visible(); calm = busy ? 0 : calm + 1; if (calm > 8 && Environment.TickCount - start > 1500) frame.Continue = false; }; tick.Start(); Dispatcher.PushFrame(frame); tick.Stop();
+                var frame = new DispatcherFrame(); int start = Environment.TickCount, calm = 0; bool told = false; var tick = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(120) };
+                tick.Tick += delegate { int now = Marshal.ReadInt32(refs); string seen = Visible(); bool busy = now > before || seen != null; if (busy && !told && Environment.TickCount - start > 6000) { told = true; Log.Write("windows menu: still busy, " + now + " of " + before + " " + (seen ?? "no window")); } calm = busy ? 0 : calm + 1; if (calm > 8 && Environment.TickCount - start > 1500) frame.Continue = false; }; tick.Start(); Dispatcher.PushFrame(frame); tick.Stop();
                 OleFlushClipboard(); return hr < 0 && hr != unchecked((int)0x800704C7) ? Failed : Nothing;
             }
             finally { if (m != IntPtr.Zero) DestroyMenu(m); Sh.Free(o); src.Dispose(); }
         }
-        static bool Visible() { bool any = false; int pid = Process.GetCurrentProcess().Id; N.EnumWindows(delegate(IntPtr h, IntPtr l) { if (N.Pid(h) == pid && N.IsWindowVisible(h) && N.Class(h) != "tooltips_class32") { any = true; return false; } return true; }, IntPtr.Zero); return any; }
+        static string Visible() { string any = null; int pid = Process.GetCurrentProcess().Id; N.EnumWindows(delegate(IntPtr h, IntPtr l) { if (N.Pid(h) == pid && N.IsWindowVisible(h) && N.Class(h) != "tooltips_class32") { any = N.Class(h); return false; } return true; }, IntPtr.Zero); return any; }
     }
 }

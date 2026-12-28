@@ -52,6 +52,7 @@ namespace Halo
             while (up.Count(t => !t.leaving) >= 3) up.First(t => !t.leaving).Leave(false); var one = new Toast(m, a); up.Add(one); one.Enter(); Stack(); return true;
         }
         public static void Clear() { foreach (Toast t in up.ToList()) t.Leave(false); }
+        internal static void Again() { if (up.Count > 0) Stack(); }
         static void Stack()   // the newest in the bottom right corner, the others move up
         {
             double at = 0; for (int i = up.Count - 1; i >= 0; i--) { Toast t = up[i]; if (t.leaving) continue; t.y.Goal = t.Floor - at - t.Px(t.tall); at += t.Px(t.tall + 10); t.Go(); }
@@ -75,7 +76,7 @@ namespace Halo
             MouseLeftButtonUp += delegate { if (!down) return; bool was = drag; down = drag = false; ReleaseMouseCapture(); if (leaving) return; if (was) { if (x.X - x.Goal > Px(90)) Leave(true); else { held = IsMouseOver; Go(); } return; } if (n.Go != null) n.Go(); else if (Notify.CanOpen(n)) { Notify.Go(n); Notify.Dismiss(new[] { n }); } Leave(false); };
             LostMouseCapture += delegate { if (!down) return; down = drag = false; held = IsMouseOver; Go(); };
         }
-        double Floor { get { return M.Full.B - Px(14); } }   // the lower edge of the lowest one
+        double Floor { get { return M.Full.B - Px(14) - (Bar.Low && Parts.On("bar") ? Px(Config.Now.BarHeight + (Config.Now.Gap == 0 ? 0 : 6)) : 0) - SongPopup.Takes(M) - (Config.Now.Shell.DockForm == "float" && !Config.Now.DockAutoHide && Config.Now.Places.Dock > 0 && Parts.On("dock") ? Px(Dock.Covers(M)) : 0); } }   // the lower edge of the lowest one
         protected override bool AtOnce { get { return true; } }
         void Enter()
         {

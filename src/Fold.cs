@@ -127,7 +127,7 @@ namespace Halo
         public static bool Arrived(IntPtr h)
         {
             MoveSet o = Config.Now.Moves; if (!Opens || App.Tiler.Find(h) != null || N.GetAncestor(h, 2) != h || (DateTime.Now - freshAt).TotalMilliseconds < 300 || !Tiler.IsApp(h) || N.IsIconic(h)) return false;
-            RECT f = N.Frame(h); if (f.W < 200 || f.H < 120 || !Room(f)) return false; freshAt = DateTime.Now; Win w = Tiler.Make(h); w.Mon = N.MonitorFromWindow(h, 2); ImageSource face; RECT icon = Icon(w, f, out face); Dock.Hold(w.Mon, 900);
+            RECT f = WinFit.One(h); if (f.W < 200 || f.H < 120 || !Room(f)) return false; freshAt = DateTime.Now; Win w = Tiler.Make(h); w.Mon = N.MonitorFromWindow(h, 2); ImageSource face; RECT icon = Icon(w, f, out face); Dock.Hold(w.Mon, 900);
             if (face != null && !face.IsFrozen) face = null; int lifted = 0; Action show = delegate { System.Threading.Tasks.Task.Run(delegate { Veil.Off(h); Interlocked.Exchange(ref lifted, 1); }); };
             return FoldStage.Play(new Act { Kind = 0, Style = o.Open, Win = f, Icon = icon, Face = face, Ms = Math.Min(360, o.Ms(280)), Sheet = true, Land = show, There = () => Thread.VolatileRead(ref lifted) == 1, Done = show });
         }

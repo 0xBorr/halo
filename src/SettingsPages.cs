@@ -238,7 +238,7 @@ namespace Halo
         static void PaceCard(SetPage p)
         {
             var modes = new[] { Saver, Guid.Empty, Quick }; Guid now = Guid.Empty; bool can = true; try { now = Sys.Pace(); } catch (Exception e) { can = false; Log.Write("power mode: " + e.Message); }
-            if (can) p.Card(new SetLine("\uEC49", "Power mode", "How hard the PC works for you. Each has its own power plan in Windows", new SetPick(new[] { "Power saving", "Balanced", "Performance" }, HaloPlans.Current, n => PaceMode.Choose(modes[n])))); else p.Card(Fact("\uEC49", "Power mode", null, "Not on this PC", Ui.Dim));
+            if (can) { var pick = new SetPick(new[] { "Power saving", "Balanced", "Performance" }, HaloPlans.Current, n => PaceMode.Choose(modes[n])); p.Card(new SetLine("\uEC49", "Power mode", "How hard the PC works for you. Each has its own power plan in Windows", pick)); Action fresh = delegate { if (p.Dead) return; pick.Show(HaloPlans.Current); p.Dispatcher.BeginInvoke(new Action(delegate { if (!p.Dead) p.View.Again(); }), global::System.Windows.Threading.DispatcherPriority.Background); }; PaceMode.Changed += fresh; p.OnLeave(delegate { PaceMode.Changed -= fresh; }); } else p.Card(Fact("\uEC49", "Power mode", null, "Not on this PC", Ui.Dim));
         }
         static void PowerMore(SetPage p)
         {

@@ -27,22 +27,22 @@ namespace Halo
         // set below 0: only look. Slow, so never on the UI thread.
         static Level Go(int set)
         {
-            var o = new Level(); int sum = 0; var no = new List<string>();
+            var o = new Level(); int sum = 0; var no = new List<string>(); var where = new Dictionary<string, RECT>();
             lock (one)
             {
                 var all = new List<IntPtr>(); Each e = (m, d, r, l) => { all.Add(m); return true; }; EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, e, IntPtr.Zero); GC.KeepAlive(e);
                 foreach (IntPtr m in all)
                 {
-                    string dev; RECT area; Where(m, out dev, out area); if (Kept(dev) < 100) lock (deaf) deaf.Add(dev); bool off; lock (deaf) off = deaf.Contains(dev); if (off) { if (set >= 0) Sheet(dev, area, set); sum += set >= 0 ? set : Kept(dev); o.Screens++; continue; }
-                    if (mute.Contains(dev)) { o.Silent++; continue; } uint n; if (!GetNumberOfPhysicalMonitorsFromHMONITOR(m, out n) || n == 0) { o.Silent++; no.Add(dev); continue; } var a = new PM[n]; if (!GetPhysicalMonitorsFromHMONITOR(m, n, a)) { o.Silent++; continue; }
+                    string dev; RECT area; Where(m, out dev, out area); where[dev] = area; if (Kept(dev) < 100) lock (deaf) deaf.Add(dev); bool off; lock (deaf) off = deaf.Contains(dev); if (off) { if (set >= 0) Sheet(dev, area, set); sum += set >= 0 ? set : Kept(dev); o.Screens++; continue; }
+                    if (mute.Contains(dev)) { o.Silent++; continue; } uint n; if (!GetNumberOfPhysicalMonitorsFromHMONITOR(m, out n) || n == 0) { o.Silent++; no.Add(dev); continue; } var a = new PM[n]; if (!GetPhysicalMonitorsFromHMONITOR(m, n, a)) { o.Silent++; no.Add(dev); continue; }
                     try
                     {
                         foreach (PM p in a)
                         {
-                            uint lo = 0, now = 0, hi = 0; bool ok = false; for (int i = 0; i < 3 && !ok; i++) { ok = GetMonitorBrightness(p.H, out lo, out now, out hi); if (!ok) Thread.Sleep(40); } if (!ok || hi <= lo) { o.Silent++; no.Add(dev); continue; }
+                            uint lo = 0, now = 0, hi = 0; bool ok = false; for (int i = 0; i < 3 && !ok; i++) { ok = GetMonitorBrightness(p.H, out lo, out now, out hi); if (!ok) Thread.Sleep(40); } if (!ok || hi <= lo) { o.Silent++; no.Add(dev); continue; } heard.Add(dev);
                             if (set >= 0) { uint v = Raw(set, lo, hi); if (v != now) { ok = false; for (int i = 0; i < 3 && !ok; i++) { ok = SetMonitorBrightness(p.H, v); if (!ok) Thread.Sleep(40); } if (ok && !sure.Contains(dev))
                                 {   // some monitors say yes and do nothing: look once whether it really changed
-                                    uint a1, b1, c1; bool moved = false, heard = false; for (int i = 0; i < 4 && !moved; i++) { Thread.Sleep(120); if (GetMonitorBrightness(p.H, out a1, out b1, out c1)) { heard = true; moved = b1 != now; } } if (moved) sure.Add(dev); else if (heard) ok = false;
+                                    uint a1, b1, c1; bool moved = false, told = false; for (int i = 0; i < 4 && !moved; i++) { Thread.Sleep(120); if (GetMonitorBrightness(p.H, out a1, out b1, out c1)) { told = true; moved = b1 != now; } } if (moved) sure.Add(dev); else if (told) ok = false;
                                 }
                                 if (!ok) { lock (deaf) deaf.Add(dev); Log.Write("brightness: a monitor ignores the command, Halo dims it itself"); Sheet(dev, area, set); sum += set; o.Screens++; continue; } now = v; } } sum += Percent(now, lo, hi); o.Screens++;
                         }
@@ -50,11 +50,11 @@ namespace Halo
                     finally { DestroyPhysicalMonitors(n, a); }
                 }
             }
-            if (o.Silent > 0) { int v = set < 0 ? BrightPanel.Now() : BrightPanel.Set(set); if (v >= 0) { o.Silent--; o.Screens++; sum += v; if (no.Count == 1) mute.Add(no[0]); } }   // the one that does not answer is the laptop's own: from now on it is not asked over the cable any more
+            if (o.Silent > 0) { int v = set < 0 ? BrightPanel.Now() : BrightPanel.Set(set); if (v >= 0) { o.Silent--; o.Screens++; sum += v; if (no.Count == 1) mute.Add(no[0]); } else foreach (string dev in new HashSet<string>(no)) { if (dev == "" || heard.Contains(dev)) continue; o.Silent--; o.Screens++; sum += set >= 0 ? set : Kept(dev); if (set < 0) continue; lock (deaf) deaf.Add(dev); Sheet(dev, where[dev], set); } }   // the one that does not answer is the laptop's own: from now on it is not asked over the cable any more
             if (o.Screens > 0) o.Percent = (int)Math.Round(sum / (double)o.Screens); Seen = o.Screens > 0 ? 1 : -1; return o;
         }
         static readonly HashSet<string> mute = new HashSet<string>(); public static volatile int Seen;   // 0 not looked yet, 1 the brightness can be set, -1 no screen of this PC lets us
-        static readonly HashSet<string> sure = new HashSet<string>();
+        static readonly HashSet<string> heard = new HashSet<string>(); static readonly HashSet<string> sure = new HashSet<string>();
         static void Where(IntPtr m, out string dev, out RECT area) { var i = new N.MONITORINFOEX { cb = Marshal.SizeOf(typeof(N.MONITORINFOEX)) }; dev = ""; area = new RECT(); foreach (Mon x in N.Monitors()) if (x.Handle == m) { dev = x.Name; area = x.Full; } }
         static int Kept(string dev) { var d = Config.Now.Dimmed; int v; return d != null && d.TryGetValue(dev, out v) ? v : 100; }
         static void Sheet(string dev, RECT r, int percent) { if (dev == "" || App.Preview) return; System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(delegate { try { Dim.Set(dev, r, percent); var d = Config.Now.Dimmed == null ? new Dictionary<string, int>() : new Dictionary<string, int>(Config.Now.Dimmed); int was; if (!d.TryGetValue(dev, out was) || was != percent) { d[dev] = percent; Config.Now.Dimmed = d; Config.Save(); } } catch (Exception e) { Log.Write("dimmer: " + e.Message); } })); }

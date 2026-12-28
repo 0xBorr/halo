@@ -57,6 +57,8 @@ namespace Halo
             long l = lp.ToInt64(); int x = (short)(l & 0xFFFF), y = (short)(l >> 16 & 0xFFFF); RECT q = N.Rect(w); if (!N.IsZoomed(w)) { int b = 6; bool le = x < q.L + b, ri = x >= q.R - b, up = y < q.T + b, lo = y >= q.B - b; int hit = up ? (le ? 13 : ri ? 14 : 12) : lo ? (le ? 16 : ri ? 17 : 15) : le ? 10 : ri ? 11 : 0; if (hit != 0) { done = true; return new IntPtr(hit); } }
             var f = (FrameworkElement)Content; Point p = f.PointFromScreen(new Point(x, y)); if (p.Y < 0 || p.Y > Bar) return IntPtr.Zero; var on = f.InputHitTest(p) as DependencyObject; for (; on != null && on != f; on = VisualTreeHelper.GetParent(on)) if (on is SetTap || on is PaintDot) return IntPtr.Zero; done = true; return new IntPtr(2);
         }
+        // A window of its own beside the apps, such as Properties.
+        public static void Extra(DeskApp a) { new DeskWindow(a, "") { id = null }.Begin(); }
         public static void Save() { foreach (var w in open.Values.ToList()) w.app.Leave(); }
         public static void Pictures()
         {

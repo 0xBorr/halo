@@ -398,18 +398,17 @@ namespace Halo
 
         class Playing
         {
-            readonly TextBlock title = Ui.T("", 13.5, null, true), artist = Ui.T("", 12, Ui.Dim, false), play = Ui.I("", 17), note = Ui.I("\uE8D6", 22); readonly Border pic; ImageSource art; readonly MusicBar bar;
+            readonly TextBlock title = Ui.T("", 13.5, null, true), artist = Ui.T("", 12, Ui.Dim, false), play = Ui.I("", 17), note = Ui.I("\uE8D6", 22); readonly Border pic; ImageSource art;
             public readonly Border View;
-            public Playing(Action refit)
+            public Playing()
             {
-                bar = new MusicBar(refit);
                 pic = new Border { Width = 64, Height = 64, CornerRadius = new CornerRadius(8), Background = Ui.Hover, Child = note }; var text = Ui.Col(title, artist, Ui.Row(Key(Ui.I("\uE892", 13), "prev", "Previous"), Key(play, "play", "Play or pause"), Key(Ui.I("\uE893", 13), "next", "Next")).At(-9, 3, 0, 0)).At(12, 0, 0, 0);
-                text.VerticalAlignment = VerticalAlignment.Center; var d = new DockPanel(); DockPanel.SetDock(pic, System.Windows.Controls.Dock.Left); d.Children.Add(pic); d.Children.Add(text); View = Ui.Card(Ui.Col(d, bar)); Draw();
+                text.VerticalAlignment = VerticalAlignment.Center; var d = new DockPanel(); DockPanel.SetDock(pic, System.Windows.Controls.Dock.Left); d.Children.Add(pic); d.Children.Add(text); View = Ui.Card(d); Draw();
             }
             static Border Key(TextBlock g, string act, string tip) { var b = Ui.Button(g, delegate { Media.Do(act); }, tip); b.Width = 36; b.Height = 28; b.Margin = new Thickness(0, 0, 4, 0); return b; }
             public bool Draw()   // true when the card appeared or went away
             {
-                Track n = Media.Now; var v = n == null ? Visibility.Collapsed : Visibility.Visible; bool moved = v != View.Visibility; View.Visibility = v; bar.For(n); if (n == null) return moved;
+                Track n = Media.Now; var v = n == null ? Visibility.Collapsed : Visibility.Visible; bool moved = v != View.Visibility; View.Visibility = v; if (n == null) return moved;
                 title.Text = n.Title; artist.Text = n.Artist; artist.Visibility = n.Artist == "" ? Visibility.Collapsed : Visibility.Visible; play.Text = n.Playing ? "\uE769" : "\uE768";
                 if (n.Art != art) { art = n.Art; pic.Child = art == null ? note : null; pic.Background = art == null ? Ui.Hover : new ImageBrush(art) { Stretch = Stretch.UniformToFill }; } return moved;
             }
@@ -421,8 +420,8 @@ namespace Halo
         {
             if (!Flyout.Toggle("audio")) return; Audio.Start();
             if (App.Preview) for (int i = 0; i < 60 && !Audio.Loaded; i++) { Dispatcher.CurrentDispatcher.Invoke(new Action(delegate { }), DispatcherPriority.ApplicationIdle); Thread.Sleep(25); } else Audio.Refresh();
-            double free = (b.M.Full.B - b.Under) / b.M.Scale - 16 - 26 - 96 - 2 * 98 - 40 - 64 - 36 - 2.5 * MixerCard.RowH, each = Ui.Clamp(Math.Floor(free / RowH - 0.5) + 0.5, 2.5, 6.5) * RowH;   // the longest an open list gets; half a row peeks out, so it is clear that it scrolls
-            MixerFold apps = null; Action fit = null; var song = new Playing(delegate { if (fit != null) fit(); }); var outBar = new Fader(false); var inBar = new Fader(true); Flyout f = null; fit = delegate { if (f != null) f.Refit(); }; var outList = new DevicePick(false, each, fit); var inList = new DevicePick(true, each, fit); outList.Opened = () => inList.Open(false); inList.Opened = () => outList.Open(false);   // one open at a time
+            double free = b.Room / b.M.Scale - 16 - 26 - 96 - 2 * 98 - 40 - 64 - 36 - 2.5 * MixerCard.RowH, each = Ui.Clamp(Math.Floor(free / RowH - 0.5) + 0.5, 2.5, 6.5) * RowH;   // the longest an open list gets; half a row peeks out, so it is clear that it scrolls
+            MixerFold apps = null; Action fit = null; var song = new Playing(); var outBar = new Fader(false); var inBar = new Fader(true); Flyout f = null; fit = delegate { if (f != null) f.Refit(); }; var outList = new DevicePick(false, each, fit); var inList = new DevicePick(true, each, fit); outList.Opened = () => inList.Open(false); inList.Opened = () => outList.Open(false);   // one open at a time
             apps = new MixerFold(Ui.Clamp(Math.Floor((free + 2.5 * MixerCard.RowH - each) / MixerCard.RowH - 0.5) + 0.5, 2.5, 4.5) * MixerCard.RowH, fit);
             var go = new DockPanel(); var arrow = Ui.I("\uE76C", 10); arrow.Foreground = Ui.Dim; DockPanel.SetDock(arrow, System.Windows.Controls.Dock.Right); go.Children.Add(arrow); go.Children.Add(Ui.T("Sound settings", 13, Ui.Dim, false));
             var foot = Ui.Button(go, delegate { f.Shut(); SettingsHub.Open("sound"); }, null); foot.Padding = new Thickness(16, 7, 14, 8);

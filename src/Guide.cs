@@ -63,7 +63,7 @@ namespace Halo
                 I("\uE8D2", "Letters and pointer", "Halo\u2019s letters, and the arrow of your mouse.", "lettertype cursor", "Show me", Set("look", "Fonts")) } },
             new GuideChapter { Id = "bar", Name = "Top bar", Glyph = "\uE90E", Intro = "From left to right. Click a thing to open it.", Items = new[] {
                 I("\uE8A9", "Workspaces", "The dots at the left. Each is a desktop of its own. Click one, or scroll over them. You can switch them off.", "werkbladen bureaubladen dots", "Settings", Set("tiling", "Workspaces")),
-                I("\uE787", "Clock", "The month, the weather, and the player while music is on.", "klok kalender datum agenda calendar", "Show me", With(b => Panels.Calendar(b))),
+                I("\uE787", "Clock", "The month with holidays and your own dates, the weather, and the player while music is on. Choose a day and press the plus to add something.", "klok kalender datum agenda calendar", "Show me", With(b => Panels.Calendar(b))),
                 I("\uE8D6", "Song", "Stands beside the clock while music plays. Click it to go to the music app.", "muziek liedje spotify"),
                 I("\uE753", "Weather", "The coming days, and news from around your city. The first time it asks for your city right there.", "weer nieuws regen news forecast", "Choose a city", Set("look", "Weather city")),
                 I("\uF0E2", "Window layout", "How windows share the screen, and tiling on or off.", "indeling tegels tiling", "Show me", With(b => LayoutPanel.Toggle(b, Right(b, 300)))),
@@ -144,9 +144,10 @@ namespace Halo
                 I("\uE781", "Colour and effect", "One colour for everything, or an effect such as breathing or a rainbow. It is in the task manager, under Lighting.", "rgb verlichting lampjes kleur led", "Show me", () => TaskHub.Open("lighting")),
                 I("\uE950", "What Halo can light", "Some motherboards with their light headers, some graphics cards and Logitech devices. What is not found stays off.", "logitech moederbord videokaart") } },
             new GuideChapter { Id = "power", Name = "Power modes", Glyph = "\uE945", Intro = "Three modes, in quick settings behind the gear in the top bar.", Items = new[] {
-                I("\uE8BE", "Power saving", "Its own power plan of Windows: the processor goes to 60% at most and the screens to 10% brightness.", "energie zuinig besparen", "Show me", With(b => QuickSettings.Toggle(b, Right(b, 110)))),
-                I("\uE9E9", "Balanced", "For every day. Screens at 50%.", "gebalanceerd"),
+                I("\uE8BE", "Power saving", "Its own power plan of Windows: the processor goes to 60% at most and the screens to 25% brightness.", "energie zuinig besparen", "Show me", With(b => QuickSettings.Toggle(b, Right(b, 110)))),
+                I("\uE9E9", "Balanced", "For every day. Screens at 100%.", "gebalanceerd"),
                 I("\uE945", "Performance", "The processor stays at full speed and the screens go to 100%.", "prestaties snel gamen"),
+                I("\uEC0A", "When you are away", "Halo can save power after some minutes without mouse or keys, and goes back as soon as you move. Not during a game or a film.", "weg afwezig idle zuinig", "Settings", Set("power", "Save power when you are away")),
                 I("\uE706", "Leave my brightness alone", "Switch off \u201CBrightness follows the power mode\u201D.", "helderheid", "Settings", Set("power", "Brightness follows the power mode")) } },
             new GuideChapter { Id = "keys", Name = "Shortcuts", Glyph = "\uE765", Intro = "All keys of Halo. Point at a line and the keyboard shows how. A line is grey when you switched that part off; the key is for Windows then.", Items = new GuideItem[0] },
             new GuideChapter { Id = "back", Name = "Getting Windows back", Glyph = "\uE7A7", Intro = "Halo sits on top of Windows. You can always step back.", Items = new[] {

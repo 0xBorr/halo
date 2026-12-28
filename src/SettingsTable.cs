@@ -29,6 +29,7 @@ namespace Halo
             new SetSub("printers", "", "", "", "Default printer,Follow the last one used,AutoPlay,Tell me about USB problems", SetPages.Printers),
             new SetSub("printers", "Add a printer or scanner", "\uE749", "Add, remove, and see what is waiting", "Printers and scanners", SetPages.PrinterPage),
 
+            new SetSub("display", "", "", "", "Brightness", IdleSaver.Lamp),
             new SetSub("display", "", "", "", "Resolution,Refresh rate,Scale,Orientation,HDR,Trying a mode is safe,Night light,Warmth,By the clock,Which screens", SetPages.Display),
             new SetSub("display", "Graphics", "\uE950", "Which graphics card an app uses", "Variable refresh rate,Better windowed games", SetPages.GraphicsPage),
             new SetSub("sound", "", "", "", "Output,Volume,Input,Microphone level", SetPages.Sound),
@@ -50,6 +51,7 @@ namespace Halo
             new SetSub("look", "Lock screen", "\uE72E", "What it shows, and when it starts", "Living lock screen,Start by itself," + string.Join(",", LockShow.Names.Select(x => x + " on the lock screen")) + ",Time and date before the sign-in,Weather now before the sign-in,Next hours before the sign-in,Coming days before the sign-in,Weather in the picture before the sign-in,Halo sign-in screen", SetPages.LockPage),
             new SetSub("look", "Fonts", "\uE8D2", "Choose Halo\u2019s own letters, add a font or remove one", "Add a font", SetPages.FontPage),
             new SetSub("look", "Pointer style", "\uE962", "The arrow in another look, size and colour", "Pointer look", SetPages.PointerPage),
+            new SetSub("look", "Halo on Discord", "\uE8BD", "Show your friends that you use Halo", "Show Halo on Discord,Playing HaloOS,Watching HaloOS,Listening to HaloOS,Competing in HaloOS,Which lines,Your own text,How long Halo is running,A link to get Halo,Step aside for games", Presence.Page),
             new SetSub("look", "Explanations", "\uE946", "The small texts when you rest on something", "Tooltips", SetPages.TipCards),
             new SetSub("tiling", "", "", "", "Places for windows,Light while dragging,Window gap,Workspaces,Number of workspaces,Tile windows,Layout,Never tile", SetPages.Tiling),
 
@@ -63,6 +65,7 @@ namespace Halo
             new SetSub("apps", "", "", "", "Startup apps", SetPages.Boot),
             new SetSub("gaming", "", "", "", "Game Mode,Game Bar button,Halo keys in games,Record games,Record in the background,Graphics scheduling", SetPages.Gaming),
             new SetSub("power", "", "", "", "Power mode,Power plan,Turn off the screen,Put the PC to sleep,Optimise," + SetPages.Named("light") + ",Power button,Sleep button on a keyboard,Closing the lid,Hibernate,Fast start-up", SetPages.Power),
+            new SetSub("power", "", "", "", "Save power when you are away,Away after,Dim the screens while away", IdleSaver.Rows),
             new SetSub("power", "", "", "", "Laptop mode", SetPages.LaptopCard),
             new SetSub("power", "Details of the power plan", "\uE945", "Every setting of the plan, the battery and what uses energy", "Energy use,Battery", SetPages.PlanPage),
 
@@ -74,6 +77,7 @@ namespace Halo
             new SetSub("privacy", "Other permissions", "\uE8F1", "Contacts, calendar, pictures and more", string.Join(",", SetPages.Others.Where((x, i) => i % 3 == 0)) + ",Online speech recognition,Learn from what I type and write", SetPages.MorePermissions),
             new SetSub("privacy", "Traces", "\uE81C", "What Windows keeps about your use", "Clipboard history of Windows,Advertising ID,Tips based on your use,Remember which apps you start,Tell websites your languages", SetPages.Traces),
             new SetSub("time", "", "", "", "Clock,Date,Week starts on,Keyboard layouts,Display language,Numbers and dates as in,Time zone,Set the clock right", SetPages.Clock),
+            new SetSub("time", "Calendar and dates", "\uE787", "Holidays, birthdays and your own calendar under the clock", "Tell me about dates,Which day,From what time,Before an appointment,Connect a calendar,Add your own," + string.Join(",", Dates.All.Select(d => d.Name.Replace(",", ", ").Replace("  ", " "))), DatesPage.Page),
             new SetSub("time", "Language", "\uE774", "The language of Halo and of Windows", "Same language as Windows,Language of Halo,Language of Windows", Lang.Page),
             new SetSub("time", "Languages and keyboards", "\uE765", "What you type with, and in which order", "Add a language or keyboard", SetPages.KeyboardPage),
             new SetSub("access", "", "", "", "Find the pointer with Ctrl,Text cursor,Underline shortcut letters,Motion in Windows,Keep messages on screen,Sticky keys,Sticky keys by pressing Shift five times,Beep for Caps Lock,Filter keys,Magnifier,Keyboard on the screen,Narrator,Other accessibility settings", SetPages.Easier),

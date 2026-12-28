@@ -408,6 +408,7 @@ namespace Halo
         }
         // Two places in one pill: the song (cover, title and bars) opens the player; the date and time open the card.
         internal Point? ClockAt() { try { return clock.IsVisible ? (Point?)clock.PointToScreen(new Point(clock.ActualWidth / 2, clock.ActualHeight / 2)) : null; } catch (InvalidOperationException) { return null; } }
+        internal Point? Centre() { try { return IsVisible && ActualWidth > 0 ? (Point?)PointToScreen(new Point(ActualWidth / 2, ActualHeight / 2)) : null; } catch (InvalidOperationException) { return null; } }
         internal double Pill { get { return wide.Goal; } }
         internal bool OnSong(double x) { if (song.Goal <= 0 || Media.Now == null && !App.Preview) return false; if (say.Goal > 0) return true; double l = (max - wide.Goal) / 2; return x < l + TextAt - 2 || x > l + wide.Goal - 32; }
         bool near; void Near(bool on) { if (on == near) return; near = on; pic.Lift(on); stage.Cursor = on ? Cursors.Hand : null; stage.ToolTip = on && Media.Now != null ? "Open " + Media.Now.App : null; }
@@ -551,7 +552,9 @@ namespace Halo
             if (!full && h != IntPtr.Zero) { Win w = t.Find(h); string exe = w != null ? w.Exe : "", path, id; if (exe == "") { N.Process(N.Pid(h), out path, out id); if (path != "") exe = Path.GetFileNameWithoutExtension(path); } game = exe != "" && Config.Now.NeverTile.Exists(x => string.Equals(x, exe, StringComparison.OrdinalIgnoreCase)); }
             return Judge(s, full, game, Config.Now.SongInGames);
         }
-        int front; int Top { get { return M.Full.T + Px(front == 2 ? 16 : Config.Now.BarHeight + 12); } }
+        int front, mid; static bool Low { get { return Bar.Low && Parts.On("bar"); } } int Top { get { int d = Px(front == 2 ? 16 : Config.Now.BarHeight + 12); return Low ? M.Full.B - d - Px(Tall) : M.Full.T + d; } }
+        // What the card takes of the lower edge, so that notifications stand above it.
+        internal static int Takes(Mon m) { return it != null && it.shown && !it.leaving && Low && it.M.Handle == m.Handle ? it.Px(Tall + 10) : 0; }
         // Over a game every click goes straight through to it. Only our own window changes; the game is never touched.
         void Through(int f) { front = f; if (H == IntPtr.Zero) return; long ex = N.GetLong(H, -20).ToInt64(), to = f > 0 ? ex | 0x20 : ex & ~0x20L; if (to != ex) N.SetLong(H, -20, new IntPtr(to)); }
 
@@ -587,13 +590,13 @@ namespace Halo
         void Say(Track t)
         {
             bool still = !Media.Animate; Draw(t, shown && !still); if (!IsMouseOver || !shown) Wait(4000 + (still ? 0 : 200)); if (shown && !leaving) return;
-            double from = shown ? Alpha / 255.0 : 0; bool first = !shown; shown = true; leaving = false; IsHitTestVisible = true; y.Goal = Top; if (first || still) { y.X = still ? y.Goal : y.Goal - Px(24); y.V = 0; kick.Snap(); if (!still) foreach (var p in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty }) grow.BeginAnimation(p, Ui.Spring(0.93, 1, 0, 420)); }
+            double from = shown ? Alpha / 255.0 : 0; bool first = !shown; shown = true; leaving = false; IsHitTestVisible = true; Bar at = App.BarOf(M); mid = at == null ? (M.Full.L + M.Full.R) / 2 : at.Middle; Toast.Again(); y.Goal = Top; if (first || still) { y.X = still ? y.Goal : y.Goal + (Low ? Px(24) : -Px(24)); y.V = 0; kick.Snap(); if (!still) foreach (var p in new[] { ScaleTransform.ScaleXProperty, ScaleTransform.ScaleYProperty }) grow.BeginAnimation(p, Ui.Spring(0.93, 1, 0, 420)); }
             if (first) { if (H != IntPtr.Zero) Put(); Show(); Through(front); Media.Changed += Song; Media.Moved += Moved; App.Tiler.FocusChanged += Focused; tick.Start(); Hover(false); }
             Fade(from, 1, 120, null); Put(); if (!still) Go();
         }
         void Away()
         {
-            if (!shown || leaving) return; leaving = true; hold.Stop(); IsHitTestVisible = false; if (Media.Animate) { y.Goal = Top - Px(10); Go(); }
+            if (!shown || leaving) return; leaving = true; Toast.Again(); hold.Stop(); IsHitTestVisible = false; if (Media.Animate) { y.Goal = Top + (Low ? Px(10) : -Px(10)); Go(); }
             Fade(Alpha / 255.0, 0, 150, delegate { if (leaving) Gone(); });
         }
         void Gone()   // hidden: nothing runs, nothing is kept but the empty window
@@ -606,7 +609,7 @@ namespace Halo
         public static void Dismiss() { if (it != null) it.Away(); }   // a panel opens in its place
         protected override void OnClosed(EventArgs e) { closed = true; Gone(); if (it == this) it = null; base.OnClosed(e); }
 
-        void Put() { int x = (M.Full.L + M.Full.R) / 2 - Px(W) / 2 + (int)Math.Round(kick.X), t = (int)Math.Round(y.X); Place(new RECT(x, t, x + Px(W), t + Px(Tall))); }
+        void Put() { int x = Math.Max(M.Full.L + Px(8), Math.Min(M.Full.R - Px(8) - Px(W), mid - Px(W) / 2)) + (int)Math.Round(kick.X), t = (int)Math.Round(y.X); Place(new RECT(x, t, x + Px(W), t + Px(Tall))); }
         void Go() { if (moving) return; moving = true; last = Stopwatch.GetTimestamp(); Pulse.Tick += Frame; }
         void Halt() { if (!moving) return; moving = false; Pulse.Tick -= Frame; }
         void Frame(object s, EventArgs e)
