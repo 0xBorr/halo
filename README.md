@@ -55,13 +55,13 @@ Every step says what it does, and most can be skipped. Choose your look, clean u
 ## New
 
 <!-- new -->
-**Version 10**
+**Version 11**
 
-- Update Halo now updates the Halo that you use, also when there is a second one on the PC
-- Halo’s own command prompt: type cmd in the search, the Run box or Files
-- The halo command works in it, on every PC
-- Halo’s round pointer comes by itself. You can switch it off under Personalise
-- The tag beside Updates goes away once you have looked
+- Update Halo works again: it always asks for the newest file, and says why when something goes wrong
+- Discord no longer thinks that you play the game Halo
+- The loading screen only waits for what you see, not for every startup program
+- Optimise: what your PC does now, sets for gaming, every day and quiet, a game boost, a speed check, and one question from Windows in place of many
+- The tag beside Updates remembers what you have seen, and a new version of Halo always gets a notification
 <!-- /new -->
 
 ## Good to know
