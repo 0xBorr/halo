@@ -10,6 +10,10 @@
   <a href="#download">Download</a> &nbsp;·&nbsp; <a href="#eight-styles">Styles</a> &nbsp;·&nbsp; <a href="#what-is-in-it">What is in it</a> &nbsp;·&nbsp; <a href="#good-to-know">Good to know</a> &nbsp;·&nbsp; <a href="#build-it-yourself">Build it</a>
 </p>
 
+<p align="center">
+  See it move: <a href="https://www.tiktok.com/@halo.desktop"><b>TikTok</b></a> &nbsp;·&nbsp; <a href="https://www.instagram.com/halo.desktop/"><b>Instagram</b></a>
+</p>
+
 ## Download
 
 **[Download HaloSetup.exe](https://github.com/0xBorr/halo/raw/main/HaloSetup.exe)** and open it. The setup shows every step, and most can be skipped. After that Halo finds new versions by itself, under Settings > Updates.
