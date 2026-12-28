@@ -7,6 +7,10 @@ namespace Halo
     {
         public static readonly Release.News[] All =
         {
+            new Release.News { Number = 13, When = "December 2026", What = new[] {
+                "The selection box on the desktop is always Halo\u2019s own, also right after a click on an icon",
+                "Halo\u2019s pointer clicks exactly on its tip, on every screen",
+                "The board with places for windows is lighter, so dragging a window to the top is calmer" } },
             new Release.News { Number = 12, When = "December 2026", What = new[] {
                 "Icons on the desktop can be chosen again after you moved them, and the box follows them quicker. Hold Ctrl to add to what is chosen",
                 "More options and Properties are Halo\u2019s own now, on the desktop and in Files",

@@ -15,6 +15,23 @@ namespace Halo
         static bool Pressed() { return ((N.GetAsyncKeyState(1) | N.GetAsyncKeyState(2)) & 0x8000) != 0; }   // either button: they can be swapped
         public static void Press(POINT p, bool among) { int t = Interlocked.Increment(ref turn); held = true; eaten = among; Application a = Application.Current; if (a != null) a.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(delegate { if (t == turn && held) { Begin(p); if (among) { icons = true; DeskIcons.Bare(p); } } })); }
         public static void Release() { held = eaten = false; }
+
+        // ---- a press of which it is not sure what is under it. It is kept for a few thousandths of a second while the desktop is asked. An icon: Windows gets the press after all. Nothing: Halo's box.
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern void mouse_event(uint f, int x, int y, uint d, IntPtr e); [System.Runtime.InteropServices.DllImport("user32.dll")] static extern int GetSystemMetrics(int i); [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
+        static volatile bool giving, early; static volatile int givenAt;
+        public static void Unsure(POINT p)
+        {
+            int t = Interlocked.Increment(ref turn); held = eaten = true; Application a = Application.Current; if (a == null) return;
+            System.Threading.Tasks.Task.Run(delegate { var ask = System.Threading.Tasks.Task.Run(() => DeskIcons.Real(p)); bool icon = !ask.Wait(250) || ask.Result != false; a.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(delegate { if (t != turn) return; if (icon) { Give(p); return; } Begin2(p, held); })); });
+        }
+        static void Begin2(POINT p, bool down) { if (!down) { icons = false; DeskIcons.Bare(p); return; } Begin(p); icons = true; DeskIcons.Bare(p); }
+        // The hook sees the press that is made here and lets it pass (Mine). A release that comes before it is kept, and made again after it.
+        static void Give(POINT p) { bool down = held; held = false; early = !down; givenAt = Environment.TickCount; giving = true; eaten = false; POINT now; bool far = N.GetCursorPos(out now) && (now.X != p.X || now.Y != p.Y); if (far) SetCursorPos(p.X, p.Y); mouse_event(GetSystemMetrics(23) != 0 ? 0x8u : 0x2u, 0, 0, 0, IntPtr.Zero); if (far) SetCursorPos(now.X, now.Y); }   // pressed where the person pressed: with a quick pull the pointer has left the icon by now
+        // In the hook. True: this press or release belongs to Give, and pass says whether Windows gets it.
+        public static bool Mine(int m, out bool pass)
+        {
+            pass = true; if (!giving) return false; if (unchecked(Environment.TickCount - givenAt) > 1000) { giving = false; return false; } if (m == 0x202) { early = true; pass = false; return true; } if (m != 0x201) return false; giving = false; if (early) { early = false; Application a = Application.Current; if (a != null) a.Dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() => mouse_event(GetSystemMetrics(23) != 0 ? 0x10u : 0x4u, 0, 0, 0, IntPtr.Zero))); } return true;
+        }
         static bool icons;   // between the icons: Halo chooses them itself
         internal static void Begin(POINT p) { Gone(); icons = false; from = p; held = true; going = true; was = Pulse.Seconds; Pulse.Tick += Tick; }
         internal static RECT Box(POINT a, POINT b) { return new RECT(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Max(a.X, b.X), Math.Max(a.Y, b.Y)); }

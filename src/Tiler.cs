@@ -800,10 +800,11 @@ namespace Halo
             int m = w.ToInt32(); if (code == 0) felt++; if (m == 0x200 && code == 0) { bool low = Marshal.ReadInt32(l, 4) >= Low; if (low != below) { below = low; if (low && AtEdge != null) Post(AtEdge); } }
             if (code == 0 && m != 0x200) try
                 {
+                    bool letBy; if ((m == 0x201 || m == 0x202) && DeskBox.Mine(m, out letBy)) return letBy ? N.CallNextHookEx(IntPtr.Zero, code, w, l) : new IntPtr(1);
                     KeySound.Click(m);
                     if (m != 0x202 && m != 0x205 && m != 0x208 && m != 0x20C) brain.Mouse();
                     if (m == 0x201 || m == 0x204 || m == 0x207) Switcher.Press(Marshal.ReadInt32(l), Marshal.ReadInt32(l, 4));
-                    if (m == 0x202) { bool mine = DeskBox.Eaten; DeskBox.Release(); if (mine) return new IntPtr(1); if (DesktopClicks.OnIcons) { DesktopClicks.OnIcons = false; DeskIcons.Dropped(); } } else if (m == 0x201 && drag == IntPtr.Zero && !brain.WinHeld) { var q = new POINT { X = Marshal.ReadInt32(l), Y = Marshal.ReadInt32(l, 4) }; int ground = Parts.On("box") ? DesktopClicks.Ground(q) : 0; if (ground > 0) { DeskBox.Press(q, ground == 2); if (ground == 2) return new IntPtr(1); } }
+                    if (m == 0x202) { bool mine = DeskBox.Eaten; DeskBox.Release(); if (mine) return new IntPtr(1); if (DesktopClicks.OnIcons) { DesktopClicks.OnIcons = false; DeskIcons.Dropped(); } } else if (m == 0x201 && drag == IntPtr.Zero && !brain.WinHeld) { var q = new POINT { X = Marshal.ReadInt32(l), Y = Marshal.ReadInt32(l, 4) }; int ground = Parts.On("box") ? DesktopClicks.Ground(q) : 0; if (ground == 3) { DeskBox.Unsure(q); return new IntPtr(1); } if (ground > 0) { DeskBox.Press(q, ground == 2); if (ground == 2) return new IntPtr(1); } }
                     if ((m == 0x205 || m == 0x204 && drag == IntPtr.Zero) && DesktopClicks.Take(m, new POINT { X = Marshal.ReadInt32(l), Y = Marshal.ReadInt32(l, 4) })) return new IntPtr(1);
                     if (m == 0x201 || m == 0x204)
                     {

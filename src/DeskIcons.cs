@@ -96,6 +96,11 @@ namespace Halo
         public static bool? At(POINT p) { return At(p, false); }
         // fine: a map that is being read again right now is good enough (icons rarely move)
         public static bool? At(POINT p, bool fine) { Map m = map; if (moved || m == null || m.List != DesktopClicks.List || !fine && stale) return null; return Over(m.At, p) >= 0; }
+        // What a press here lands on, from the last known places: 0 surely an icon, 2 surely nothing, 3 unsure (they are being read again, or it is the edge of an icon). Never waits.
+        internal static int Sort(POINT p) { Map m = map; bool? at = At(p); return at == null ? 3 : at == false ? 2 : Core(m.At[Math.Max(0, Over(m.At, p))], p) ? 0 : 3; }
+        internal static bool Core(RECT r, POINT p) { return Math.Abs(p.X - (r.L + r.R) / 2) < r.W * 0.26 && p.Y > r.T + r.H * 0.06 && p.Y < r.B - r.H * 0.12; }   // the picture and the middle of its name
+        // Asks the desktop itself. Not on the UI thread or in the mouse hook. Null: no answer.
+        internal static bool? Real(POINT p) { try { IAcc a = Ask(DesktopClicks.List); object o; if (a == null || a.HitTest(p.X, p.Y, out o) != 0) return null; return o != null && !(o is int && (int)o == 0); } catch (Exception e) { Log.Write("desktop icons, asking: " + e.Message); return null; } }
         // The button was let go over the icons: one may have been dragged. Until its new place is known, every press there is for Windows itself.
         static volatile bool moved; static DispatcherTimer again;
         public static void Dropped() { moved = true; if (soon == null) { moved = false; return; } soon.Dispatcher.BeginInvoke(new Action(delegate { if (App.Leaving) return; if (again == null) { again = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(130) }; int n = 0; again.Tick += delegate { if (n++ == 0) again.Interval = TimeSpan.FromMilliseconds(900); else { n = 0; again.Stop(); again.Interval = TimeSpan.FromMilliseconds(130); } stale = true; Read(); }; } again.Stop(); again.Start(); })); }
@@ -217,7 +222,7 @@ namespace Halo
         {
             var at = new[] { new RECT(0, 0, 90, 100), new RECT(0, 100, 90, 200), new RECT(400, 300, 490, 400) }; Func<int, int, int> over = (x, y) => Over(at, new POINT { X = x, Y = y });
             ok("icons: the one under the pointer, and none beside it", over(10, 10) == 0 && over(45, 150) == 1 && over(450, 399) == 2 && over(200, 50) == -1 && over(399 - 5, 350) == -1);
-            ok("icons: the box takes what it covers, not what it only grazes", Hit(at, new RECT(0, 0, 60, 150)).SetEquals(new[] { 0, 1 }) && Hit(at, new RECT(0, 0, 5, 300)).Count == 0 && Hit(at, new RECT(380, 280, 500, 420)).SetEquals(new[] { 2 }) && Hit(at, new RECT(10, 10, 10, 10)).Count == 0);
+            ok("icons: the middle is sure, the edge has to be asked", Core(at[0], new POINT { X = 45, Y = 40 }) && Core(at[0], new POINT { X = 45, Y = 80 }) && !Core(at[0], new POINT { X = 6, Y = 40 }) && !Core(at[0], new POINT { X = 45, Y = 98 })); ok("icons: the box takes what it covers, not what it only grazes", Hit(at, new RECT(0, 0, 60, 150)).SetEquals(new[] { 0, 1 }) && Hit(at, new RECT(0, 0, 5, 300)).Count == 0 && Hit(at, new RECT(380, 280, 500, 420)).SetEquals(new[] { 2 }) && Hit(at, new RECT(10, 10, 10, 10)).Count == 0);
             string d = Path.Combine(Path.GetTempPath(), "halo-icons-" + Guid.NewGuid().ToString("N").Substring(0, 6)); Directory.CreateDirectory(d); try
             {
                 string a = Path.Combine(d, "a.txt"), b = Path.Combine(d, "b.exe"); System.IO.File.WriteAllText(a, ""); System.IO.File.WriteAllText(b, ""); Func<List<string>, string> say = l => string.Join(",", HaloMenu.Clean(Files_(l, 0, new POINT())).Where(e => !e.Line).Select(e => e.Text));

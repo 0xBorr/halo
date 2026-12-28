@@ -7,7 +7,7 @@ namespace Halo
         internal static string Root = @"Control Panel\Cursors", Folder; static string Dir { get { return Folder ?? Path.Combine(Config.Dir, "pointers"); } } static string Note { get { return Path.Combine(Dir, "before.txt"); } } static readonly object gate = new object();
         [DllImport("user32.dll", EntryPoint = "SystemParametersInfoW", SetLastError = true)] static extern bool Spi(uint a, uint n, IntPtr p, uint f);
         static IEnumerable<string> Names { get { return new[] { "", "Scheme Source" }.Concat(PointerArt.Roles); } }
-        static string Mark(PointerSet p) { return p.Shape + "-" + p.Size + "-" + p.Fill.Trim('#') + "-" + p.Edge.Trim('#') + (p.Shadow ? "-s" : ""); }
+        static string Mark(PointerSet p) { return p.Shape + "-" + p.Size + "-" + p.Fill.Trim('#') + "-" + p.Edge.Trim('#') + (p.Shadow ? "-s" : "") + "-tip"; }   // tip: since the click is on the tip itself; another name makes them anew
 
         // Any thread; done says what went wrong, or null. Drawing happens on a thread of its own.
         public static void Apply(Action<string> done)
@@ -18,9 +18,11 @@ namespace Halo
         // Halo's round pointer comes by itself, once. Somebody who already chose one, here or from another maker, keeps it, and switching it off is for good.
         public static void Give()
         {
-            if (App.Preview) return; PointerSet p = Config.Now.Pointer; if (p.Given) return; p.Given = true; string now = ""; try { using (var k = Registry.CurrentUser.OpenSubKey(Root)) { now = k == null ? "" : k.GetValue("Arrow") as string ?? ""; } } catch (Exception e) { Log.Write("pointers: " + e.Message); }
+            if (App.Preview) return; PointerSet p = Config.Now.Pointer; if (p.Given) { Renew(p); return; } p.Given = true; string now = ""; try { using (var k = Registry.CurrentUser.OpenSubKey(Root)) { now = k == null ? "" : k.GetValue("Arrow") as string ?? ""; } } catch (Exception e) { Log.Write("pointers: " + e.Message); }
             bool plain = now == "" || now.IndexOf("\\cursors\\aero", StringComparison.OrdinalIgnoreCase) >= 0 || now.IndexOf("\\cursors\\arrow", StringComparison.OrdinalIgnoreCase) >= 0; if (!p.On && plain) { p.On = true; p.Shape = Array.IndexOf(PointerArt.Shapes, "Round"); } Config.Save(); if (p.On) Apply(null);
         }
+        // Pointers that an older Halo drew are drawn again.
+        static void Renew(PointerSet p) { if (!p.On) return; try { using (var k = Registry.CurrentUser.OpenSubKey(Root)) { string now = k == null ? "" : k.GetValue("Arrow") as string ?? ""; if (!Mine(now) || now.IndexOf("\\" + Mark(p) + "\\", StringComparison.OrdinalIgnoreCase) >= 0) return; } } catch (Exception e) { Log.Write("pointers: " + e.Message); return; } Apply(bad => Log.Write("pointers: drawn again" + (bad == null ? "" : ", " + bad))); }
         // Windows' own pointers, or whatever was there. Also for the uninstaller.
         public static void Back() { if (App.Preview) return; try { lock (gate) { Restore(); Fresh(); } } catch (Exception e) { Log.Write("pointers, back: " + e.Message); } }
         static void Fresh() { Spi(0x57, 0, IntPtr.Zero, 0); }   // SPI_SETCURSORS: read the registry again
@@ -62,7 +64,11 @@ namespace Halo
                 {
                     Root = corner; Folder = Path.Combine(App.outDir, "pointers"); using (var k = Registry.CurrentUser.CreateSubKey(corner)) { k.SetValue("Arrow", @"%SystemRoot%\cursors\aero_arrow.cur", RegistryValueKind.ExpandString); k.SetValue("", "Mine"); k.SetValue("Scheme Source", 2, RegistryValueKind.DWord); }
                     var p = new PointerSet { On = true }; string to = Write(p); foreach (string r in PointerArt.Roles) foreach (int size in new[] { 32, 48, 64 }) { IntPtr h = LoadImage(IntPtr.Zero, Path.Combine(to, FileOf(r)), 2, size, size, 0x10); Is("Windows reads " + r + " at " + size, h != IntPtr.Zero); if (h != IntPtr.Zero) DestroyCursor(h); }
-                    Is("small files: " + Directory.GetFiles(to).Sum(f => new FileInfo(f).Length) / 1024 + " kB", Directory.GetFiles(to).Sum(f => new FileInfo(f).Length) < 6000000); Set(to); using (var k = Registry.CurrentUser.OpenSubKey(corner)) Is("all are set", PointerArt.Roles.All(r => File.Exists(k.GetValue(r) as string ?? "")) && (string)k.GetValue("") == "Halo"); Set(Write(new PointerSet { On = true, Shape = 1 }));
+                    foreach (int shape in new[] { 0, 1 }) for (int size = 0; size < 4; size++) foreach (string r in new[] { "Arrow", "Hand", "UpArrow", "NWPen", "Help" }) foreach (int px in new[] { 32, 48, 64, 96 })
+                        {
+                            var b = PointerArt.Draw(r, new PointerSet { Shape = shape, Size = size, Shadow = true }, px, 0); int[] t = PointerArt.Tip(r, b); var a = new byte[px * px * 4]; b.CopyPixels(a, px * 4, 0); Func<int, int, int> see = (x, y) => x < 0 || y < 0 ? 0 : a[(y * px + x) * 4 + 3]; bool near = Enumerable.Range(-1, 3).Any(i => Enumerable.Range(-1, 3).Any(j => see(t[0] + i, t[1] + j) >= 170)), edge = r == "Hand" || r == "UpArrow" ? see(t[0], t[1] - 2) < 170 : see(t[0] - 2, t[1] - 2) < 170; if (!near || !edge) Is("clicks on its tip: " + r + ", shape " + shape + ", size " + size + ", at " + px, false);
+                        }
+                    Is("every pointer clicks on its tip", !o.Exists(l => l.StartsWith("FAIL  clicks on its tip"))); Is("small files: " + Directory.GetFiles(to).Sum(f => new FileInfo(f).Length) / 1024 + " kB", Directory.GetFiles(to).Sum(f => new FileInfo(f).Length) < 6000000); Set(to); using (var k = Registry.CurrentUser.OpenSubKey(corner)) Is("all are set", PointerArt.Roles.All(r => File.Exists(k.GetValue(r) as string ?? "")) && (string)k.GetValue("") == "Halo"); Set(Write(new PointerSet { On = true, Shape = 1 }));
                     Restore(); using (var k = Registry.CurrentUser.OpenSubKey(corner)) Is("and all are back", (string)k.GetValue("Arrow", null, RegistryValueOptions.DoNotExpandEnvironmentNames) == @"%SystemRoot%\cursors\aero_arrow.cur" && k.GetValueKind("Arrow") == RegistryValueKind.ExpandString && k.GetValue("Hand") == null && (string)k.GetValue("") == "Mine" && (int)k.GetValue("Scheme Source") == 2);
                     Set(to); using (var k = Registry.CurrentUser.CreateSubKey(corner)) k.SetValue("Hand", @"C:\own.cur"); Restore(); using (var k = Registry.CurrentUser.OpenSubKey(corner)) Is("one that was chosen since stays", (string)k.GetValue("Hand") == @"C:\own.cur");
                 }

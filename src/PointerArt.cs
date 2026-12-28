@@ -54,11 +54,19 @@ namespace Halo
             for (int i = 0; i < bits; i++) { double a = (turn * 360 - i * 13 - 90) * Math.PI / 180, b = a - 14 * Math.PI / 180, s = 1 - i / (double)bits; var g = new StreamGeometry(); using (var x = g.Open()) { x.BeginFigure(new Point(c.X + r * Math.Cos(a), c.Y + r * Math.Sin(a)), false, false); x.ArcTo(new Point(c.X + r * Math.Cos(b), c.Y + r * Math.Sin(b)), new Size(r, r), 0, false, SweepDirection.Counterclockwise, true, false); } g.Freeze(); d.PushOpacity(s * s); d.DrawGeometry(null, Line(edge, t * 0.62), g); d.Pop(); }
         }
 
+        // The pixel that clicks: the very tip that you see, edge included, looked up in the picture itself at every size. The shadow does not count. What has no tip clicks in its middle.
+        internal static int[] Tip(string role, BitmapSource b)
+        {
+            int n = b.PixelWidth, best = int.MaxValue, sx = 0, sy = 0, c = 0; Point mid = Spot(role); if (mid.X == 16 && role != "UpArrow") return new[] { n / 2, n / 2 }; bool top = role == "Hand" || role == "UpArrow"; var px = new byte[n * n * 4]; b.CopyPixels(px, n * 4, 0);
+            for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) { if (px[(y * n + x) * 4 + 3] < 170) continue; int far = top ? y : x + y; if (far < best) { best = far; sx = sy = c = 0; } if (far == best) { sx += x; sy += y; c++; } }
+            return c == 0 ? new[] { (int)(mid.X * n / 32), (int)(mid.Y * n / 32) } : new[] { sx / c, sy / c };
+        }
+
         // ---- the files
         internal static byte[] Cur(string role, PointerSet p, int[] sizes, double turn)
         {
-            var images = new List<byte[]>(); foreach (int s in sizes) images.Add(Image(Draw(role, p, s, turn))); Point at = Spot(role); var m = new MemoryStream(); var w = new BinaryWriter(m); w.Write((short)0); w.Write((short)2); w.Write((short)sizes.Length); int from = 6 + 16 * sizes.Length;
-            for (int i = 0; i < sizes.Length; i++) { int s = sizes[i]; w.Write((byte)s); w.Write((byte)s); w.Write((short)0); w.Write((short)Math.Min(s - 1, Math.Round(at.X * s / 32))); w.Write((short)Math.Min(s - 1, Math.Round(at.Y * s / 32))); w.Write(images[i].Length); w.Write(from); from += images[i].Length; } foreach (byte[] b in images) w.Write(b); return m.ToArray();
+            var images = new List<byte[]>(); var tips = new List<int[]>(); foreach (int s in sizes) { BitmapSource b = Draw(role, p, s, turn); images.Add(Image(b)); tips.Add(Tip(role, b)); } var m = new MemoryStream(); var w = new BinaryWriter(m); w.Write((short)0); w.Write((short)2); w.Write((short)sizes.Length); int from = 6 + 16 * sizes.Length;
+            for (int i = 0; i < sizes.Length; i++) { int s = sizes[i]; w.Write((byte)s); w.Write((byte)s); w.Write((short)0); w.Write((short)tips[i][0]); w.Write((short)tips[i][1]); w.Write(images[i].Length); w.Write(from); from += images[i].Length; } foreach (byte[] b in images) w.Write(b); return m.ToArray();
         }
         // Colours with their own see-through part, from the bottom up, and the old one-bit mask behind them.
         static byte[] Image(BitmapSource b)

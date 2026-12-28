@@ -433,9 +433,9 @@ namespace Halo
         public static IntPtr List { get { IntPtr v = FindView(); return v == IntPtr.Zero ? v : N.FindWindowEx(v, IntPtr.Zero, "SysListView32", null); } }
         internal static bool Icons(World w, POINT p) { IntPtr h = w.At(p); if (h == IntPtr.Zero || w.Class(h) != "SysListView32" || w.Class(w.Parent(h)) != "SHELLDLL_DefView") return false; IntPtr r = w.Root(h); return Back(w.Class(r)) && w.Shell(r); }
         public static bool Take(int msg, POINT p) { if (pass > 0 && (msg == 0x204 || msg == 0x205)) { pass--; if (Environment.TickCount < until) return false; pass = 0; } return Take(real, msg, p); }
-        // What a press of the left button lands on: 1 the bare desktop, 2 the empty space between the icons, 0 something else.
+        // What a press of the left button lands on: 1 the bare desktop, 2 the empty space between the icons, 3 not sure: the desktop has to be asked, 0 something else or an icon.
         public static bool OnIcons;   // the last press was on the desktop with its icons
-        public static int Ground(POINT p) { try { OnIcons = false; if (Bare(real, p)) return real.Fullscreen() ? 0 : 1; return (OnIcons = Icons(real, p)) && DeskIcons.At(p, true) == false && !real.Fullscreen() ? 2 : 0; } catch { return 0; } }
+        public static int Ground(POINT p) { try { OnIcons = false; if (Bare(real, p)) return real.Fullscreen() ? 0 : 1; OnIcons = Icons(real, p); return !OnIcons || real.Fullscreen() ? 0 : DeskIcons.Sort(p); } catch { return 0; } }
         public static void Reset() { held = false; }   // the hook was removed
         public static void Warm() { try { var p = new POINT { X = -30000, Y = -30000 }; Take(0x204, p); Take(0x205, p); IntPtr v = FindView(); if (v != IntPtr.Zero) { N.Class(v); real.Shell(real.Root(v)); real.Visible(real.List(v)); } real.Fullscreen(); real.Shift(); held = false; } catch { } }
         // Both the press and the release are swallowed, or neither.

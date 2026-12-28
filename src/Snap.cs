@@ -126,20 +126,20 @@ namespace Halo
         void Run() { if (App.Preview) { Settle(); return; } if (running) return; running = true; last = Stopwatch.GetTimestamp(); Pulse.Tick += Frame; }
         void Stop() { if (!running) return; running = false; Pulse.Tick -= Frame; }
         void Settle() { for (int i = 0; i < 120; i++) Step(0.016); InvalidateVisual(); }
-        void Frame(object s, EventArgs e) { long n = Stopwatch.GetTimestamp(); double dt = Math.Min(0.034, (n - last) / (double)Stopwatch.Frequency); last = n; bool more = Step(dt); InvalidateVisual(); if (!more) Stop(); }
+        void Frame(object s, EventArgs e) { long n = Stopwatch.GetTimestamp(); double dt = Math.Min(0.034, (n - last) / (double)Stopwatch.Frequency); if (dt < 0.0075) return; last = n; bool more = Step(dt); InvalidateVisual(); if (!more) Stop(); }
         internal bool Step(double dt)
         {
             age += dt; double k = Config.Now.AnimationMs == 0 ? 400 : 190.0 / Math.Max(60, Config.Now.AnimationMs); bool more = false; for (int i = 0; i < tiles.Count; i++) { Tile x = tiles[i]; if (age > i * 0.022) x.In.Goal = 1; x.In.Step(dt, 26 * k); x.Lift.Step(dt, 30 * k); more |= x.In.Goal != 1 || !Near(x.In) || !Near(x.Lift); }
             foreach (Bouncy s in new[] { l, t, r, b }) { s.Step(dt, 38 * k); more |= Math.Abs(s.Pos - s.Goal) > 0.05 || Math.Abs(s.Vel) > 1; } a.Step(dt, 34 * k); return more | !Near(a);
         }
-        static bool Near(Bouncy s) { return Math.Abs(s.Pos - s.Goal) < 0.003 && Math.Abs(s.Vel) < 0.05; }
+        static bool Near(Bouncy s) { return Math.Abs(s.Pos - s.Goal) < 0.008 && Math.Abs(s.Vel) < 0.12; }
         static bool Near(TileSpring s) { return Math.Abs(s.Pos - s.Goal) < 0.003 && Math.Abs(s.Vel) < 0.05; }
         protected override void OnRender(DrawingContext d)
         {
             d.DrawRectangle(Ui.Clear, null, new Rect(0, 0, ActualWidth, ActualHeight)); Color c = Ui.Accent; for (int i = 0; i < tiles.Count; i++)
             {
-                Tile x = tiles[i]; double v = Ui.Clamp(x.In.Pos, 0, 1); if (v <= 0.001) continue; double z = (0.7 + 0.3 * Math.Max(0, x.In.Pos)) * (1 + 0.09 * x.Lift.Pos), up = Ui.Clamp(x.Lift.Pos, 0, 1); var m = new Point(x.Box.X + x.Box.Width / 2, x.Box.Y + x.Box.Height / 2); d.PushOpacity(v); d.PushTransform(new TranslateTransform(0, -16 * (1 - x.In.Pos))); d.PushTransform(new ScaleTransform(z, z, m.X, m.Y)); if (up > 0.02) for (int g = 0; g < 4; g++) { Rect q = x.Box; q.Inflate(1.5 + g * 2, 1.5 + g * 2); d.DrawRoundedRectangle(null, new Pen(Ui.B((byte)((40 - g * 9) * up), c.R, c.G, c.B), 2.4), q, 11 + g * 2, 11 + g * 2); } d.DrawRoundedRectangle(screen, up > 0.02 ? Ring(up) : rim, x.Box, 10, 10);
-                foreach (Rect f in x.Zones) d.DrawRoundedRectangle(i == tile ? near : part, null, In(x.Box, f), 4, 4); if (i == tile && a.Pos > 0.01) Light(d, c); d.Pop(); d.Pop(); d.Pop();
+                Tile x = tiles[i]; double v = Ui.Clamp(x.In.Pos, 0, 1); if (v <= 0.001) continue; double z = (0.7 + 0.3 * Math.Max(0, x.In.Pos)) * (1 + 0.09 * x.Lift.Pos), up = Ui.Clamp(x.Lift.Pos, 0, 1); var m = new Point(x.Box.X + x.Box.Width / 2, x.Box.Y + x.Box.Height / 2); bool fades = v < 0.995; if (fades) d.PushOpacity(v); d.PushTransform(new TranslateTransform(0, -16 * (1 - x.In.Pos))); d.PushTransform(new ScaleTransform(z, z, m.X, m.Y)); if (up > 0.02) for (int g = 0; g < 4; g++) { Rect q = x.Box; q.Inflate(1.5 + g * 2, 1.5 + g * 2); d.DrawRoundedRectangle(null, Glow(g, up, c), q, 11 + g * 2, 11 + g * 2); } d.DrawRoundedRectangle(screen, up > 0.02 ? Ring(up) : rim, x.Box, 10, 10);
+                foreach (Rect f in x.Zones) d.DrawRoundedRectangle(i == tile ? near : part, null, In(x.Box, f), 4, 4); if (i == tile && a.Pos > 0.01) Light(d, c); d.Pop(); d.Pop(); if (fades) d.Pop();
             }
             if (tile < 0 && a.Pos > 0.01) Light(d, c);
         }
@@ -148,9 +148,13 @@ namespace Halo
             double o = Ui.Clamp(a.Pos, 0, 1); var q = new Rect(new Point(Math.Min(l.Pos, r.Pos), Math.Min(t.Pos, b.Pos)), new Point(Math.Max(l.Pos, r.Pos), Math.Max(t.Pos, b.Pos))); for (int i = 4; i > 0; i--) { var g = q; g.Inflate(i * 1.8, i * 1.8); d.DrawRoundedRectangle(Ui.B((byte)(26 * o), c.R, c.G, c.B), null, g, 5 + i * 1.6, 5 + i * 1.6); }
             var f = new LinearGradientBrush(Color.FromArgb((byte)(255 * o), 255, 255, 255), Color.FromArgb((byte)(215 * o), c.R, c.G, c.B), 60); d.DrawRoundedRectangle(f, null, q, 5, 5); if (q.Width > 14 && q.Height > 12) { d.DrawRectangle(Ui.B((byte)(70 * o), 10, 14, 26), null, new Rect(q.X + 4, q.Y + 6.4, q.Width - 8, 0.8)); d.DrawEllipse(Ui.B((byte)(120 * o), 10, 14, 26), null, new Point(q.X + 5, q.Y + 3.8), 1.1, 1.1); }   // a little window
         }
-        static Pen Ring(double o)   // Halo's ring: white, blue, peach
+        // Pens are kept: sixteen steps of brightness are enough, and making new ones for every picture costs time while you drag.
+        static readonly Pen[] rings = new Pen[17], glows = new Pen[68]; static Color glowOf;
+        static Pen Glow(int g, double up, Color c) { if (c != glowOf) { glowOf = c; Array.Clear(glows, 0, glows.Length); } int n = (int)Math.Round(up * 16), i = g * 17 + n; return glows[i] ?? (glows[i] = Thick(Ui.B((byte)((40 - g * 9) * n / 16.0), c.R, c.G, c.B), 2.4)); } static Pen Thick(Brush b, double w) { var p = new Pen(b, w); p.Freeze(); return p; }
+        static Pen Ring(double up) { int n = (int)Math.Round(up * 16); return rings[n] ?? (rings[n] = MakeRing(n / 16.0)); }
+        static Pen MakeRing(double o)   // Halo's ring: white, blue, peach
         {
-            var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) }; g.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(235 * o), 255, 255, 255), 0)); g.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(130 * o), 168, 196, 255), 0.5)); g.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(220 * o), 255, 178, 140), 1)); return new Pen(g, 1.4);
+            var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) }; g.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(235 * o), 255, 255, 255), 0)); g.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(130 * o), 168, 196, 255), 0.5)); g.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(220 * o), 255, 178, 140), 1)); g.Freeze(); return Thick(g, 1.4);
         }
         protected override void OnMouseMove(MouseEventArgs e) { if (Pick != null) Hover(e.GetPosition(this)); } protected override void OnMouseLeave(MouseEventArgs e) { if (Pick != null) Hover(new Point(-99, -99)); }
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) { if (Pick == null) return; Rect? z = Hover(e.GetPosition(this)); if (z.HasValue) { e.Handled = true; Pick(z.Value); } }
@@ -160,7 +164,8 @@ namespace Halo
     class SnapDrop : GlassWindow
     {
         readonly SnapBoard board; readonly TileSpring y = new TileSpring(); RECT at; bool moving, gone, up; long last;
-        public SnapDrop(Mon m) : base(m) { ClickThrough = true; Shade = 0xC81C1614; board = new SnapBoard(m.Full.W < m.Full.H, 6); var g = new System.Windows.Controls.Grid(); g.Children.Add(board); g.Children.Add(new System.Windows.Controls.Border { BorderBrush = Ui.Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), IsHitTestVisible = false }); Content = g; }
+        public SnapDrop(Mon m) : base(m) { ClickThrough = true; Blur = false;   // no frosted glass here: with a see-through window moving under it, Windows would blur it again for every picture
+             board = new SnapBoard(m.Full.W < m.Full.H, 6); uint tone = Themes.Shade(0xFF1C1614); var g = new System.Windows.Controls.Grid { Background = Ui.B(242, (byte)(tone & 255), (byte)(tone >> 8 & 255), (byte)(tone >> 16 & 255)) }; g.Children.Add(board); g.Children.Add(new System.Windows.Controls.Border { BorderBrush = Ui.Line, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(8), IsHitTestVisible = false }); Content = g; }
         public RECT Box { get { return at; } }
         public void Open(RECT work) { int w = Px(board.Width), h = Px(board.Height), x = (work.L + work.R - w) / 2, t = work.T + Px(10); at = new RECT(x, t, x + w, t + h); if (up && !gone) return; bool again = up; gone = false; up = true; if (!again) { Alpha = 0; y.Jump(-Px(26)); } y.Goal = 0; Put(); if (!again) { board.Enter(); if (!IsVisible) Show(); Put(); } Fade(Alpha / 255.0, 1, 130, null); Run(); }
         public Rect? Hover(POINT p) { return gone ? null : board.Hover(new Point((p.X - at.L) / M.Scale, (p.Y - at.T) / M.Scale)); }
@@ -175,7 +180,7 @@ namespace Halo
     // One drag of a free window: which place would it get right now?
     class SnapDrag
     {
-        static readonly Dictionary<string, SnapDrop> boards = new Dictionary<string, SnapDrop>(); SnapDrop open; IntPtr mon; bool full; public Rect? Zone; public Mon M;
+        static readonly Dictionary<string, SnapDrop> boards = new Dictionary<string, SnapDrop>(); SnapDrop open; IntPtr mon; bool full; public Rect? Zone; public Mon M; System.Windows.Threading.DispatcherTimer aim; RECT goal;
         public static void Warm(IEnumerable<Mon> all) { try { foreach (Mon m in all) if (!boards.ContainsKey(m.Name)) { var b = new SnapDrop(m); boards[m.Name] = b; b.Warm(); } } catch (Exception e) { Log.Write("drag board: " + e.Message); } }
         public static void Forget() { foreach (SnapDrop b in boards.Values) b.Close(); boards.Clear(); }
         public void Move(POINT p, Mon m, RECT work, Func<Mon, bool> busy, Func<Rect, RECT> cell)
@@ -185,9 +190,11 @@ namespace Halo
                 double k = m.Scale; int mid = (work.L + work.R) / 2; if (open == null && p.Y < work.T + 44 * k && Math.Abs(p.X - mid) < Math.Max(work.W * 0.3, 260 * k)) { if (!boards.TryGetValue(m.Name, out open) || open.M.Scale != m.Scale || open.M.Full.W != m.Full.W) { if (open != null) open.Close(); boards[m.Name] = open = new SnapDrop(m); } open.Open(work); }
                 else if (open != null && (p.Y > open.Box.B + 80 * k || p.X < open.Box.L - 160 * k || p.X > open.Box.R + 160 * k)) { open.Shut(); open = null; } if (open != null) z = open.Hover(p); if (z == null) z = SnapMath.Edge(m.Full, p, k, M == m ? Zone : null);
             }
-            if (z == Zone && M == m) return; Zone = z; M = m; if (z.HasValue) Mover.Preview(cell(z.Value)); else Mover.NoPreview();
+            if (z == Zone && M == m) return; Zone = z; M = m; if (aim != null) aim.Stop(); if (!z.HasValue) { Mover.NoPreview(); return; } RECT to = cell(z.Value); if (open == null || Config.Now.AnimationMs == 0) { Mover.Preview(to); return; }
+            // On the board the large example comes when you rest on a place, not for every place that you only pass: each new size is much work for Windows. Letting go takes the place at once.
+            if (aim == null) { aim = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(85) }; aim.Tick += delegate { aim.Stop(); Mover.Preview(goal); }; } goal = to; aim.Start();
         }
-        public void End() { if (open != null) { open.Shut(); open = null; } }
+        public void End() { if (aim != null) aim.Stop(); if (open != null) { open.Shut(); open = null; } }
     }
 
     static class SnapTest
