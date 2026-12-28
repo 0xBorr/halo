@@ -64,11 +64,13 @@ Every step says what it does, and most can be skipped. Choose your look, clean u
 ## New
 
 <!-- new -->
-**Version 13**
+**Version 14**
 
-- The selection box on the desktop is always Halo’s own, also right after a click on an icon
-- Halo’s pointer clicks exactly on its tip, on every screen
-- The board with places for windows is lighter, so dragging a window to the top is calmer
+- Lyrics that flow out of the pill with the clock, or large on the desktop, line by line with your music. Off until you press Lyrics in the player under the clock
+- Shelf: drop files on the tray in the bar and drag them out again somewhere else
+- Turn the wheel over an app in the dock: only that app gets louder or softer
+- A light in the bar while an app uses your microphone or camera. Click it to mute
+- Four looks for the icons in the dock: original, dark, clear and tinted
 <!-- /new -->
 
 ## Good to know

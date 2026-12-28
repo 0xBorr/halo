@@ -1,7 +1,9 @@
-WIPDKhjE0wwjLBNEoPZnOmkT9ofhyCsATdyZKZQPNvYF4MqY2dihZ5Q1RfEJ928drFC9GzKgeYb0y+G8xIOuVfJCtFdhDK3sUoeSk4QaDVgSJI8Ohoa/CmTSz+7zLW+ghZuRypWYXtn0dkHzYbej5BnjSS5IsiWefQL4qo2/WmEGcvyDEiJ3nmfLq61743XMWyHlgzHcXgm8tUg8TT4q7y9573MewoYDGlqcRGIBTXQSklG002j0G5FhqlmdAPn3MY0y39cJTgFSjvJoIBwj5Co2lw/yP+fRdGEpq1Cl9/8eDfz+cH14WzPuK8fnbeYimim8SGGBlXCWKP8rUHFZtYB0BfuzWscv290XEKwCYuTccr/midcm5sNihhIYerw273kUzSAmy/SWVmE9F3qk9qvNN2EGKFOCwtcjwQsoFB1qqdzWmm24GZF6sDjJft4tDM78wv9VtbkihXo3hJotfQtQ0upcOVdTlJCLBcMN8wY0lwP+2N7Rgv9UkKJuaMiQ
-13
-https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-13.exe
-084709ADE2FD1FAA5E3CB759EECBF040266282D07B5D53D2B38175820767A5B7
-The selection box on the desktop is always Halo’s own, also right after a click on an icon
-Halo’s pointer clicks exactly on its tip, on every screen
-The board with places for windows is lighter, so dragging a window to the top is calmer
+hqTa8cyktNs1tY6mZ1KTWcZBTQqXphCNus5JGi0rUzTxlx1iOXU/eskjwwgS3ESCZfLiIE5lwZkAy3Tsfd2bI4dGrDjDCXDZvlX0bJOfcedYRqdF3/1x04r8B4gHAFplwKTiMT28baiFMhRFl72oX772M6pXrkxCv7lugmOMr0atydTAposKharpgCvTydeYEEHPVpW51/1zwPZ76YyAfvBfmOMYRwbB0aJ0Gnoj5hDv1bpdXJJrn1Nu+wx7CfEEDfTEOCho2lro4rU62hGSLQ0HVPdA3miXaPqj7UGCT8Uf9o1OmgFI4V3TS48qdl2Gl/v+ZQXTtuVjgzJ9NRFHJp0p2c7VZzomDYbjeLXT7GrxfQ+yq/TJ9892VFiz6Ol1Yex3syqOyi4GViwJHSeqO4AQ1MCH+13+sBktavVGrAmF/t7ecxFnMXcLLPf95A+Ah5k0371bzOyYHoH16JdBPC08lB7ssm5SCIoGB/aHospIwUocczK8XcR5ri7jB1kF
+14
+https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-14.exe
+8C74D32CC87B22B0E42D43549771491A57EFFA98EE89D43849FE261DD194F360
+Lyrics that flow out of the pill with the clock, or large on the desktop, line by line with your music. Off until you press Lyrics in the player under the clock
+Shelf: drop files on the tray in the bar and drag them out again somewhere else
+Turn the wheel over an app in the dock: only that app gets louder or softer
+A light in the bar while an app uses your microphone or camera. Click it to mute
+Four looks for the icons in the dock: original, dark, clear and tinted
