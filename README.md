@@ -21,7 +21,7 @@ You need Windows 11, 64-bit. Halo installs for your own account. A few parts ask
 >
 > Halo has no paid certificate, so Windows does not know who made it. On top of that it changes the taskbar, the search and the lock screen, and that is the kind of thing Windows Security watches closely. That is why you can see:
 > - **"Windows protected your PC"**: click **More info**, then **Run anyway**
-> - **A message that Halo is dangerous**, or the file disappears: this has happened during testing. It is a false alarm, but you never have to take my word for it
+> - **A message that Halo is dangerous**, or the file disappears: this has happened during testing. It is a false alarm.
 >
 > **Check it yourself:** all the code is [in this repository](src), you can [build it yourself](#build-it-yourself), and the SHA-256 of the download is on line 4 of [halo-update.txt](halo-update.txt). Only download Halo from this page, and leave Windows Security on.
 
