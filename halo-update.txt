@@ -1,9 +1,11 @@
-hqTa8cyktNs1tY6mZ1KTWcZBTQqXphCNus5JGi0rUzTxlx1iOXU/eskjwwgS3ESCZfLiIE5lwZkAy3Tsfd2bI4dGrDjDCXDZvlX0bJOfcedYRqdF3/1x04r8B4gHAFplwKTiMT28baiFMhRFl72oX772M6pXrkxCv7lugmOMr0atydTAposKharpgCvTydeYEEHPVpW51/1zwPZ76YyAfvBfmOMYRwbB0aJ0Gnoj5hDv1bpdXJJrn1Nu+wx7CfEEDfTEOCho2lro4rU62hGSLQ0HVPdA3miXaPqj7UGCT8Uf9o1OmgFI4V3TS48qdl2Gl/v+ZQXTtuVjgzJ9NRFHJp0p2c7VZzomDYbjeLXT7GrxfQ+yq/TJ9892VFiz6Ol1Yex3syqOyi4GViwJHSeqO4AQ1MCH+13+sBktavVGrAmF/t7ecxFnMXcLLPf95A+Ah5k0371bzOyYHoH16JdBPC08lB7ssm5SCIoGB/aHospIwUocczK8XcR5ri7jB1kF
-14
-https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-14.exe
-8C74D32CC87B22B0E42D43549771491A57EFFA98EE89D43849FE261DD194F360
-Lyrics that flow out of the pill with the clock, or large on the desktop, line by line with your music. Off until you press Lyrics in the player under the clock
-Shelf: drop files on the tray in the bar and drag them out again somewhere else
-Turn the wheel over an app in the dock: only that app gets louder or softer
-A light in the bar while an app uses your microphone or camera. Click it to mute
-Four looks for the icons in the dock: original, dark, clear and tinted
+Z474fG1j3jTvY5xunAFKbkJ+CJYjvpXJr9+yTJ+UHyKfPiWgGzvM3zu9XklkdRJdR+Sz3jsj8darXPsojtTl0J0lFR2kDGCAkqhaja4JpjlcGwrej1m3TKjlFSOtcZ8KgLBUVj+Bv1EM+YgnG0BHDfJv+NxqaeEzHnytgD0yq1K+ledAv84ve+SKcaXW9mtVDe8UrDpNcDNpKHL+71Mrhrh+WdD7OfIq8/pgCELKeBPzGCRIlrZS6IkSmdI0AoHcknptH9bfl38tyXKqR6Rvvw5wzdC6E8b+dZgyPujQETIywA/+kLe/NdQt0z6kXCZ0g0QKYapL93jIiHVtB9P5XJOScriX1kHrF3NWVdiGS5i8mDDp2RFMNgozuOv5xn7O82/4MXvAxWdOLrs6P+Jy0peejbqNTTlrvAzrukZ/QHmNjJls2XI+sKfx9kdJROHwa0+HKd6SMVg3uy5NnJEi2kCpgDdA4oJI5+8iqZEVi1Rhejb/wI9o0k8sdxYly4mK
+15
+https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-15.exe
+C2FD5B76951F294DA733CB45D521253DADFA7F21B27A4F0146F7AF19E484AF7C
+The guide works in every style: it asks only for what is there, and knows where your dock stands. It also opens with Win + /, and with Win + F1 on laptops
+Halo’s round pointer also comes back after Halo was removed and installed again, and is tried again when Windows did not take it
+Lyrics follow the voice by themselves: for most songs every word lights up at the moment it is sung, and a small bar shows where you are in the line
+Under the song you can read when there are no lyrics for it
+Task Manager in the search always opens Halo’s own
+The card under the calendar only shows what is on that very day, no longer what is coming up, and can be switched off. The plus stands beside the month
+Styles feel like the real thing: their own window buttons, marks under open apps, clock, workspaces, letters and truer colours. Each of them can be changed on its own under Personalise, Style

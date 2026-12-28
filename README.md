@@ -68,13 +68,15 @@ Every step says what it does, and most can be skipped. Choose your look, clean u
 ## New
 
 <!-- new -->
-**Version 14**
+**Version 15**
 
-- Lyrics that flow out of the pill with the clock, or large on the desktop, line by line with your music. Off until you press Lyrics in the player under the clock
-- Shelf: drop files on the tray in the bar and drag them out again somewhere else
-- Turn the wheel over an app in the dock: only that app gets louder or softer
-- A light in the bar while an app uses your microphone or camera. Click it to mute
-- Four looks for the icons in the dock: original, dark, clear and tinted
+- The guide works in every style: it asks only for what is there, and knows where your dock stands. It also opens with Win + /, and with Win + F1 on laptops
+- Halo’s round pointer also comes back after Halo was removed and installed again, and is tried again when Windows did not take it
+- Lyrics follow the voice by themselves: for most songs every word lights up at the moment it is sung, and a small bar shows where you are in the line
+- Under the song you can read when there are no lyrics for it
+- Task Manager in the search always opens Halo’s own
+- The card under the calendar only shows what is on that very day, no longer what is coming up, and can be switched off. The plus stands beside the month
+- Styles feel like the real thing: their own window buttons, marks under open apps, clock, workspaces, letters and truer colours. Each of them can be changed on its own under Personalise, Style
 <!-- /new -->
 
 ## Good to know
