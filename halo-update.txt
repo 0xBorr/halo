@@ -1,5 +1,13 @@
-IAr9XOkGfR/S51ZnC+i2xLQfvfxFbrZDoAYe6e4s3G1cYQK/51M9AmRB78f8nY3uVhgpOkT1X9QZzxZOvU8hXprG/Z57BKN71BIBMrFbO/BZPCnnY/kuerPCRDflOipVE34QGkJAZDEmd02t4ToZEFoJU+snS66Z1qBQKfCc1hkE1JJI1Yinbd2sb9+nhzsL0SrM1Sh5cdBzRubUNxea4z0tp5pzwbLoVibS0cp4imEVgJy36KraFVXvQp5UW2xGL+XW6oxZnw1/8gAS7WovEOCKa1Es7LmKoFVwPmlv0Ex88Clbwn2A7mX0qhRt4RMkAAa57PjCqR3P2Cp3ul4S156TJN+IlK+zZDI4nBvVMZtLdOLZMdmp+q2M/6AmoT8cocBhFhrPgiE+Nm8arsDr5TaXAAroGe8NE/QYZM5t6quAvNSJ4+SWDrb1U5Lob7ymLRqPWGkmN3Ijhe9Q+fyAJ1rtlpOyzTc1yKh9ifxlkTcRFsQARxioLoUit1fgxTn4
-17
-https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-17.exe
-6968E2728F6969CE8996C808B356DBA333EF5A8C3799815027BFEE86A79E181C
-A new volume bar: quicker, smoother, on the screen you look at, and on top of your game. It also shows when a knob or a headset changes the volume
+Q3Nt1ugOrCCdeFcVlvQPwe/+RBeg88gybFW3f4AksayTpZsn1X/p5sWyEN+aijq8kGlKAJRCtEN+YkMMp57VR+xoHA3cUu3uwmC5tLeppeXCoVGcaPAWEv6SBLSqGfhtGoQJMDvRfeSjV4MbSzrRyh+WFxYgsUqLovitZxZ1GVCPDqDR/CAgbkyJhEps+ANZDvhVBAOYWn/oxd7mrzgCa0AgORFZHHlaTjRLDMKXp/5g2xdDRQLt9L3Dg5xNp0raGzVAMpOyO/NfIrHzF62d45xJvwt7tDwYxxTeRfWyTcfvWvWLODp5fIBnCu/uf2N2uKRIAYoRfk4g08rxKkGjxOBPh6XQcuhxzn9PPdOHBBaYi46maZYjNEbNQMEujEkORFxpFElWGkshR7cTfgVTXY2yLJOQOaN4St0MAlbDOp7FN/6c+uUGJAEWYKneXoyIv6YBm2uCu5m30oyz40X+uMeQz6i0FmjVhKRCUHwT9LLZRp82tiAumJB6xfgxcXTC
+18
+https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-18.exe
+56098D8211CE6154E0ED482CE37D4F31EE5CAA3C64BCAA74FED4B176210F63F6
+Themes that live: twenty-three of them, such as Halo Light, Silk, Orbit, Liquid Glass, Starlight, Misty Peaks, Bubbles and Northern Lights
+They move evenly, in step with your screen, and start and stop softly
+Notifications are ready sooner, and the theme on them moves smoothly
+Layout, themes and colours are one place now, under Personalise > Style. The examples show your own wallpaper, bar and apps
+macOS style comes with Liquid Glass
+The volume bar is a round pill with Halo’s own ring, which fills with the volume, and it wears your living look
+The volume bar over games can be switched off, and Halo tells you when a game does not let it through
+Quit completely stops an app at once, also what runs in the background. Save your work in it first
+An app that you open again right after closing it from the dock stays open
