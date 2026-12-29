@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="#download">Download</a> &nbsp;·&nbsp; <a href="#eight-styles">Styles</a> &nbsp;·&nbsp; <a href="#what-is-in-it">What is in it</a> &nbsp;·&nbsp; <a href="#good-to-know">Good to know</a> &nbsp;·&nbsp; <a href="#build-it-yourself">Build it</a>
+  <a href="#download">Download</a> &nbsp;·&nbsp; <a href="#eight-styles">Styles</a> &nbsp;·&nbsp; <a href="#themes-that-live">Themes</a> &nbsp;·&nbsp; <a href="#what-is-in-it">What is in it</a> &nbsp;·&nbsp; <a href="#good-to-know">Good to know</a> &nbsp;·&nbsp; <a href="#build-it-yourself">Build it</a>
 </p>
 
 <p align="center">
@@ -42,6 +42,14 @@ A style sets the bar, the dock, the windows and the colours at once. Try one, ch
 
 There are two more: a quiet one with only a search bar, and one that shows a lot at once.
 
+## Themes that live
+
+Twenty-three themes for the glass of the bar, the dock and every panel, such as Liquid Glass, Starlight, Orbit, Misty Peaks and Northern Lights. They fit over every style, move when you use them, and stand still during a game and on battery saver. Rather calm? Choose Plain, or let them never move.
+
+<p align="center"><img src="docs/themes.png" width="820" alt="Twelve of the themes of Halo"></p>
+
+You find them under **Settings > Personalise > Style**, beside the layouts and the colours.
+
 ## What is in it
 
 <img align="right" width="46%" src="docs/personalise.png" alt="Choosing a style in the settings of Halo">
@@ -52,7 +60,7 @@ There are two more: a quiet one with only a search bar, and one that shows a lot
 - **Personalise**: themes, colours, fonts, pointers, borders and animations
 - **Windows and workspaces**: places to drop a window on, tiling, Alt + Tab and an overview
 - **Apps**: Files, Notes with spelling, Photos, Paint, Calculator, Task Manager and a terminal
-- **Sound and music**: devices, volume per app, and your song near the clock
+- **Sound and music**: devices, volume per app, a round volume bar that also shows over most games, and your song near the clock
 - **Power**: Power saving, Balanced and Performance, and lighter effects for older PCs
 
 <br clear="right">
