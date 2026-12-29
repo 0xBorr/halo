@@ -7,6 +7,16 @@ namespace Halo
     {
         public static readonly Release.News[] All =
         {
+            new Release.News { Number = 18, When = "December 2026", What = new[] {
+                "Themes that live: twenty-three of them, such as Halo Light, Silk, Orbit, Liquid Glass, Starlight, Misty Peaks, Bubbles and Northern Lights",
+                "They move evenly, in step with your screen, and start and stop softly",
+                "Notifications are ready sooner, and the theme on them moves smoothly",
+                "Layout, themes and colours are one place now, under Personalise > Style. The examples show your own wallpaper, bar and apps",
+                "macOS style comes with Liquid Glass",
+                "The volume bar is a round pill with Halo\u2019s own ring, which fills with the volume, and it wears your living look",
+                "The volume bar over games can be switched off, and Halo tells you when a game does not let it through",
+                "Quit completely stops an app at once, also what runs in the background. Save your work in it first",
+                "An app that you open again right after closing it from the dock stays open" } },
             new Release.News { Number = 17, When = "December 2026", What = new[] {
                 "A new volume bar: quicker, smoother, on the screen you look at, and on top of your game. It also shows when a knob or a headset changes the volume" } },
             new Release.News { Number = 16, When = "December 2026", What = new[] {

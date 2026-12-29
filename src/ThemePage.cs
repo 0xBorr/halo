@@ -41,13 +41,13 @@ namespace Halo
         internal static Color TintAt(double x, double y) { return Themes.FitTint(Themes.Hsl(x * 359, 0.55 * (1 - y), 0.115 - 0.03 * y)); }
         static void LookCards(SetPage p)
         {
-            Action save = p.View.Save; p.Section("Ready made"); var grid = new SetTiles { Least = 112, Gap = 8 }; string now = Themes.Current; SetLine head = new SetLine("\uE790", "Theme", "Only the colours and the glass. For where things stand, see Style", null);
+            Action save = p.View.Save; p.Section("Ready made"); var grid = new SetTiles { Least = 112, Gap = 8 }; string now = Themes.Current; SetLine head = new SetLine("\uE790", "Ready-made colours", "Colours that go well together", null);
             var rest = new SetTiles { Least = 112, Gap = 8 }; int nth = 0;
             foreach (Theme x in Themes.All())
             {
                 Theme t = x; var name = Ui.T(t.Name, 12, null, false).At(2, 7, 0, 0); FrameworkElement foot = name; if (t.Own) { var cross = new SetTap(SetPaint.Icon("\uE711", 8, Ui.Dim), delegate { Themes.Forget(t.Id); p.View.Again(); }, 1, 40) { Width = 20, Height = 18, CornerRadius = new CornerRadius(9), Margin = new Thickness(0, 6, 0, 0), ToolTip = SetPaint.Tip("Remove") }; var dp = new DockPanel(); DockPanel.SetDock(cross, Edge.Right); dp.Children.Add(cross); dp.Children.Add(name); foot = dp; }
                 var b = new Border { Child = Ui.Col(new ThemePicture(t), foot), BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(9), Padding = new Thickness(5, 5, 5, 6), Background = Ui.Clear, BorderBrush = t.Id == now ? (Brush)SetPaint.Accent : Ui.Faint };
-                (++nth <= 12 || t.Own || t.Id == now || t.Id == "wallpaper" ? grid : rest).Children.Add(new SetTap(b, delegate { if (t.Id == "wallpaper") head.Say("Looking at your wallpaper\u2026"); Themes.Apply(t.Id, delegate { if (!p.Dead) p.View.Again(); }); }, 1, 14) { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(0), Pushes = false });
+                (++nth <= 12 || t.Own || t.Id == now || t.Id == "wallpaper" ? grid : rest).Children.Add(new SetTap(b, delegate { if (t.Id == "wallpaper") head.Say("Looking at your wallpaper\u2026"); K.Theme.Keep = true; Themes.Apply(t.Id, delegate { if (!p.Dead) p.View.Again(); }); }, 1, 14) { CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(0), Pushes = false });
             }
             SetField keep = null; keep = new SetField("", "Give it a name", null, s => { if (Themes.Keep(s)) p.View.Again(); }, false) { Width = 200 };
             p.Card(head, new Border { Child = grid, Padding = new Thickness(16, 2, 16, 16), Tag = "joined" }, new SetFold("\uE790", "More colours", rest.Children.Count + " others", new UIElement[] { new Border { Child = rest, Padding = new Thickness(16, 8, 16, 14) } }), new SetLine("\uE74E", "Save this look", "Your colours and corners as a theme of your own. Press Enter", keep));

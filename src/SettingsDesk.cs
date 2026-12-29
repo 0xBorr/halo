@@ -19,7 +19,7 @@ namespace Halo
             foreach (var g in Loose.Split(',').Select(Parts.Find).GroupBy(x => x.Group)) { p.Section(g.Key); p.Card(Switches(p, string.Join(",", g.Select(x => x.Id)), say)); }
         }
 
-        internal static void ThemesPage(SetPage p) { LookCards(p); }
+        internal static void ThemesPage(SetPage p) { LookTabs.Head(p, 2); LookCards(p); }
 
         // ---- the top bar and the dock
         static void Moved(SetPage p) { p.View.Save(); if (!App.Preview) App.PartsChanged("places"); }

@@ -151,7 +151,7 @@ namespace Halo
         public static void Glass(IntPtr h, uint abgr) { GlassRaw(h, Themes.Kept(h, abgr)); }   // in the colours of the theme
         internal static void GlassRaw(IntPtr h, uint abgr)
         {
-            if (Round.Take(h, abgr)) return; if (Easy.On) Accent(h, 2, Math.Min(245, (abgr >> 24) * 245 / 0x9A) << 24 | abgr & 0xFFFFFF); else Accent(h, 4, abgr);   // blurring what lies behind costs a weak PC too much: the same colour, nearly solid
+            if (Round.Take(h, abgr)) return; Skins.Dress(h); if (Easy.On) Accent(h, 2, Math.Min(245, (abgr >> 24) * 245 / 0x9A) << 24 | abgr & 0xFFFFFF); else Accent(h, 4, abgr);   // blurring what lies behind costs a weak PC too much: the same colour, nearly solid
         }
         internal static void Accent(IntPtr h, int state, uint abgr)   // 0 nothing, 2 a see-through colour, 4 glass
         {

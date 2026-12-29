@@ -39,8 +39,9 @@ namespace Halo
             new SetSub("sound", "Calls and quality", "\uE717", "Devices for calls, mono sound and the sounds of Windows", "Speakers for calls,Microphone for calls,Sound format,Mono sound,Windows sounds,Classic sound panel,Own speakers for one app", SetPages.SoundMore),
             new SetSub("notify", "", "", "", "Show notifications,Do not disturb,Halo pop-ups,Notifications in games,The bell in the bar,Apps that notify", SetPages.Notices),
 
-            new SetSub("look", "Style", "\uE771", "Halo, macOS, Windows, Ubuntu, Hyprland and more: a whole way of working at once", "Undo the last style,Change the parts yourself,Window buttons,Marks under open apps,Workspaces,Clock", Styles.Page),
-            new SetSub("look", "Themes and colours", "\uE790", "Ready-made looks, accent colour, glass and corners", "Theme,Save this look,Accent colour,Any colour,Panel colour,Glass,Corners", SetPages.ThemesPage),
+            new SetSub("look", "Style", "\uE771", "Layout, themes and colours: macOS, Windows, Hyprland, Liquid Glass, Starlight and your own mix", "Keep my theme and colours,Undo the last style,Change the parts yourself,Window buttons,Marks under open apps,Workspaces,Clock", Styles.Page),
+            new SetSub("look", "Themes", "\uE945", "Liquid Glass, Halo Light, Silk, Orbit, Starlight, Misty Peaks and more, all alive", "When it moves", Skins.Page),
+            new SetSub("look", "Colours", "\uE790", "Ready-made sets, accent colour, glass and corners", "Ready-made colours,Save this look,Accent colour,Any colour,Panel colour,Glass,Corners", SetPages.ThemesPage),
             new SetSub("look", "Light and dark", "\uE793", "Windows and its apps", "Windows mode,App mode,Transparency effects,Accent colour of Windows,Colour on title bars", SetPages.Look),
             new SetSub("look", "Wallpaper and desktop", "\uE91B", "Your picture, and the icons on it", "Wallpaper,How it fits,Icons on the desktop," + SetPages.Named("box,menu"), SetPages.Desktop),
             new SetSub("look", "Top bar", "\uE90E", "Show or hide it, its height, and what stands in it", SetPages.Named("bar") + ",Bar height,Place of the bar,Arrange the bar and dock,Weather city," + SetPages.Named(SetPages.InBar), SetPages.TopBar),
@@ -63,7 +64,7 @@ namespace Halo
             new SetSub("apps", "Optional features", "\uE710", "Extra parts of Windows, such as Sandbox and Linux", "", SetPages.FeaturePage),
             new SetSub("apps", "", "", "", "Text files,Picture files", HaloKinds.Row),
             new SetSub("apps", "", "", "", "Startup apps", SetPages.Boot),
-            new SetSub("gaming", "", "", "", "Game Mode,Game Bar button,Halo keys in games,Record games,Record in the background,Graphics scheduling", SetPages.Gaming),
+            new SetSub("gaming", "", "", "", "Game Mode,Game Bar button,Halo keys in games,Volume bar in games,Record games,Record in the background,Graphics scheduling", SetPages.Gaming),
             new SetSub("power", "", "", "", "Power mode,Power plan,Turn off the screen,Put the PC to sleep,Optimise," + SetPages.Named("light") + ",Power button,Sleep button on a keyboard,Closing the lid,Hibernate,Fast start-up", SetPages.Power),
             new SetSub("power", "", "", "", "Save power when you are away,Away after,Dim the screens while away", IdleSaver.Rows),
             new SetSub("power", "", "", "", "Laptop mode", SetPages.LaptopCard),
@@ -101,9 +102,9 @@ namespace Halo
 
         // Pages and rows that have another place or name now. Old links, and links from the rest of Halo, keep working.
         static readonly string[] old = {
-            "look/Top bar", "halo,top bar,topbar", "look/Dock", "dock,taskbar", "look/Themes and colours", "themes,thema,theme,colors,colours", "look/Lock screen", "lockscreen,lock screen,lock", "look/Fonts", "fonts",
+            "look/Top bar", "halo,top bar,topbar", "look/Dock", "dock,taskbar", "look/Themes", "themes,thema,theme,living looks", "look/Colours", "colors,colours", "look/Lock screen", "lockscreen,lock screen,lock", "look/Fonts", "fonts",
             "power/Optimise", "tuning,performance,optimise,optimize,prestaties", "setup/Uninstall Halo", "uninstall,remove halo,halo verwijderen,deinstalleren", "sound/Sound effects", "sounds,keyboard sounds,keysounds,toetsgeluiden", "setup/Parts of Halo", "features,parts", "system/Storage", "storage,storagesense", "input/Repeat delay", "keyboard", "input/Pointer speed", "mouse", "apps/Startup apps", "startup,startupapps", "setup/Get apps", "installer" };
-        static readonly string[] renamed = { "Quiet", "Do not disturb", "Themes", "Themes and colours", "Remove what came with Windows", "Apps that came with Windows", "Remove an app", "Installed apps", "Clean up files", "Free up space", "Free space", "Free up space", "Run setup again", "The whole setup screen", "Choose your colours", "Theme", "Choose the animations", "Motion", "Choose the parts", "Turn everything back on", "Features", "Turn everything back on", "Features ", "Turn everything back on", "Refresh rate and HDR", "Refresh rate", "Graphics per app", "Graphics", "Add or remove a font", "Fonts", "Keyboard and mouse sound effects", "Sound when you type", "Films and series", "Find an app", "Feature: Workspaces", "Workspaces" };
+        static readonly string[] renamed = { "Quiet", "Do not disturb", "Living looks", "Themes", "Themes and colours", "Colours", "Theme", "Ready-made colours", "Remove what came with Windows", "Apps that came with Windows", "Remove an app", "Installed apps", "Clean up files", "Free up space", "Free space", "Free up space", "Run setup again", "The whole setup screen", "Choose your colours", "Ready-made colours", "Choose the animations", "Motion", "Choose the parts", "Turn everything back on", "Features", "Turn everything back on", "Features ", "Turn everything back on", "Refresh rate and HDR", "Refresh rate", "Graphics per app", "Graphics", "Add or remove a font", "Fonts", "Keyboard and mouse sound effects", "Sound when you type", "Films and series", "Find an app", "Feature: Workspaces", "Workspaces" };
 
         public static IEnumerable<SetSub> Of(string page) { return All.Where(x => x.Page == page); }
         public static SetSub Part(string page, string name) { return name == null ? null : All.FirstOrDefault(x => x.Page == page && x.Called(name)); }

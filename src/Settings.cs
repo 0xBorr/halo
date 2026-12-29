@@ -731,7 +731,7 @@ namespace Halo
         {
             SetDef d = Find(s.Page); SetSub one = SetTable.Part(s.Page, s.Part); Sign = one != null ? one.Glyph : d.Glyph; var p = new SetPage(this, d.Id); if (one != null) { string id = d.Id; p.Head(one.Name, one.Sub, d.Name, () => Go(id, null)); Fill(p, one); p.Tidy(one.Name); return p; }
             p.Head(d.Name, d.Sub); var behind = new List<UIElement>(); Action flush = delegate { if (behind.Count == 0) return; if (p.Children.Count > 1) p.Section("More"); p.Card(behind.ToArray()); behind.Clear(); };
-            foreach (SetSub x in SetTable.Of(d.Id)) if (x.Name == "") { flush(); Fill(p, x); } else { SetSub to = x; behind.Add(new SetLine(x.Glyph, x.Name, x.Sub, SetPaint.Icon("\uE76C", 11, Ui.B(170, 255, 255, 255))) { Focusable = true, Tap = () => Go(to.Page, to.Name) }); }
+            foreach (SetSub x in SetTable.Of(d.Id)) if (x.Name == "") { flush(); Fill(p, x); } else if (!LookTabs.Tucked(x)) { SetSub to = x; behind.Add(new SetLine(x.Glyph, x.Name, x.Sub, SetPaint.Icon("\uE76C", 11, Ui.B(170, 255, 255, 255))) { Focusable = true, Tap = () => Go(to.Page, to.Name) }); }
             flush(); p.Tidy(d.Name); return p;
         }
         static void Fill(SetPage p, SetSub x) { try { x.Build(p); } catch (Exception e) { Log.Write("settings page " + x.Page + "/" + x.Name + ": " + e); if (App.Preview) throw; p.Card(new SetLine("\uE7BA", "This part could not be read", "Your settings are as they were. Open the page again to try once more.", null)); } }

@@ -29,7 +29,7 @@ namespace Halo
         {
             var l = new List<Theme>(ready); l.Add(wall ?? new Theme(Wall, "From my wallpaper", Config.Now.Accent, Config.Now.Theme.Tint)); foreach (OwnTheme o in Config.Now.Theme.Own) l.Add(new Theme("own:" + o.Name, o.Name, o.Accent, o.Tint) { Glass = o.Glass, Corners = o.Corners, Own = true }); return l;
         }
-        public static string Current { get { ThemeSet s = Config.Now.Theme; Theme t = All().Find(x => (x.Id != Wall || wall != null) && Same(x.Accent, Config.Now.Accent) && Same(x.Tint, s.Tint) && x.Glass == s.Glass && x.Corners == s.Corners); return t == null ? "" : t.Id; } }
+        public static string Current { get { ThemeSet s = Config.Now.Theme; if (s.Skin != "") return ""; Theme t = All().Find(x => (x.Id != Wall || wall != null) && Same(x.Accent, Config.Now.Accent) && Same(x.Tint, s.Tint) && x.Glass == s.Glass && x.Corners == s.Corners); return t == null ? "" : t.Id; } }
         internal static bool Same(string a, string b) { return string.Equals(a, b, StringComparison.OrdinalIgnoreCase); }
         public static void Apply(string id) { Apply(id, null); }
         public static void Apply(string id, Action done)
@@ -37,7 +37,7 @@ namespace Halo
             if (id == Wall) { Action<Theme> use = t => { if (t != null) { wall = t; Use(t); } if (done != null) done(); }; if (App.Preview) { use(wall); return; } var ui = Application.Current.Dispatcher; Task.Run(delegate { Theme t = null; try { t = FromPicture(SetMore.Wall().File); } catch (Exception e) { Log.Write("theme from wallpaper: " + e.Message); } ui.BeginInvoke(new Action(delegate { use(t); })); }); return; }
             Theme x = All().Find(t => t.Id == id); if (x != null) Use(x); if (done != null) done();
         }
-        static void Use(Theme t) { Config c = Config.Now; c.Accent = t.Accent; c.Theme.Tint = t.Tint; c.Theme.Glass = t.Glass; c.Theme.Corners = t.Corners; if (!App.Preview) Config.Save(); Paint(true); }
+        static void Use(Theme t) { Config c = Config.Now; c.Accent = t.Accent; c.Theme.Tint = t.Tint; c.Theme.Glass = t.Glass; c.Theme.Corners = t.Corners; c.Theme.Skin = ""; if (!App.Preview) Config.Save(); Paint(true); }
         public static bool Keep(string name)   // the look of now, under your own name
         {
             name = (name ?? "").Trim(); if (name == "" || name.Length > 40) return false; ThemeSet s = Config.Now.Theme; s.Own.RemoveAll(o => Same(o.Name, name)); s.Own.Add(new OwnTheme { Name = name, Accent = Config.Now.Accent, Tint = s.Tint, Glass = s.Glass, Corners = s.Corners }); if (!App.Preview) Config.Save(); return true;
@@ -73,7 +73,7 @@ namespace Halo
         internal static Color Part(byte a, byte r, byte g, byte b) { if (a < 200 || r > 60 || g > 60 || b > 60 || Same(Config.Now.Theme.Tint, Plain)) return Color.FromArgb(a, r, g, b); Color t = Tint; Func<int, int, int, byte> m = (x, was, to) => (byte)Ui.Clamp(to + x - was, 0, 255); return Color.FromArgb(a, m(r, 20, t.R), m(g, 22, t.G), m(b, 28, t.B)); }
         public static int Corner { get { int c = Config.Now.Theme.Corners; return c == 0 ? 1 : c == 1 ? 3 : 2; } }   // what Windows calls them
         public static CornerRadius Rim { get { int c = Config.Now.Theme.Corners; return new CornerRadius(c == 0 ? 0 : c == 1 ? 4 : 8); } }
-        public static string Mark { get { ThemeSet s = Config.Now.Theme; return Config.Now.Accent + s.Tint + s.Glass + s.Corners; } }
+        public static string Mark { get { ThemeSet s = Config.Now.Theme; return Config.Now.Accent + s.Tint + s.Glass + s.Corners + s.Skin; } }
 
         // ---- everything on screen follows at once
         static readonly Dictionary<IntPtr, uint> glass = new Dictionary<IntPtr, uint>();
@@ -81,7 +81,7 @@ namespace Halo
         public static void Paint(bool all)   // all = also the accent and the corners; false = only the glass, while a slider moves
         {
             if (all) SetPaint.Glide(); if (App.Preview) return; List<KeyValuePair<IntPtr, uint>> l; lock (glass) l = glass.ToList(); foreach (var x in l) if (N.IsWindow(x.Key)) { N.GlassRaw(x.Key, Shade(x.Value)); if (all && Tiler.Own.Contains(x.Key)) N.Attr(x.Key, 33, Corner); }
-            foreach (Window w in Application.Current.Windows) { var g = w as GlassWindow; if (g != null) g.Retheme(); } if (all) App.Rebuild();
+            foreach (Window w in Application.Current.Windows) { var g = w as GlassWindow; if (g != null) g.Retheme(); } Skins.Refresh(); if (all) App.Rebuild();
         }
         internal static void Rims(DependencyObject o, List<Border> into, int deep) { if (o == null || deep > 5) return; var b = o as Border; if (b != null && !b.IsHitTestVisible && b.CornerRadius == new CornerRadius(8) && ReferenceEquals(b.BorderBrush, Ui.Line)) into.Add(b); foreach (object c in LogicalTreeHelper.GetChildren(o)) Rims(c as DependencyObject, into, deep + 1); }
 

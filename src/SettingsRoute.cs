@@ -26,7 +26,7 @@ namespace Halo
             "update/Status", "windowsupdate", "update/History", "windowsupdate-history",
             "account", "yourinfo,accounts",
             "display/Night light", "nightlight", "display/Graphics", "display-advancedgraphics,display-advancedgraphics-default", "look/Dock", "taskbar", "network/Proxy", "network-proxy", "notify/Do not disturb", "quiethours,quietmomentshome,quietmomentsscheduled,quietmomentspresentation,quietmomentsgame", "network/Wi-Fi", "network-wifi,network-wifisettings", "network/VPN", "network-vpn", "network/Mobile hotspot", "network-mobilehotspot", "network/Advanced network settings", "network-advancedsettings",
-            "account/Sign-in options", "signinoptions", "account/Other users", "otherusers", "look/Themes and colours", "themes", "look/Lock screen", "lockscreen", "tiling/Places for windows", "multitasking", "apps/Optional features", "optionalfeatures", "system/Recovery", "recovery",
+            "account/Sign-in options", "signinoptions", "account/Other users", "otherusers", "look/Themes", "themes", "look/Lock screen", "lockscreen", "tiling/Places for windows", "multitasking", "apps/Optional features", "optionalfeatures", "system/Recovery", "recovery",
             "access", "easeofaccess", "access/Text cursor", "easeofaccess-cursor", "access/Magnifier", "easeofaccess-magnifier", "access/Narrator", "easeofaccess-narrator", "access/Sticky keys", "easeofaccess-keyboard" };
         // What stays with Windows, and why.
         internal static readonly string[] Outside = {

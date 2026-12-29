@@ -103,6 +103,11 @@ namespace Halo
             last = r; N.SetWindowPos(H, Above, r.L, r.T, r.W, r.H, N.NOACTIVATE);
             if (Radius > 8) { int d = (int)(Radius * 2 * M.Scale); IntPtr g = N.CreateRoundRectRgn(0, 0, r.W + 1, r.H + 1, d, d); if (N.SetWindowRgn(H, g, true) == 0) N.DeleteObject(g); }
         }
+        // The same window a little further on: only the place. Not its size, and not its turn among the other windows, which would cost something for every picture.
+        protected void Slide(int l, int t)
+        {
+            if (H == IntPtr.Zero || Radius > 8) { Place(new RECT(l, t, l + last.W, t + last.H)); return; } if (last.L == l && last.T == t) return; last = new RECT(l, t, l + last.W, t + last.H); N.SetWindowPos(H, IntPtr.Zero, l, t, 0, 0, N.NOACTIVATE | N.NOSIZE | N.NOZORDER | 0x600);
+        }
         // "Show desktop" and other tools can minimise or hide any window: the bar and dock come straight back.
         // Another program can minimise these windows behind our back, sometimes twice in a row; a parked one would then stay behind as a tiny title bar.
         bool waking; IntPtr Small(IntPtr h, int m, IntPtr w, IntPtr l, ref bool done)

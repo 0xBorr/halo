@@ -253,8 +253,8 @@ namespace Halo
         }
         void Click(DockItem d)
         {
-            if (d.Launcher || d.Wins.Count == 0) { Launch(d); return; } Tiler t = App.Tiler; int i = d.Wins.FindIndex(w => w.H == t.Active);
-            if (i < 0) { Go(d.Wins.Find(w => !w.Min) ?? d.Wins[0]); return; }
+            if (d.Launcher || !d.Wins.Exists(Closer.Here)) { Launch(d); return; } Closer.Keep(d.Wins); Tiler t = App.Tiler; int i = d.Wins.FindIndex(w => w.H == t.Active);
+            if (i < 0) { Go(d.Wins.Find(w => !w.Min && Closer.Here(w)) ?? d.Wins.Find(Closer.Here)); return; }
             if (d.Wins.Count > 1) Go(d.Wins[(i + 1) % d.Wins.Count]); else if (!Fold.Minimise(d.Wins[0])) N.ShowWindowAsync(d.Wins[0].H, 6);
         }
         public static void Go(Win w) { if (w.Parked) App.Tiler.Go(App.Tiler.MonOf(w), w.Space, false); if (!Fold.Restore(w)) N.Focus(w.H); }
@@ -327,7 +327,7 @@ namespace Halo
             {
                 c.DrawRectangle(Ui.Clear, null, new Rect(b.X - 8, b.Y - hit, b.Width + 16, Math.Max(1, WinH - b.Y + hit)));   // down to the edge of the screen, and between grown icons: all of it is the dock
                 if (bare) return; Rect o = b; o.Inflate(1.5, 1.5); c.DrawRoundedRectangle(null, dark2, o, 9.5, 9.5); o = b; o.Inflate(0.5, 0.5); c.DrawRoundedRectangle(null, dark1, o, 8.5, 8.5);
-                if (App.Preview) c.DrawRoundedRectangle(fake, null, b, 8, 8); o = b; o.Inflate(-0.5 * u, -0.5 * u); c.DrawRoundedRectangle(sheen, edge, o, 7.5, 7.5);
+                if (App.Preview) c.DrawRoundedRectangle(fake, null, b, 8, 8); o = b; o.Inflate(-0.5 * u, -0.5 * u); if (Config.Now.Theme.Skin == "" || App.Preview) c.DrawRoundedRectangle(sheen, edge, o, 7.5, 7.5);
             }
         }
         readonly string look = Feel.Mark; void Marks(double floor)

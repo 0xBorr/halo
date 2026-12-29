@@ -60,7 +60,7 @@ namespace Halo
                 I("\uE73A", "Switch off what you do not like", "Almost every part of Halo has a switch. One button turns everything back on.", "uitzetten features onderdelen off", "Show me", Set("setup", "Parts of Halo")) } },
             new GuideChapter { Id = "style", Name = "Make it yours", Glyph = "\uE771", Intro = "A style sets everything at once. After that each part can still be changed on its own.", Items = new[] {
                 I("\uE771", "Eight styles", "Halo, macOS, Windows 11, Windows 10, Ubuntu, Hyprland, Zen and Cockpit. Point at one to see it; one button brings the old one back.", "stijl thema macos ubuntu hyprland windows", "Show me", Set("look", "Style")),
-                I("\uE790", "Colours", "An accent, a colour for the glass, and how clear it is. Keep your own mix under a name.", "kleuren thema accent glas", "Show me", Set("look", "Themes and colours")),
+                I("\uE790", "Colours", "An accent, a colour for the glass, and how clear it is. Keep your own mix under a name.", "kleuren thema accent glas", "Show me", Set("look", "Colours")),
                 I("\uE90E", "The bar", "At the top, or at the bottom as a taskbar. Choose what stands in it.", "balk taskbar onder boven", "Show me", Set("look", "Top bar")),
                 I("\uE75B", "The dock", "At the bottom, at the left edge, or in the bar. Always there, or only when you need it.", "dock links zijkant", "Show me", Set("look", "Dock")),
                 I("\uE7C4", "Tiles", "Windows lay themselves side by side. Hyprland style does this for you.", "tegels tiling", "Show me", Set("tiling", null)),
@@ -82,7 +82,7 @@ namespace Halo
                 I("\uE7C4", "Previews", "Rest on an app to see its windows, also the minimised ones. The cross closes one.", "voorbeeld vensters sluiten", "Settings", Set("look", "Window previews")),
                 I("\uE718", "Keep an app in the dock", "Open the app, right-click its icon and choose Keep in dock. Remove from dock is in the same place.", "vastmaken pin losmaken"),
                 I("\uE710", "One more window", "Click an icon with the middle mouse button, or right-click it and choose New window.", "nieuw venster middle"),
-                I("\uE7E8", "Close or quit an app", "Right-click its icon. Close shuts the windows. Quit completely also ends apps that hide beside the clock, such as Discord.", "sluiten afsluiten quit discord"),
+                I("\uE7E8", "Close or quit an app", "Right-click its icon. Close shuts the windows. Quit completely stops the program at once, also apps that hide beside the clock. What you did not save is lost.", "sluiten afsluiten quit discord"),
                 I("\uE7F4", "On every screen", "Each screen has its own dock, with smaller icons on an upright or small screen.", "schermen monitor tweede", "Settings", Set("look", "Dock on every screen")),
                 I("\uE7C2", "Change the order", "Drag an icon that you keep in the dock to another place.", "volgorde slepen"),
                 I("\uE740", "Size and hiding", "Make it bigger or smaller, or let it hide until you move to the bottom edge.", "grootte verbergen groter kleiner", "Settings", Set("look", "Dock size")) } },

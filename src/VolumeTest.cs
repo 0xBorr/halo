@@ -32,6 +32,13 @@ namespace Halo
         }
         public static void Checks(Dictionary<string, Action> all)
         {
+            // Nobody sees the bar: then it does nothing at all, also with a theme that moves. Below the edge of the screen.
+            all["volume-rest"] = delegate
+            {
+                if (!App.Asked("volume-rest")) return; var o = new StringBuilder(); int bad = 0; Action<string, bool> ok = (s, r) => { if (!r) bad++; o.AppendLine((r ? "ok    " : "FAIL  ") + s); }; var old = App.Tiler.Mons; App.Preview = false; App.Tiler.Mons = old.ConvertAll(m => new Mon { Handle = m.Handle, Name = m.Name, Primary = m.Primary, Scale = m.Scale, Full = new RECT(m.Full.L, m.Full.T + 20000, m.Full.R, m.Full.B + 20000), Work = new RECT(m.Work.L, m.Work.T + 20000, m.Work.R, m.Work.B + 20000) });
+                try { Skins.Set(Config.Now, SkinArt.Find("stars")); int none = Pulse.Count; VolumeView.Warm(); Pump(200); ok("made ahead, it moves for a moment", Pulse.Count > none); Pump(1300); ok("made ahead, then it rests: " + (Pulse.Count - none), Pulse.Count == none); int drawn = 0; VolumeView.Face.Seen = delegate { drawn++; }; VolumeView.Put(L(40)); Pump(1000); ok("in view, the theme moves: " + drawn + " pictures", drawn > 30); Pump(1500); ok("gone: " + !VolumeView.Up, !VolumeView.Up); drawn = 0; Pump(600); ok("gone, then it rests: " + (Pulse.Count - none) + ", " + drawn + " pictures", Pulse.Count == none && drawn == 0); }
+                finally { VolumeView.Face.Seen = null; App.Tiler.Mons = old; App.Preview = true; o.AppendLine(bad == 0 ? "ALL PASSED" : bad + " FAILED"); File.WriteAllText(Path.Combine(App.outDir, "volume-rest.txt"), o.ToString()); }
+            };
             all["volume-live"] = () => { if (App.Asked("volume-live")) Live(); };
             all["volume-once"] = delegate
             {

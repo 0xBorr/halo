@@ -42,7 +42,7 @@ namespace Halo
         }
         static void Fit(Pane p, IntPtr h) { double w = p.W.ActualWidth, t = p.W.ActualHeight; if (w < 1 || t < 1) return; var all = new Rect(0, 0, w, t); p.Shape.Rect = all; p.Shape.RadiusX = p.Shape.RadiusY = N.IsZoomed(h) ? 0 : p.R; p.Brush.Viewbox = p.Brush.Viewport = all; }
         static void Drop(IntPtr h) { Window w = Of(h); var p = w == null ? null : w.GetValue(PaneProperty) as Pane; if (p == null) return; w.ClearValue(PaneProperty); p.R = -1; w.Background = Brushes.Transparent; }   // the theme with square corners: glass again
-        static Window Of(IntPtr h)
+        internal static Window Of(IntPtr h)
         {
             HwndSource s = HwndSource.FromHwnd(h); if (s == null || !s.CheckAccess()) return null; var w = s.RootVisual as Window; if (w != null) return w; Application a = Application.Current; if (a == null || !a.CheckAccess()) return null;   // while a window is being made it is not the root yet
             foreach (Window x in a.Windows) if (new WindowInteropHelper(x).Handle == h) return x; return null;

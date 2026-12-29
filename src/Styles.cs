@@ -11,10 +11,10 @@ namespace Halo
         public string DockForm { get; set; } public int DockPlace { get; set; } public int DockIcon { get; set; } public double DockZoom { get; set; } public bool DockHide { get; set; } public bool DockAll { get; set; }
         public bool Tiling { get; set; } public string Lines { get; set; } public string Open { get; set; } public string Close { get; set; } public int Ms { get; set; }
         public List<string> Off { get; set; } public List<string> Extra { get; set; } public List<string> Left { get; set; } public List<string> Right { get; set; }
-        public string Keys { get; set; } public string Marks { get; set; } public string Rooms { get; set; } public string Clock { get; set; } public string Face { get; set; }   // see Feel
+        public string Keys { get; set; } public string Marks { get; set; } public string Rooms { get; set; } public string Clock { get; set; } public string Face { get; set; } public string Skin { get; set; }   // see Feel
         public DeskStyle()
         {
-            Id = Name = What = ""; Accent = "#8AB4FF"; Tint = Themes.Plain; Glass = 50; Corners = 2; BarHeight = 32; DockForm = "float"; DockIcon = 44; DockZoom = 1.45; DockHide = DockAll = true; Lines = "all"; Open = "genie"; Close = "dock"; Ms = 190; Off = new List<string>(); Extra = new List<string>(); Keys = Marks = Rooms = Clock = "halo"; Face = ""; Left = PlaceSet.Left0.ToList(); Right = PlaceSet.Right0.ToList();
+            Id = Name = What = ""; Accent = "#8AB4FF"; Tint = Themes.Plain; Glass = 50; Corners = 2; BarHeight = 32; DockForm = "float"; DockIcon = 44; DockZoom = 1.45; DockHide = DockAll = true; Lines = "all"; Open = "genie"; Close = "dock"; Ms = 190; Off = new List<string>(); Extra = new List<string>(); Keys = Marks = Rooms = Clock = "halo"; Face = Skin = ""; Left = PlaceSet.Left0.ToList(); Right = PlaceSet.Right0.ToList();
         }
         public DeskStyle Copy() { var s = (DeskStyle)MemberwiseClone(); s.Off = Off.ToList(); s.Extra = Extra.ToList(); s.Left = Left.ToList(); s.Right = Right.ToList(); return s; }
     }
@@ -26,7 +26,7 @@ namespace Halo
         internal static readonly string[] Own = { "bar", "dock", "spaces", "title", "song", "beats", "date", "weather", "layout", "tray", "sound", "network", "battery", "gear", "bell" };
         public static readonly DeskStyle[] All = {
             new DeskStyle { Id = "halo", Name = "Halo", What = "A thin bar at the top, and a dock that comes when you need it" },
-            new DeskStyle { Id = "mac", Name = "macOS style", What = "A floating dock that is always there, with icons that swell under the pointer", Keys = "mac", Marks = "dot", Clock = "end", Face = Faces.Inter, Accent = "#4DA3FF", Tint = "#1E1E22", Glass = 30, BarHeight = 28, DockIcon = 50, DockZoom = 1.65, DockHide = false, DockAll = false, Lines = "off", Off = { "spaces", "weather", "layout", "tray" } }.Order("title,spaces", "tray,battery,sound,network,weather,layout,bell,gear"),
+            new DeskStyle { Id = "mac", Name = "macOS style", What = "A floating dock that is always there, with icons that swell under the pointer", Keys = "mac", Marks = "dot", Clock = "end", Face = Faces.Inter, Skin = "liquid", Accent = "#4DA3FF", Tint = "#1E1E22", Glass = 12, BarHeight = 28, DockIcon = 50, DockZoom = 1.65, DockHide = false, DockAll = false, Lines = "off", Off = { "spaces", "weather", "layout", "tray" } }.Order("title,spaces", "tray,battery,sound,network,weather,layout,bell,gear"),
             new DeskStyle { Id = "win11", Name = "Windows 11 style", What = "One taskbar at the bottom: apps in the middle, the clock at the right", Keys = "win", Marks = "line", Clock = "two", Accent = "#4CC2FF", Tint = "#1C2027", Glass = 60, BarHeight = 50, BarLow = true, DockForm = "bar", DockIcon = 28, DockZoom = 1, DockHide = false, Lines = "off", Open = "bubble", Off = { "title", "layout", "spaces" } }.Order("weather,spaces,title", "tray,layout,network,sound,battery,gear,bell"),
             new DeskStyle { Id = "win10", Name = "Windows 10 style", What = "A straight, dark taskbar with your apps at the left", Keys = "win", Marks = "wide", Clock = "two", Accent = "#4AA0EE", Tint = "#101010", Glass = 85, Corners = 0, BarHeight = 46, BarLow = true, DockForm = "bar", DockPlace = -1, DockIcon = 24, DockZoom = 1, DockHide = false, Lines = "off", Open = "bubble", Ms = 120, Off = { "title", "layout", "spaces", "weather", "song", "beats" } }.Order("spaces,title,weather", "tray,layout,network,sound,battery,gear,bell"),
             new DeskStyle { Id = "ubuntu", Name = "Ubuntu style", What = "The dock stands at the left, a slim bar at the top", Keys = "ubuntu", Marks = "dots", Clock = "plain", Accent = "#F27B50", Tint = "#2C0F22", Glass = 75, BarHeight = 28, DockForm = "left", DockIcon = 44, DockZoom = 1, DockHide = false, Off = { "layout", "tray", "weather", "beats" } }.Order("title,spaces", "tray,weather,layout,network,sound,battery,gear,bell"),
@@ -39,7 +39,7 @@ namespace Halo
         // How it is now, so that you can always go back.
         public static DeskStyle Now()
         {
-            Config k = Config.Now; PlaceSet p = k.Places.Clean(); return new DeskStyle { Id = k.Style ?? "", Name = "Before", Accent = k.Accent, Tint = k.Theme.Tint, Glass = k.Theme.Glass, Corners = k.Theme.Corners, BarHeight = k.BarHeight, BarLow = k.Shell.BarLow, Gap = k.Gap, DockForm = k.Shell.DockForm, DockPlace = p.Dock, DockIcon = k.DockIcon, DockZoom = k.DockZoom, DockHide = k.DockAutoHide, DockAll = k.Shell.DockAll, Tiling = k.Tiling, Lines = k.KeySet.Lines, Open = k.Moves.Open, Close = k.Moves.Close, Ms = k.AnimationMs, Off = Own.Where(x => !Parts.On(x)).ToList(), Extra = k.Shell.Extra.ToList(), Left = p.Left.ToList(), Right = p.Right.ToList(), Keys = Feel.Key, Marks = Feel.Mark, Rooms = Feel.Numbers ? "numbers" : "halo", Clock = Feel.Clock, Face = k.Face.Name };
+            Config k = Config.Now; PlaceSet p = k.Places.Clean(); return new DeskStyle { Id = k.Style ?? "", Name = "Before", Accent = k.Accent, Tint = k.Theme.Tint, Glass = k.Theme.Glass, Corners = k.Theme.Corners, BarHeight = k.BarHeight, BarLow = k.Shell.BarLow, Gap = k.Gap, DockForm = k.Shell.DockForm, DockPlace = p.Dock, DockIcon = k.DockIcon, DockZoom = k.DockZoom, DockHide = k.DockAutoHide, DockAll = k.Shell.DockAll, Tiling = k.Tiling, Lines = k.KeySet.Lines, Open = k.Moves.Open, Close = k.Moves.Close, Ms = k.AnimationMs, Off = Own.Where(x => !Parts.On(x)).ToList(), Extra = k.Shell.Extra.ToList(), Left = p.Left.ToList(), Right = p.Right.ToList(), Keys = Feel.Key, Marks = Feel.Mark, Rooms = Feel.Numbers ? "numbers" : "halo", Clock = Feel.Clock, Face = k.Face.Name, Skin = k.Theme.Skin };
         }
         // Only the settings; Show puts it on the screen.
         public static void Put(DeskStyle s)
@@ -47,7 +47,7 @@ namespace Halo
             Config k = Config.Now; k.FormWas = null; k.Accent = s.Accent; k.Theme.Tint = s.Tint; k.Theme.Glass = s.Glass; k.Theme.Corners = s.Corners; k.BarHeight = s.BarHeight; k.Shell.BarLow = s.BarLow; k.Gap = s.Gap; k.Shell.DockForm = s.DockForm; k.DockIcon = s.DockIcon; k.DockZoom = s.DockZoom; k.DockAutoHide = s.DockHide; k.Shell.DockAll = s.DockAll;
             k.KeySet.Lines = s.Lines; k.Moves.Open = s.Open; k.Moves.Close = s.Close; k.AnimationMs = s.Ms; k.Shell.Extra = BarNew.Keep(s.Extra, k.Shell.Extra); k.Places = new PlaceSet { Left = s.Left.ToList(), Right = s.Right.ToList(), Dock = s.DockPlace };
             foreach (string id in Own.Where(x => !s.Off.Contains(x)).Concat(Own.Where(x => s.Off.Contains(x)))) k.Parts.Set(id, !s.Off.Contains(id));   // on first: one of bar, dock and search always has to stay
-            if (App.Tiler != null && !App.Preview) App.Tiler.SetTiling(s.Tiling); k.Tiling = s.Tiling; k.Style = s.Id; Feel.Put(k, s);
+            if (App.Tiler != null && !App.Preview) App.Tiler.SetTiling(s.Tiling); k.Tiling = s.Tiling; k.Style = s.Id; k.Theme.Skin = SkinArt.Find(s.Skin) == null ? "" : s.Skin; Feel.Put(k, s);
         }
         // The strips of the bar and the dock change, and Windows then sometimes brings windows back that you had put away. They go back at once, and the window you were in stays in front.
         static void Calm()
@@ -75,13 +75,13 @@ namespace Halo
         // ---------------------------------------------------------------- Settings > Personalise > Style
         internal static void Page(SetPage p)
         {
-            var big = new StylePicture { Height = 236 }; string on = Config.Now.Style ?? "halo"; DeskStyle now = Now(); big.S = now; var grid = new SetTiles { Least = 208, Gap = 10 };
+            LookPicture big = LookTabs.Head(p, 0); string on = Config.Now.Style ?? "halo"; DeskStyle now = Now(); var grid = new SetTiles { Least = 208, Gap = 10 };
             foreach (DeskStyle x in All)
             {
                 DeskStyle s = x; FrameworkElement small = Tagged(new StylePicture { S = s, Height = 112 }, s.Id == "halo"); var card = new Border { Child = Ui.Col(small, Ui.T(s.Name, 14, null, true).At(4, 10, 4, 0), SetPaint.Wrap(s.What, 12, SetPaint.Quiet, false).At(4, 3, 4, 4)), Padding = new Thickness(7), CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1.5), BorderBrush = s.Id == on ? (Brush)SetPaint.Accent : SetHalo.Rim, Background = SetHalo.Glass };
-                var tap = new SetTap(card, delegate { Use(s); p.View.Again(); }, 1, 14) { CornerRadius = new CornerRadius(15), BorderThickness = new Thickness(0), Pushes = false }; tap.MouseEnter += delegate { big.S = s; }; tap.MouseLeave += delegate { big.S = now; }; System.Windows.Automation.AutomationProperties.SetName(tap, s.Name); grid.Children.Add(tap);
+                var tap = new SetTap(card, delegate { Use(LookTabs.Kept(s)); p.View.Again(); }, 1, 14) { CornerRadius = new CornerRadius(15), BorderThickness = new Thickness(0), Pushes = false }; tap.MouseEnter += delegate { big.Set(LookTabs.Kept(s)); }; tap.MouseLeave += delegate { big.Set(now); }; System.Windows.Automation.AutomationProperties.SetName(tap, s.Name); grid.Children.Add(tap);
             }
-            p.Children.Add(new Border { Child = big, CornerRadius = new CornerRadius(16), BorderBrush = SetHalo.Rim, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 0, 14) }); p.Children.Add(grid);
+            p.Children.Add(grid); p.Card(p.Switch("\uE790", "Keep my theme and colours", "On: another layout changes only the layout. Off: it brings the look that belongs to it. Turns itself on when you choose a theme or colours", () => Config.Now.Theme.Keep, v => { Config.Now.Theme.Keep = v; p.View.Save(); }));
             Feel.Rows(p); DeskStyle before = Config.Now.StyleBefore; var back = SetTap.Button("Go back", delegate { if (Config.Now.StyleBefore != null) { Use(Config.Now.StyleBefore); p.View.Again(); } }, 0); if (before == null) { back.IsEnabled = false; back.Opacity = 0.4; }
             p.Section("Not what you wanted?"); p.Card(new SetLine("\uE7A7", "Undo the last style", before == null ? "You have not chosen another style yet" : "Everything as it was before you chose it", back), p.Link("Change the parts yourself", "Top bar, dock, colours and borders stay yours to change after choosing a style", "look", "\uE771"));
         }

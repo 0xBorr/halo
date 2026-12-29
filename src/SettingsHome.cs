@@ -5,7 +5,7 @@ namespace Halo
 {
     static partial class SetPages
     {
-        static readonly string[] quick = { "look", "Themes and colours", "look", "Wallpaper and desktop", "look", "Top bar", "look", "Dock", "network", null, "bluetooth", null, "sound", null, "display", null, "apps", null, "power", null, "update", null, "setup", "Get apps" };
+        static readonly string[] quick = { "look", "Style", "look", "Wallpaper and desktop", "look", "Top bar", "look", "Dock", "network", null, "bluetooth", null, "sound", null, "display", null, "apps", null, "power", null, "update", null, "setup", "Get apps" };
         // The start page: the search, and the places people go to most.
         public static void Front(SetPage p)
         {

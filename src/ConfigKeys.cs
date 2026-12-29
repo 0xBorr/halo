@@ -11,7 +11,8 @@ namespace Halo
         public int LinePx { get; set; }        // thickness of that one, 1 to 4
         public bool PeekUnopened { get; set; }     // a preview for apps that are not open. Off; the old name (PeekClosed) started on
         public bool GameToasts { get; set; }     // notifications over full screen games and films
-        public KeySet() { GameToasts = true; InGames = "halo"; Clips = true; Lines = "all"; LinePx = 1; }
+        public bool VolumeGames { get; set; }    // the volume bar over games
+        public KeySet() { GameToasts = VolumeGames = true; InGames = "halo"; Clips = true; Lines = "all"; LinePx = 1; }
         public static readonly string[] Games = { "halo", "none", "windows" }, Where = { "all", "active", "off" };
     }
 }
