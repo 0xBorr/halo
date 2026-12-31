@@ -77,17 +77,29 @@ Every step says what it does, and most can be skipped. Choose your look, clean u
 ## New
 
 <!-- new -->
-**Version 18**
+**Version 19**
 
-- Themes that live: twenty-three of them, such as Halo Light, Silk, Orbit, Liquid Glass, Starlight, Misty Peaks, Bubbles and Northern Lights
-- They move evenly, in step with your screen, and start and stop softly
-- Notifications are ready sooner, and the theme on them moves smoothly
-- Layout, themes and colours are one place now, under Personalise > Style. The examples show your own wallpaper, bar and apps
-- macOS style comes with Liquid Glass
-- The volume bar is a round pill with Halo’s own ring, which fills with the volume, and it wears your living look
-- The volume bar over games can be switched off, and Halo tells you when a game does not let it through
-- Quit completely stops an app at once, also what runs in the background. Save your work in it first
-- An app that you open again right after closing it from the dock stays open
+- A new theme: Red Dragon. Clear black glass, white words and small red lights, with a Chinese dragon faintly in the corner of your panels. Its eye glows, and now and then it blinks
+- Bluetooth: connect and disconnect a device with one button, find devices that Halo missed before, and answer a device that wants to connect in Halo itself
+- A new control panel behind the gear, and you arrange it like widgets on a phone: hold a tile or press the pencil, then drag it, make it larger or smaller, take it away or add another. The sound panel does it too
+- One click in the dock is enough: Halo checks that the app really comes in front
+- Sound and brightness are slim sliders with their name and a colour of their own. In the sound panel your apps fit without scrolling, and sounds of Windows stand behind one line
+- Show more in a long list, such as the networks nearby: the button goes to the bottom and says Show less
+- Pop-ups and panels fade in and out softly again. They used to come and go with a jump, most of all when a second message came
+- A click on a Discord message goes to the channel where it was said, as long as Discord allows it
+- Power saving is cooler and quieter, and leaving it brings your own brightness back softly. Halo can switch to it by itself after a time that you choose
+- Brightness: when a monitor does not listen, one switch lets Halo dim the picture instead
+- Find the pointer: tap Ctrl and Halo’s ring closes in on it. It is off until you switch it on under Accessibility
+- Lighter while you share your screen, so your stream stays smooth
+- Long settings pages are drop-downs now, and so is the news of every version
+- You always see when an update of Halo or Windows waits: on the gear, in the control panel and in the settings
+- The date panel is much shorter: the month stands beside your music. The volume of each app is open right away in the sound panel
+- Liquid Glass and the macOS, Windows and Ubuntu styles follow the real ones more closely
+- Starting, restarting and shutting down are made anew, with clear words about what your PC is doing and how long it takes
+- Before you sign in it is clear what to do: Your PC is ready, press any key or click. That line no longer stands on the screen where you type your PIN
+- Keys wait until Halo is there after signing in, so the Windows key opens the old search far less often
+- Apps open where you left them: the same place, size and screen as last time. Turn it off in Settings, under Windows and workspaces
+- Go on where you left off: after starting the PC, Halo asks whether it may open the apps that were open. It can also do that by itself, or never
 <!-- /new -->
 
 ## Good to know
