@@ -44,7 +44,7 @@ There are two more: a quiet one with only a search bar, and one that shows a lot
 
 ## Themes that live
 
-Twenty-three themes for the glass of the bar, the dock and every panel, such as Liquid Glass, Starlight, Orbit, Misty Peaks and Northern Lights. They fit over every style, move when you use them, and stand still during a game and on battery saver. Rather calm? Choose Plain, or let them never move.
+Twenty-four themes for the glass of the bar, the dock and every panel, such as Liquid Glass, Red Dragon, Starlight, Orbit, Misty Peaks and Northern Lights. They fit over every style, move when you use them, and stand still during a game and on battery saver. Rather calm? Choose Plain, or let them never move.
 
 <p align="center"><img src="docs/themes.png" width="820" alt="Twelve of the themes of Halo"></p>
 
@@ -54,6 +54,7 @@ You find them under **Settings > Personalise > Style**, beside the layouts and t
 
 <img align="right" width="46%" src="docs/personalise.png" alt="Choosing a style in the settings of Halo">
 
+- **A control panel you arrange like widgets on a phone**: hold a tile, then drag it, resize it, remove it or add another
 - **Top bar and dock**: workspaces, weather, music, sound, network and battery, and your apps on every screen
 - **Search**: the Windows key finds apps, files, settings, sums and commands
 - **Settings**: Windows and Halo in one window. Just start typing
