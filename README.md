@@ -81,9 +81,10 @@ Every step says what it does, and most can be skipped. Choose your look, clean u
 
 - A new theme: Red Dragon. Clear black glass, white words and small red lights, with a Chinese dragon faintly in the corner of your panels. Its eye glows, and now and then it blinks
 - Bluetooth: connect and disconnect a device with one button, find devices that Halo missed before, and answer a device that wants to connect in Halo itself
-- A new control panel behind the gear, and you arrange it like widgets on a phone: hold a tile or press the pencil, then drag it, make it larger or smaller, take it away or add another. The sound panel does it too
+- A new control panel behind the gear, and you arrange it like widgets on a phone: hold a tile or press the pencil, then drag it, pull its corner to make it larger or smaller, take it away or add another. You put the sound panel in your own order too
+- Update notifications have a switch on the Updates page. Off means no pop-up, no light on the gear and no line in the control panel
 - One click in the dock is enough: Halo checks that the app really comes in front
-- Sound and brightness are slim sliders with their name and a colour of their own. In the sound panel your apps fit without scrolling, and sounds of Windows stand behind one line
+- Sound and brightness are slim sliders with their name, and each can be half as wide. In the sound panel your apps fit without scrolling, and sounds of Windows stand behind one line
 - Show more in a long list, such as the networks nearby: the button goes to the bottom and says Show less
 - Pop-ups and panels fade in and out softly again. They used to come and go with a jump, most of all when a second message came
 - A click on a Discord message goes to the channel where it was said, as long as Discord allows it

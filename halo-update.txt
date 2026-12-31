@@ -1,12 +1,13 @@
-mVRUqkfm+Mz8buLw96+I4+flpU2xI9y7zrDCNQ4+okm2+PMbldFoQb+xtkiYsEHqVXiwZEJAt6Kjnn+h2nZQpMbit2yYQyRkNOTmkdw/9ojB1Tj6XHu2sM91KjeHipP+B5rUu90HgN9VZJc/FRo892AsR6tdq8NhJwIe0UyZ4lrJC0eB9Eyn3cgfifSJ8HSyKSgtzFH9YnG0V59UrdUmLYO9aSNcCGkChsSFozRiIBnyZ3MnpqdRn0gR6MuMWHF3hyCYhS4k6c6CjiOIZq8mS4oaAl/CsVXr8x7Ebx4i+9zkj66LCXFURvhx+XLN1rtGCj8mK0bbxxIQYbZIeJ+7JrYaNJA+CNEJ0dqSeh3/oeKa24QvOc+AsjRz3gpYbcgriib2PTxOaDNLPew4yU1IUCa1Kxdrt0Byk01uWGHXNyvxz9CPDsPDfAMDvt2ZeP2DKncp7qfsDRmxvl6iVYcPGIiik9828ttAZN/suq9DU3Z/k/QlBzQ27rVfI0AR8ByV
+Es24gAeEPXFZd5N2w+4/1YpRAwPvAB5pPYBCUTkq+LO9hwGK39IulkC24IiJ5x/SQbzdqCgjm32iGCbmfgPFIgRjPwflMgHVJfcs5qHy0j87LtQs6AgxzY4AdrxsVcZn2MWs0R1bj0444FVGR/uLYO9ns0opemcMDMVgPEhsuU6NHnR04i4mJhDK9RdssE6N+1BdYhize8cvIB9nRL/M5LgN6AZTDGrNsHQHWurCHnf/GE5OcM6z01gRt1Y1HJ7ul08Eu0gNKhJN7sqhxjDfhEkOZY3tPgysCQ/dbc5zOa6S1Sb1QbNY/ZW25dGOyTmt2QoJLDUPJMbPPttI24bf7GGUuzyjFVKNJYUUix1KuD2/eWyvKRa+o5KVs7N3UF4wwbIsGtPlMIUFg8Z4XmU7PxN2o8zOMXrF9Qcm4byXuJrpjcwWwEm4/Mp54P0ho5i4Vr/V/CAmrMysZQXjYrq4egBfc2nqZICNUIlP8dbtw4dUD+/S4AmS2aEEtVxJfkCS
 19
 https://raw.githubusercontent.com/0xBorr/Halo/main/files/HaloSetup-19.exe
-2931225537592F228786BFC542562A1217642E19B52956610D7837C7DEDD1FFE
+D8305667E64BE08CB950B93F95B93369E032E5D3B075D83759E9F043AF8C74D7
 A new theme: Red Dragon. Clear black glass, white words and small red lights, with a Chinese dragon faintly in the corner of your panels. Its eye glows, and now and then it blinks
 Bluetooth: connect and disconnect a device with one button, find devices that Halo missed before, and answer a device that wants to connect in Halo itself
-A new control panel behind the gear, and you arrange it like widgets on a phone: hold a tile or press the pencil, then drag it, make it larger or smaller, take it away or add another. The sound panel does it too
+A new control panel behind the gear, and you arrange it like widgets on a phone: hold a tile or press the pencil, then drag it, pull its corner to make it larger or smaller, take it away or add another. You put the sound panel in your own order too
+Update notifications have a switch on the Updates page. Off means no pop-up, no light on the gear and no line in the control panel
 One click in the dock is enough: Halo checks that the app really comes in front
-Sound and brightness are slim sliders with their name and a colour of their own. In the sound panel your apps fit without scrolling, and sounds of Windows stand behind one line
+Sound and brightness are slim sliders with their name, and each can be half as wide. In the sound panel your apps fit without scrolling, and sounds of Windows stand behind one line
 Show more in a long list, such as the networks nearby: the button goes to the bottom and says Show less
 Pop-ups and panels fade in and out softly again. They used to come and go with a jump, most of all when a second message came
 A click on a Discord message goes to the channel where it was said, as long as Discord allows it
