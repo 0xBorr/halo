@@ -21,9 +21,19 @@ namespace Halo
             sign.Foreground = x ? (Brush)SetPaint.Ink : Ui.White; if (Words != null) Say(Words()); else if (on != null) Say(x ? "On" : "Off");
         }
     }
+    // A slim slider: its sign and its name, a thin line and the number. All in one row, or as a tile of half the width with the line below.
+    class Lane2 : Grid
+    {
+        public readonly SetRail Rail; readonly Border sign; readonly TextBlock word, n;
+        public Lane2(string title, string glyph, Brush ink, double at, Action<double> set)
+        {
+            n = Ui.T(Math.Round(at) + "%", 12.5, Ui.B(200, 255, 255, 255), false); n.TextAlignment = TextAlignment.Right; n.VerticalAlignment = VerticalAlignment.Center; var g = Ui.I(glyph, 13); g.VerticalAlignment = VerticalAlignment.Center; sign = new Border { Background = Ui.B(34, 255, 255, 255), Child = g, VerticalAlignment = VerticalAlignment.Center }; word = Ui.T(title, 12.5, null, true); word.VerticalAlignment = VerticalAlignment.Center; word.Margin = new Thickness(8, 0, 0, 0);
+            Rail = new SetRail(0, 100, 1, at, set, null) { Cap = glyph, Fat = 10, Ink = ink, Height = 26, Label = v => n.Text = Math.Round(v) + "%" }; System.Windows.Automation.AutomationProperties.SetName(Rail, title); foreach (double w in new[] { 0.0, 0, 1, 0 }) ColumnDefinitions.Add(new ColumnDefinition { Width = w > 0 ? new GridLength(1, GridUnitType.Star) : GridLength.Auto }); RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto }); foreach (UIElement e in new UIElement[] { sign, word, Rail, n }) Children.Add(e); SetColumn(word, 1); SetColumn(n, 3); ToolTip = SetPaint.Tip(title); Shape(false);
+        }
+        public void Shape(bool half) { double d = half ? 22 : 26; sign.Width = sign.Height = d; sign.CornerRadius = new CornerRadius(d / 2); word.Width = half ? double.NaN : 70; n.Width = half ? 38 : 42; SetRow(Rail, half ? 1 : 0); SetColumn(Rail, half ? 0 : 2); SetColumnSpan(Rail, half ? 4 : 1); Rail.Margin = half ? new Thickness(3, 0, 3, 0) : new Thickness(6, 0, 0, 0); Margin = half ? new Thickness(4, 0, 4, 0) : new Thickness(4, 3, 4, 3); }
+    }
     static class QuickTiles
     {
-        public static readonly Brush Sun = Ui.B(255, 255, 209, 92);
         // A plate of the panel. All of them have the same soft corners.
         public static Border Plate(FrameworkElement e, double pad = 6) { return new Border { Child = e, Background = SetHalo.Glass, BorderBrush = SetHalo.Rim, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(18), Padding = new Thickness(pad) }; }
         // A thick slider with its sign inside, under its name.
@@ -31,12 +41,7 @@ namespace Halo
         {
             rail = new SetRail(0, 100, 1, at, set, null) { Cap = glyph, Height = 32 }; System.Windows.Automation.AutomationProperties.SetName(rail, title); return Plate(Ui.Col(Ui.T(title, 12.5, null, true).At(4, 0, 0, 7), rail), 12);
         }
-        // A slim one: its sign and its name, a thin line in a colour of its own, and the number, all in one row.
-        public static DockPanel Slim(string title, string glyph, Brush ink, double at, Action<double> set, out SetRail rail)
-        {
-            var n = Ui.T(Math.Round(at) + "%", 12.5, Ui.B(200, 255, 255, 255), false); n.Width = 42; n.TextAlignment = TextAlignment.Right; n.VerticalAlignment = VerticalAlignment.Center; var g = Ui.I(glyph, 13); g.Foreground = SetPaint.Ink; g.HorizontalAlignment = HorizontalAlignment.Center; g.VerticalAlignment = VerticalAlignment.Center; var word = Ui.T(title, 12.5, null, true); word.Width = 70; word.VerticalAlignment = VerticalAlignment.Center; var i = Ui.Row(new Border { Width = 26, Height = 26, CornerRadius = new CornerRadius(13), Background = ink, Child = g }, word.At(8, 0, 0, 0)); i.VerticalAlignment = VerticalAlignment.Center; rail = new SetRail(0, 100, 1, at, set, null) { Cap = glyph, Fat = 10, Ink = ink, Height = 26, Label = v => n.Text = Math.Round(v) + "%", Margin = new Thickness(6, 0, 0, 0) }; System.Windows.Automation.AutomationProperties.SetName(rail, title);
-            var d = new DockPanel { Height = 32, Margin = new Thickness(4, 0, 4, 0), ToolTip = SetPaint.Tip(title) }; DockPanel.SetDock(i, System.Windows.Controls.Dock.Left); DockPanel.SetDock(n, System.Windows.Controls.Dock.Right); d.Children.Add(i); d.Children.Add(n); d.Children.Add(rail); return d;
-        }
+        public static Lane2 Slim(string title, string glyph, Brush ink, double at, Action<double> set, out SetRail rail) { var l = new Lane2(title, glyph, ink, at, set); rail = l.Rail; return l; }
         public static Grid Two(FrameworkElement a, FrameworkElement b) { var g = new Grid { Margin = new Thickness(0, 0, 0, 10) }; g.ColumnDefinitions.Add(new ColumnDefinition()); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) }); g.ColumnDefinitions.Add(new ColumnDefinition()); Grid.SetColumn(b, 2); g.Children.Add(a); g.Children.Add(b); return g; }
     }
 }

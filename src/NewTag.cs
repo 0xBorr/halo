@@ -33,6 +33,7 @@ namespace Halo
             if (Toast.Own(new Note { App = "Halo", Title = l.Count == 1 ? "Windows has an update" : "Windows has " + l.Count + " updates", Text = "Click to see and install " + (l.Count == 1 ? "it" : "them"), At = DateTime.Now, Go = () => SettingsHub.Open("update") })) { u.ToldWindows = sig; Config.Save(); }
         }
         // Something waits, also when you have seen it already.
+        public static bool Mute { get { return !App.Preview && !Config.Now.Updates.Tell; } }   // switched off on the Updates page: no pop-up, no light on the gear, no line in the panels. The tag beside Updates in the settings stays
         public static bool Any { get { return App.Preview || Release.Known != null && Release.Known.Number > Release.Number || Windows > 0; } }
         internal static string Line(int halo, int windows) { string w = windows == 1 ? "1 Windows update" : windows + " Windows updates"; return halo > 0 ? "Halo " + halo + " is ready" + (windows > 0 ? ", and " + w : "") : windows > 0 ? w + (windows == 1 ? " is waiting" : " are waiting") : ""; }
         // A clear line with a button, for the start page of the settings and the control panel. It is there as long as something waits.
@@ -40,12 +41,12 @@ namespace Halo
         {
             var t = Ui.T("", 13, null, true); t.VerticalAlignment = VerticalAlignment.Center; t.TextWrapping = TextWrapping.Wrap; t.Margin = new Thickness(0, 0, 8, 0); var d = new DockPanel(); var b = SetTap.Button("Update", go, 1); DockPanel.SetDock(b, System.Windows.Controls.Dock.Right); var i = SetPaint.Icon("\uE895", 15, SetPaint.Accent).At(4, 0, 10, 0); DockPanel.SetDock(i, System.Windows.Controls.Dock.Left); d.Children.Add(b); d.Children.Add(i); d.Children.Add(t);
             var x = new Border { Child = d, Padding = new Thickness(10, 8, 8, 8), CornerRadius = new CornerRadius(16), Background = SetHalo.Lit(), BorderBrush = SetHalo.Rim, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 0, 10) };
-            Action draw = delegate { string s = App.Preview ? Line(Release.Number + 1, 2) : Line(Release.Known != null && Release.Known.Number > Release.Number ? Release.Known.Number : 0, Windows); t.Text = s; x.Visibility = s == "" ? Visibility.Collapsed : Visibility.Visible; }; draw(); x.Loaded += delegate { Changed -= draw; Changed += draw; draw(); }; x.Unloaded += delegate { Changed -= draw; }; return x;
+            Action draw = delegate { string s = App.Preview ? Line(Release.Number + 1, 2) : Line(Release.Known != null && Release.Known.Number > Release.Number ? Release.Known.Number : 0, Windows); t.Text = s; x.Visibility = s == "" || Mute ? Visibility.Collapsed : Visibility.Visible; }; draw(); x.Loaded += delegate { Changed -= draw; Changed += draw; draw(); }; x.Unloaded += delegate { Changed -= draw; }; return x;
         }
         // A small light on the gear in the bar.
         public static FrameworkElement Dot(FrameworkElement on)
         {
-            var g = new Grid(); g.Children.Add(on); var e = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, Fill = Ui.AccentB, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -1, -3, 0), IsHitTestVisible = false }; g.Children.Add(e); Action draw = delegate { e.Visibility = Any && !App.Preview ? Visibility.Visible : Visibility.Collapsed; }; draw(); g.Loaded += delegate { Changed -= draw; Changed += draw; draw(); }; g.Unloaded += delegate { Changed -= draw; }; return g;
+            var g = new Grid(); g.Children.Add(on); var e = new System.Windows.Shapes.Ellipse { Width = 7, Height = 7, Fill = Ui.AccentB, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -1, -3, 0), IsHitTestVisible = false }; g.Children.Add(e); Action draw = delegate { e.Visibility = Any && !App.Preview && !Mute ? Visibility.Visible : Visibility.Collapsed; }; draw(); g.Loaded += delegate { Changed -= draw; Changed += draw; draw(); }; g.Unloaded += delegate { Changed -= draw; }; return g;
         }
         public static FrameworkElement Make()
         {

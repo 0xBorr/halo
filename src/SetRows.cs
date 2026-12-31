@@ -435,6 +435,7 @@
             "update|Updates|Halo and Windows, both with one button",
             "update|Halo|",
             "update|Status|Nothing is waiting, as far as Windows knew at its last check",
+            "update|Update notifications|The pop-up, the light on the gear and the line in the control panel. Off: you only see it here",
             "update|What is new|Every version, the newest first",
             "update|Show 5 more|",
             "update|Last check|",

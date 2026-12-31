@@ -53,7 +53,7 @@ namespace Halo
         internal static void Fresh()
         {
             var u = Config.Now.Updates; if (u.Ran > Number) { u.Ran = Number; u.Told = Math.Min(u.Told, Number); u.SeenHalo = Math.Min(u.SeenHalo, Number); Config.Save(); return; }   // a trial version with a higher number ran here: forget that number, or the real one would never be announced
-            if (u.Ran == Number) return; bool first = u.Ran == 0 && !System.IO.File.Exists(Path.Combine(Config.Dir, "halo.json.day")); u.Ran = Number; Config.Save(); if (first) return;
+            if (u.Ran == Number) return; bool first = u.Ran == 0 && !System.IO.File.Exists(Path.Combine(Config.Dir, "halo.json.day")); u.Ran = Number; Config.Save(); if (first || !u.Tell) return;
             Toast.Own(new Note { App = "Halo", Title = "Halo is now version " + Number, Text = "Click to see what changed", At = DateTime.Now, Go = () => SettingsHub.Open("update") });
         }
         public static News Known;   // found by itself, shown on the Updates page

@@ -32,6 +32,8 @@ namespace Halo
         }
         static void With(Action a) { var sys = SetSystem.Now; var cfg = Config.Now; bool sync = SetView.Sync; try { SetSystem.Now = new Fake(); Config.Now = Sample("#8AB4FF"); Config.Now.MusicApps = new List<string> { "auroraplayer" }; SetView.Sync = true; Invent(); a(); } finally { SetSystem.Now = sys; Config.Now = cfg; SetView.Sync = sync; } }
         public static void Quick(Bar b) { With(() => QuickSettings.Toggle(b, 1600)); }
+        // The control panel in another look: the theme and its accent.
+        public static void QuickIn(Bar b, string skin, string accent) { With(() => { Config.Now.Accent = accent; Config.Now.Theme.Skin = skin; Config.Now.Panels.Gear = "net:2,blue:2,quiet:1,dark:1,night:1,shot:1,tiling:2,lock:2,sound:2,bright:2,power:2,snap:0,effects:0,places:0"; PanelParts.EditNext = true; try { QuickSettings.Toggle(b, 1600); } finally { PanelParts.EditNext = false; } }); }
         public static void QuickEdit(Bar b) { PanelParts.EditNext = true; try { With(() => QuickSettings.Toggle(b, 1600)); } finally { PanelParts.EditNext = false; } }
         public static void Mixer(Bar b) { Track was = Media.Now; try { Media.Now = null; With(() => AudioPanel.Toggle(b, 1600)); } finally { Media.Now = was; } }
         public static void About() { With(() => { var v = new AboutView(); v.Fill(SetData.Pc(), SetData.Screens(), 0.44); var back = new Border { Width = AboutView.W, Height = AboutView.H, Background = Ui.B(225, 20, 22, 29), Child = v }; App.Shoot(back, AboutView.W, AboutView.H, "about"); }); }

@@ -91,7 +91,7 @@ namespace Halo
             new SetSub("account", "Sign-in options", "\uE8D7", "The ways to get into this PC", "PIN,Password", SetPages.SignInPage),
             new SetSub("account", "Other users", "\uE716", "Who else has an account on this PC", "", SetPages.PeoplePage),
 
-            new SetSub("update", "", "", "", "Updates,Halo,Status,What is new,Last check,Last installed,Paused until,History", SetPages.Updates),
+            new SetSub("update", "", "", "", "Updates,Halo,Status,Update notifications,What is new,Last check,Last installed,Paused until,History", SetPages.Updates),
             new SetSub("system", "", "", "", "Name,Processor,Graphics card,Memory,System,Built on,Running for,Storage,Size of Downloads,Recycle bin,Rename this PC", SetPages.System),
             new SetSub("system", "Recovery", "\uE777", "Go back, repair or start over", "Reset this PC,Restart into the repair options", SetPages.RepairPage),
             new SetSub("setup", "Get apps", "\uE896", "Ready-made sets, or one at a time", "Install step by step,Find an app,Kind of app,Home,Gaming,School,Work,Creative,Developer,Private", SetPages.GetApps),
