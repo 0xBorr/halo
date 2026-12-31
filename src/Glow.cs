@@ -90,7 +90,7 @@ namespace HaloGlow
             }
             void Constants(IntPtr buffer, float[] v) { GCHandle h = GCHandle.Alloc(v, GCHandleType.Pinned); try { F<DUpdate>(ctx, 48)(ctx, buffer, 0, IntPtr.Zero, h.AddrOfPinnedObject(), 0, 0); } finally { h.Free(); } }
 
-            public const int Values = 56;   // numbers in the shader's constant block
+            public const int Values = 60;   // numbers in the shader's constant block
             public struct Sign { public float X, Y, Size, Kind; }
             readonly IntPtr[] a1 = new IntPtr[1], a2 = new IntPtr[2], none2 = new IntPtr[2]; readonly float[] view = new float[6], k4 = new float[4]; static readonly float[] clear = new float[4];
             public void Draw(IntPtr target, int w, int h, float[] v, Tex words, Tex name, List<Sign> signs, float strength, float time)

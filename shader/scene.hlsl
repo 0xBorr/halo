@@ -10,6 +10,7 @@ cbuffer C : register(b0)
     float4 c0, c1, c2, c3;   // sky: top (a: aurora), middle (a: stars), low, glow at the horizon
     float4 box[3];
     float4 E;   // how dark everything is, how far the ring has shrunk, how dark the sky is
+    float4 P;   // the part of the ring that is lit, from the top clockwise (below 0: all of it, the way it always was), its turn, a wave of light running outwards, a line of light through the middle
 }
 cbuffer I : register(b1) { float4 K; }   // a weather sign: kind, time, strength, pixels
 Texture2D T : register(t0); Texture2D N : register(t1); SamplerState L : register(s0);
@@ -60,15 +61,19 @@ float3 sky(float2 p, float hz, float t, float R, float frost, float soft, bool w
     }
     c *= 1 - E.z;
     // the ring: a line of living light with a spark that travels along it
-    float ang = atan2(p.y, p.x), sp = -.9 + t * .16, back = frac((sp - ang) / 6.2832); float2 way = p / max(l, .001);
+    bool count = P.x >= 0; float ang = atan2(p.y, p.x), sp = count ? P.y - 1.5708 + P.x * 6.2832 : -.9 + t * .16, back = frac((sp - ang) / 6.2832); float2 way = p / max(l, .001);
     float beyond = max(0, abs(frac((ang + .9) / 6.2832 + .5) - .5) * 6.2832 - A.x * 3.3) * min(l, 1.2), drawn = smoothstep(0, .12, A.x);   // while it is being drawn: how far past its end
+    if (count) { float aa = frac((ang + 1.5708 - P.y) / 6.2832); beyond = aa > P.x ? min(aa - P.x, 1 - aa) * 6.2832 * min(l, 1.2) : 0; }
     float wob = (vn(way * 2.6 + float2(20, t * .35)) - .5) * .006, d1 = l - R + wob, ad = sqrt(d1 * d1 + beyond * beyond);
     float side = saturate(dot(way, float2(.622, .783)) * .5 + .5); float3 tone1 = lerp(float3(.80, .90, 1), float3(1, .66, .46), smoothstep(.55, 1, side)); tone1 = lerp(tone1, float3(.62, .66, 1), smoothstep(.45, 0, side) * .5);
     float near_ = exp(-ad * 5), live = .72 + .28 * vn(way * 4.2 + t * .4) + 1.5 * exp(-min(back * 9, (1 - back) * 70)) * near_ * near_;
-    float core = exp(-ad * ad / (px * px * 5 * (1 + soft * soft))) / (1 + soft * .22), glow = .0105 / (ad + .010 + soft * .0022) * exp(-ad * 3.1), wide = exp(-ad * 3.4) * .07;
+    float core = exp(-ad * ad / (px * px * (count ? 16 : 5) * (1 + soft * soft))) / (1 + soft * .22), glow = .0105 / (ad + .010 + soft * .0022) * exp(-ad * 3.1), wide = exp(-ad * 3.4) * .07;
     c += drawn * live * tone1 * (core * 1.5 + glow * .62 + wide);
+    if (count) { c *= 1 - .20 * smoothstep(R, R - .3, l) * drawn; c += drawn * lerp(c2.rgb, 1, .55) * (exp(-d1 * d1 / (px * px * 9)) * .15 + .0011 / (abs(d1) + .012)); }   // the way it still has to go
     float2 s0 = float2(cos(sp), sin(sp)) * R; float sd = length(p - s0);
     c += smoothstep(.1, .8, A.x) * float3(.92, .96, 1) * (exp(-sd * sd * 2600) * 1.6 + .0035 / (sd * sd + .0035) * .32 * exp(-sd * 5) + exp(-abs(p.y - s0.y) * 300) * exp(-abs(p.x - s0.x) * 9) * .25);
+    if (P.z > 0 && P.z < 1) { float at_ = l - lerp(.1, S.w + .5, P.z); c += sq(1 - P.z) * (exp(-at_ * at_ * 90) * .20 + exp(-at_ * at_ * 1600) * .55) * float3(.66, .80, 1); }
+    if (P.w > 0) c += P.w * (float3(.90, .95, 1) * exp(-abs(p.y) * (1 - .4 * exp(-abs(p.x) * 6)) * 210) * exp(-abs(p.x) * 1.5) * 1.8 + float3(.55, .68, 1) * exp(-abs(p.y) * 14) * exp(-abs(p.x) * 2.2) * .16);
     c *= lerp(1, .74, smoothstep(R, R - .55, l) * (1 - A.y));   // quiet inside: the time stands here
     // two mountain ranges in the haze
     float m1 = hz - .035 - .20 * pow(ridge(p.x * .8 + M.x * .5, 3.1), 1.6) * smoothstep(.1, 1.3, abs(p.x) + .35), m2 = hz - .008 - .16 * pow(ridge(p.x * 1.2 + M.x, 11.7), 1.7) * smoothstep(.25, 1.5, abs(p.x) + .25);

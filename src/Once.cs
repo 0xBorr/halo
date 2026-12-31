@@ -2,7 +2,7 @@ using System; using System.IO; using System.Runtime.InteropServices; using Micro
 namespace Halo
 {
     // Small things of Windows that Halo sets once and gives back when it goes.
-    public class OnceSet { public bool Sonar { get; set; } public bool SonarWas { get; set; } }
+    public class OnceSet { public bool Sonar { get; set; } public bool SonarWas { get; set; } public bool Find { get; set; } public bool Own { get; set; } }
     public partial class Config { OnceSet once; public OnceSet Once { get { return once ?? (once = new OnceSet()); } set { once = value; } } }
     static class Once
     {
@@ -11,7 +11,7 @@ namespace Halo
         {
             if (App.Preview) return; OnceSet o = Config.Now.Once;
             // the circles around the pointer when Ctrl is pressed: off, until somebody switches them on in the settings
-            if (!o.Sonar) { int on; if (Get(0x101C, 0, out on, 0)) { o.SonarWas = on != 0; o.Sonar = true; if (on != 0) Set(0x101D, 0, IntPtr.Zero, 3); Config.Save(); } }
+            if (!o.Sonar) { int on; if (Get(0x101C, 0, out on, 0)) { o.SonarWas = on != 0; o.Sonar = true; if (on != 0) Set(0x101D, 0, IntPtr.Zero, 3); Config.Save(); } } PointerRing.Begin();
             System.Threading.Tasks.Task.Run(new Action(NoGame));
         }
         // Windows keeps a list of programs that it takes for games. Halo is none. Only entries with the path of this very program go.

@@ -84,7 +84,7 @@ namespace Halo
         {
             var v = new DrawingVisual(); RenderOptions.SetBitmapScalingMode(v, BitmapScalingMode.HighQuality);
             using (DrawingContext c = v.RenderOpen()) { c.PushTransform(new ScaleTransform(px / 100.0, px / 100.0)); c.DrawDrawing(d); }
-            var r = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32); r.Render(v); var raw = new byte[px * px * 4]; r.CopyPixels(raw, px * 4, 0);
+            var r = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32); r.Render(v); Hush.Here(); var raw = new byte[px * px * 4]; r.CopyPixels(raw, px * 4, 0);
             var b = BitmapSource.Create(px, px, 96, 96, PixelFormats.Pbgra32, null, raw, px * 4); b.Freeze(); return b;
         }
 

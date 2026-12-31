@@ -33,14 +33,15 @@ namespace Halo
         internal static bool Real(byte flag, byte percent) { return (flag & 128) == 0 && flag != 255 && percent <= 100; }
         static void Look()
         {
-            POWER p; bool ok = GetSystemPowerStatus(out p); has = ok && Real(p.Flag, p.Percent); battery = has && p.Ac == 0; bool now = Decide(Config.Now.Laptop.When, battery, ok && p.Saver == 1); if (now == saving) return; saving = now; if (!begun) return;
+            POWER p; bool ok = GetSystemPowerStatus(out p); has = ok && Real(p.Flag, p.Percent); battery = has && p.Ac == 0; bool now = Decide(Config.Now.Laptop.When, battery, ok && p.Saver == 1 || tight) || ShareWatch.Live; if (now == saving) return; saving = now; if (!begun) return;
             Log.Write(now ? "economical: on" : "economical: off"); Action a = Changed; if (a != null && ui != null) ui.BeginInvoke(new Action(delegate { foreach (Action x in a.GetInvocationList()) try { x(); } catch (Exception e) { Log.Write("economical: " + e.Message); } }));
         }
         // Once, on the UI thread, after the settings were read.
         public static void Begin()
         {
-            if (App.Preview || begun) return; Look(); begun = true; ui = Dispatcher.CurrentDispatcher; SystemEvents.PowerModeChanged += delegate(object s, PowerModeChangedEventArgs e) { if (e.Mode == PowerModes.Suspend) return; bool was = battery; Look(); if (was != battery) Swap(); }; Swap();
+            if (App.Preview || begun) return; tight = HaloPlans.Current == 0; Look(); begun = true; ui = Dispatcher.CurrentDispatcher; SystemEvents.PowerModeChanged += delegate(object s, PowerModeChangedEventArgs e) { if (e.Mode == PowerModes.Suspend) return; bool was = battery; Look(); if (was != battery) Swap(); }; Swap();
         }
+        static volatile bool tight; public static void Weigh() { if (App.Preview || !begun) return; tight = HaloPlans.Current == 0; Look(); }   // the power mode changed, or the screen is shared
         public static void Again() { if (App.Preview) return; Look(); Swap(); }   // a setting changed
         // The power mode goes along when the user wants that. What was chosen by hand in the meantime wins.
         internal static int Next(bool wants, bool onBattery, int now, ref int before)

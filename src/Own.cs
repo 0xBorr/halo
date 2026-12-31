@@ -105,21 +105,22 @@ namespace Halo
             Windows.Foundation.TypedEventHandler<DeviceWatcher, DeviceInformationUpdate> changed = (s, d) => { object c; if (!d.Properties.TryGetValue(Link, out c) || !(c is bool)) return; lock (got) { BlueSeen b; if (!got.TryGetValue(d.Id, out b) || b.On == (bool)c) return; b.On = (bool)c; } tell(false); };
             var off = new[] { Media.On(w, "Added", added), Media.On(w, "Updated", changed), Media.On(w, "Removed", gone), Media.On(w, "EnumerationCompleted", done) }; w.Start(); return delegate { try { if (w.Status == DeviceWatcherStatus.Started || w.Status == DeviceWatcherStatus.EnumerationCompleted) w.Stop(); foreach (Action a in off) a(); } catch (Exception) { } };
         }
-        // Tells about every new device in the room until it is stopped.
+        // Tells about every new device in the room until it is stopped. Many tell their name only a moment later.
         public static Action Look(Action<BlueSeen> found)
         {
-            DeviceWatcher w = DeviceInformation.CreateWatcher(Query("False"), new[] { Link }, DeviceInformationKind.AssociationEndpoint); Windows.Foundation.TypedEventHandler<DeviceWatcher, DeviceInformation> added = (s, d) => { if (!string.IsNullOrEmpty(d.Name)) found(Make(d)); }; Windows.Foundation.TypedEventHandler<DeviceWatcher, DeviceInformationUpdate> changed = (s, d) => { }; Action off1 = Media.On(w, "Added", added), off2 = Media.On(w, "Updated", changed); w.Start();
+            DeviceWatcher w = DeviceInformation.CreateWatcher(Query("False"), new[] { Link }, DeviceInformationKind.AssociationEndpoint); var all = new Dictionary<string, DeviceInformation>(); Windows.Foundation.TypedEventHandler<DeviceWatcher, DeviceInformation> added = (s, d) => { lock (all) all[d.Id] = d; if (!string.IsNullOrEmpty(d.Name)) found(Make(d)); }; Windows.Foundation.TypedEventHandler<DeviceWatcher, DeviceInformationUpdate> changed = (s, u) => { DeviceInformation d; bool named; lock (all) { if (!all.TryGetValue(u.Id, out d)) return; named = !string.IsNullOrEmpty(d.Name); d.Update(u); } if (!named && !string.IsNullOrEmpty(d.Name)) found(Make(d)); }; Action off1 = Media.On(w, "Added", added), off2 = Media.On(w, "Updated", changed); w.Start();
             return delegate { try { if (w.Status == DeviceWatcherStatus.Started || w.Status == DeviceWatcherStatus.EnumerationCompleted) w.Stop(); off1(); off2(); } catch (Exception) { } };
         }
         // code: shows a number; for "does it match" it answers later through the action. Answers null when it worked, else why not.
-        public static string Pair(BlueSeen b, Action<string, Action<bool>> code)
+        public static string Pair(BlueSeen b, Action<string, Action<bool>> code, Action<Action<string>> type = null)
         {
             var c = b.Info.Pairing.Custom; Windows.Foundation.TypedEventHandler<DeviceInformationCustomPairing, DevicePairingRequestedEventArgs> ask = (s, e) =>
             {
                 if (e.PairingKind == DevicePairingKinds.ConfirmOnly) { e.Accept(); return; } if (e.PairingKind == DevicePairingKinds.DisplayPin) { code(e.Pin, null); e.Accept(); return; }
+                if (e.PairingKind == DevicePairingKinds.ProvidePin && type != null) { var hold = e.GetDeferral(); int one = 0; type(pin => { if (Interlocked.Exchange(ref one, 1) != 0) return; if (!string.IsNullOrEmpty(pin)) e.Accept(pin); hold.Complete(); }); return; }
                 if (e.PairingKind == DevicePairingKinds.ConfirmPinMatch) { var wait = e.GetDeferral(); int once = 0; code(e.Pin, yes => { if (Interlocked.Exchange(ref once, 1) != 0) return; if (yes) e.Accept(); wait.Complete(); }); }
             };
-            Action off = Media.On(c, "PairingRequested", ask); try { var r = Get(c.PairAsync(DevicePairingKinds.ConfirmOnly | DevicePairingKinds.DisplayPin | DevicePairingKinds.ConfirmPinMatch), 60000); return r.Status == DevicePairingResultStatus.Paired || r.Status == DevicePairingResultStatus.AlreadyPaired ? null : Why(r.Status); } finally { off(); }
+            Action off = Media.On(c, "PairingRequested", ask); BlueAsk.Mine = true; try { var r = Get(c.PairAsync(DevicePairingKinds.ConfirmOnly | DevicePairingKinds.DisplayPin | DevicePairingKinds.ConfirmPinMatch | (type == null ? DevicePairingKinds.None : DevicePairingKinds.ProvidePin)), 60000); return r.Status == DevicePairingResultStatus.Paired || r.Status == DevicePairingResultStatus.AlreadyPaired ? null : Why(r.Status); } finally { off(); BlueAsk.Mine = false; }
         }
         internal static string Why(DevicePairingResultStatus s)
         {

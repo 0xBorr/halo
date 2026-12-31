@@ -14,7 +14,7 @@ namespace Halo
         {
             bool can = Release.Feed != "", restart = false, asked = false, looking = false, fetching = false; Release.News ready = Release.Known; List<string> wait = null; int left = 0; string note = null, winNote = null; Action news = null;
             var go = SetTap.Button("Check now", null, 1); var get = SetTap.Button("Update Halo", null, 1); var put = SetTap.Button("Install", null, 1);
-            var top = new SetLine("\uE895", "Updates", " ", go); var halo = new SetLine(new Border { Width = 22, Child = new Logo(20), VerticalAlignment = VerticalAlignment.Center }, "Halo", " ", get); var win = new SetLine("\uE782", "Windows", " ", put) { Key = "Status" }; p.Card(top); p.Card(halo, win); var queue = p.Card(); queue.Visibility = Visibility.Collapsed;
+            var top = new SetLine("\uE895", "Updates", " ", go); var halo = new SetLine(new Border { Width = 22, Child = new Logo(20), VerticalAlignment = VerticalAlignment.Center }, "Halo", " ", get); var win = new SetLine("\uE770", "Windows", " ", put) { Key = "Status" }; p.Card(top); p.Card(halo, win); var queue = p.Card(); queue.Visibility = Visibility.Collapsed;
             Action draw = delegate
             {
                 bool h = ready != null, w = wait != null && wait.Count > 0; if (!App.Preview) { if (asked && !installing) NewTag.Tell(wait); NewTag.Read(); } top.Title.Text = looking ? "Checking\u2026" : restart ? "Your PC wants to restart" : h || w ? "There is something new" : asked ? "Everything is up to date" : "Updates"; top.Say(looking ? "Windows can take a minute" : "Halo and Windows, both with one button"); go.Opacity = looking ? 0.45 : 1; go.IsHitTestVisible = !looking;
@@ -37,8 +37,8 @@ namespace Halo
             };
             put.Go = delegate { if (!App.Preview && !looking) UpdateStart(p, win, again); };
 
-            p.Section("What is new in Halo"); var told = p.Card(); news = delegate { p.Forget(told); p.Fill(told, NewsRows(Story(), ready, Release.Number)); }; news();
-            p.Section("Windows"); var facts = p.Card(); p.Wait(facts, 2); var past = p.Card(); p.Wait(past, 1); draw();
+            var told = p.Card(); bool wide = false; news = delegate { p.Forget(told); var all = new SetFold("\uE946", "What is new in Halo", "Every version, the newest first", NewsRows(Story(), ready, Release.Number).ToArray()); all.Head.Key = "What is new"; all.Open(wide); all.Head.Tap += delegate { wide = all.Opened; }; p.Fill(told, new UIElement[] { all }); }; news();
+             var facts = p.Card(); p.Wait(facts, 2); var past = p.Card(); p.Wait(past, 1); draw();
             Get(p, facts, "Last check", SetMore.Update, u =>
             {
                 restart = u.Restart; draw(); Put(p, facts, new UIElement[] { Fact("\uE823", "Last check", null, Day(u.Checked), null), Fact("\uE73E", "Last installed", null, Day(u.Installed), null), u.Paused == null ? null : Fact("\uE769", "Paused until", null, Day(u.Paused), null) });
@@ -51,7 +51,7 @@ namespace Halo
         internal static List<UIElement> NewsRows(IList<Release.News> all, Release.News ready, int now)
         {
             var l = new List<Release.News>(all ?? new List<Release.News>()); l.RemoveAll(x => x == null); if (ready != null && !l.Exists(x => x.Number == ready.Number)) l.Insert(0, ready); var o = new List<UIElement>(); if (l.Count == 0) { o.Add(new SetLine("\uE946", "What is new", "After an update you can read here what changed", null)); return o; }
-            foreach (Release.News n in l.OrderByDescending(x => x.Number).Take(20)) { var f = new SetFold(n.Number > now ? "\uE896" : "\uE73E", "Version " + n.Number, n.Number > now ? "Ready to install" : n.Number == now ? "The one you have now" : null, (n.What ?? new string[0]).Select(w => (UIElement)new SetLine(null, w, null, null) { MinHeight = 38 }).ToArray()); if (o.Count == 0) { f.Head.Key = "What is new"; f.Open(true); } o.Add(f); } return o;
+            foreach (Release.News n in l.OrderByDescending(x => x.Number).Take(20)) { var f = new SetFold(n.Number > now ? "\uE896" : "\uE73E", "Version " + n.Number, n.Number > now ? "Ready to install" : n.Number == now ? "The one you have now" : null, (n.What ?? new string[0]).Select(w => (UIElement)new SetLine(null, w, null, null) { MinHeight = 38 }).ToArray()); if (o.Count == 0) f.Open(true); o.Add(f); } return o;
         }
     }
 }

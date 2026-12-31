@@ -71,11 +71,11 @@ namespace Halo
     // The volumes of the other apps, folded in until you ask for them. Folded in it does nothing.
     class MixerFold : Border
     {
-        static bool open; readonly MixerCard card; readonly TextBlock arrow = Ui.I("\uE70D", 10); readonly Action fit; bool on; readonly RotateTransform turn = new RotateTransform();
+        static bool open = true; readonly MixerCard card; readonly TextBlock arrow = Ui.I("\uE70D", 10); readonly Action fit; bool on; readonly RotateTransform turn = new RotateTransform();
         public MixerFold(double most, Action refit)
         {
             fit = refit; card = new MixerCard(most, refit) { Skip = v => Media.Now != null && Media.Now.AppId.IndexOf(v.Key, StringComparison.OrdinalIgnoreCase) >= 0 }; arrow.Foreground = Ui.Dim; arrow.RenderTransform = turn; arrow.RenderTransformOrigin = new Point(0.5, 0.5); arrow.VerticalAlignment = VerticalAlignment.Center;
-            var row = new DockPanel(); DockPanel.SetDock(arrow, Edge.Right); row.Children.Add(arrow); row.Children.Add(Ui.T("Volume of other apps", 13, Ui.Dim, false)); var head = new SetTap(row, () => { Open(!open); }, 1, 24) { Padding = new Thickness(16, 7, 14, 8) }; Child = Ui.Col(head, card.View); card.View.Margin = new Thickness(0, 4, 0, 10); Paint(false);
+            var row = new DockPanel(); DockPanel.SetDock(arrow, Edge.Right); row.Children.Add(arrow); row.Children.Add(Ui.T("Volume per app", 13, null, true)); var head = new SetTap(row, () => { Open(!open); }, 1, 24) { Padding = new Thickness(16, 7, 14, 8) }; Child = Ui.Col(head, card.View); card.View.Margin = new Thickness(0, 4, 0, 10); Paint(false);
         }
         public void Begin() { on = true; if (open) card.Begin(); } public void End() { on = false; card.End(); }
         internal void Open(bool to) { open = to; Paint(true); if (on) if (open) card.Begin(); else card.End(); if (fit != null) fit(); }

@@ -42,7 +42,7 @@ namespace Halo
             try
             {
                 if (App.Preview || App.Leaving || App.Tiler.Mons.Count == 0 || Flyout.Open is NotifyFlyout) return; Mon m = App.Tiler.Mons.Find(a => a.Primary) ?? App.Tiler.Mons[0];
-                foreach (Note a in Choose(fresh, Config.Now.HaloToasts, Config.Now.Quiet, Shy(m), DateTime.Now)) { while (up.Count(t => !t.leaving) >= 3) up.First(t => !t.leaving).Leave(false); var one = new Toast(m, a); up.Add(one); one.Enter(); } Stack();
+                KeepTyping.Guard(); foreach (Note a in Choose(fresh, Config.Now.HaloToasts, Config.Now.Quiet, Shy(m), DateTime.Now)) { while (up.Count(t => !t.leaving) >= 3) up.First(t => !t.leaving).Leave(false); var one = new Toast(m, a); up.Add(one); one.Enter(); } Stack();
             }
             catch (Exception e) { Log.Write("pop-up: " + e.GetType().Name); }
         }
@@ -74,16 +74,16 @@ namespace Halo
             MouseEnter += delegate { held = true; Clocks.To(x0, 1, 130); Clocks.To(time, 0, 130); }; MouseLeave += delegate { if (!drag) held = false; Clocks.To(x0, 0, 160); Clocks.To(time, 1, 160); }; Cursor = Cursors.Hand; x0.Cursor = Cursors.Arrow;
             bool down = false; MouseLeftButtonDown += delegate { down = true; N.GetCursorPos(out grab); CaptureMouse(); };
             MouseMove += delegate { if (!down || leaving) return; POINT p; N.GetCursorPos(out p); if (!drag && Math.Abs(p.X - grab.X) < Px(6)) return; drag = true; int d = p.X - grab.X; x.X = x.Goal + (d > 0 ? d : d * 0.15); x.V = 0; Put(); };
-            MouseLeftButtonUp += delegate { if (!down) return; bool was = drag; down = drag = false; ReleaseMouseCapture(); if (leaving) return; if (was) { if (x.X - x.Goal > Px(90)) Leave(true); else { held = IsMouseOver; Go(); } return; } if (n.Go != null) n.Go(); else if (Notify.CanOpen(n)) { Notify.Go(n); Notify.Dismiss(new[] { n }); } Leave(false); };
+            MouseLeftButtonUp += delegate { if (!down) return; bool was = drag; down = drag = false; ReleaseMouseCapture(); if (leaving) return; if (was) { if (x.X - x.Goal > Px(90)) Leave(true); else { held = IsMouseOver; Go(); } return; } if (n.Go != null) n.Go(); else if (Notify.CanOpen(n)) Notify.Go(n); Leave(false); };
             LostMouseCapture += delegate { if (!down) return; down = drag = false; held = IsMouseOver; Go(); };
         }
         double Floor { get { return M.Full.B - Px(14) - (Bar.Low && Parts.On("bar") ? Px(Config.Now.BarHeight + (Config.Now.Gap == 0 ? 0 : 6)) : 0) - SongPopup.Takes(M) - (Config.Now.Shell.DockForm == "float" && !Config.Now.DockAutoHide && Config.Now.Places.Dock > 0 && Parts.On("dock") ? Px(Dock.Covers(M)) : 0); } }   // the lower edge of the lowest one
         protected override bool AtOnce { get { return true; } }
         void Enter()
         {
-            x.Goal = M.Full.R - Px(W) - Px(10); y.Goal = y.X = Floor - Px(tall); bool still = !Media.Animate; x.X = still ? x.Goal : x.Goal + Px(70); Alpha = (byte)(still ? 255 : 0); Put(); Show(); Put(); if (still) return;
+            x.Goal = M.Full.R - Px(W) - Px(10); y.Goal = y.X = Floor - Px(tall); bool still = !Media.Animate; x.X = still ? x.Goal : x.Goal + Px(70); Alpha = (byte)(still ? 255 : Faint); Put(); Show(); Put(); if (still) return;
             // First let it be drawn, out of sight. Moving and drawing for the first time together is what made it freeze for a moment.
-            ready = false; int frames = 0; EventHandler first = null, beat2 = null; beat2 = delegate { if (++frames < 2) return; Pulse.Tick -= beat2; if (leaving) return; ready = true; Fade(0, 1, 150, null); Go(); }; first = delegate { CompositionTarget.Rendering -= first; Pulse.Tick += beat2; }; CompositionTarget.Rendering += first;
+            ready = false; int frames = 0; EventHandler first = null, beat2 = null; beat2 = delegate { if (++frames < 2) return; Pulse.Tick -= beat2; if (leaving) return; ready = true; Fade(Faint / 255.0, 1, 150, null); Go(); }; first = delegate { CompositionTarget.Rendering -= first; Pulse.Tick += beat2; }; CompositionTarget.Rendering += first;
         }
         // Dismissed: it falls to dust and is gone for good. Otherwise it only leaves; the bell keeps it.
         void Leave(bool dead)

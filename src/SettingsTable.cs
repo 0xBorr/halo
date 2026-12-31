@@ -29,7 +29,7 @@ namespace Halo
             new SetSub("printers", "", "", "", "Default printer,Follow the last one used,AutoPlay,Tell me about USB problems", SetPages.Printers),
             new SetSub("printers", "Add a printer or scanner", "\uE749", "Add, remove, and see what is waiting", "Printers and scanners", SetPages.PrinterPage),
 
-            new SetSub("display", "", "", "", "Brightness", IdleSaver.Lamp),
+            new SetSub("display", "", "", "", "Brightness,Dim with a dark layer", IdleSaver.Lamp),
             new SetSub("display", "", "", "", "Resolution,Refresh rate,Scale,Orientation,HDR,Trying a mode is safe,Night light,Warmth,By the clock,Which screens", SetPages.Display),
             new SetSub("display", "Graphics", "\uE950", "Which graphics card an app uses", "Variable refresh rate,Better windowed games", SetPages.GraphicsPage),
             new SetSub("sound", "", "", "", "Output,Volume,Input,Microphone level", SetPages.Sound),
@@ -44,6 +44,7 @@ namespace Halo
             new SetSub("look", "Colours", "\uE790", "Ready-made sets, accent colour, glass and corners", "Ready-made colours,Save this look,Accent colour,Any colour,Panel colour,Glass,Corners", SetPages.ThemesPage),
             new SetSub("look", "Light and dark", "\uE793", "Windows and its apps", "Windows mode,App mode,Transparency effects,Accent colour of Windows,Colour on title bars", SetPages.Look),
             new SetSub("look", "Wallpaper and desktop", "\uE91B", "Your picture, and the icons on it", "Wallpaper,How it fits,Icons on the desktop," + SetPages.Named("box,menu"), SetPages.Desktop),
+            new SetSub("look", "Panels", "\uE9E9", "Arrange Controls and the sound panel", "Arrange Controls,Arrange the sound panel,In the panels themselves,Back to normal", PanelParts.Page),
             new SetSub("look", "Top bar", "\uE90E", "Show or hide it, its height, and what stands in it", SetPages.Named("bar") + ",Bar height,Place of the bar,Arrange the bar and dock,Weather city," + SetPages.Named(SetPages.InBar), SetPages.TopBar),
             new SetSub("look", "Dock", "\uE75B", "Show or hide it, size, place and previews", SetPages.Named("dock") + ",Dock size,Dock zoom,Icon style,Volume with the wheel,Edge of the dock,Hide the dock by itself,Place of the dock,Hide the Windows taskbar,Window previews,Previews of closed apps,Preview size,Preview delay,Previews arrive,Dock bubble", SetPages.DockPage),
             new SetSub("look", "Borders", "\uE922", "The thin line around apps and games", "Border around apps,Only the app you work in,Border around games,Thickness in games", SetPages.Borders),
@@ -54,6 +55,7 @@ namespace Halo
             new SetSub("look", "Pointer style", "\uE962", "The arrow in another look, size and colour", "Pointer look", SetPages.PointerPage),
             new SetSub("look", "Halo on Discord", "\uE8BD", "Show your friends that you use Halo", "Show Halo on Discord,Playing HaloOS,Watching HaloOS,Listening to HaloOS,Competing in HaloOS,Which lines,Your own text,How long Halo is running,A link to get Halo,Step aside for games", Presence.Page),
             new SetSub("look", "Explanations", "\uE946", "The small texts when you rest on something", "Tooltips", SetPages.TipCards),
+            new SetSub("tiling", "", "", "", "Apps open where you left them,After starting the PC,Apps of last time,Leave these apps alone,Forget all places", AppKeep.Rows),
             new SetSub("tiling", "", "", "", "Places for windows,Light while dragging,Window gap,Workspaces,Number of workspaces,Tile windows,Layout,Never tile", SetPages.Tiling),
 
             new SetSub("tiling", "", "", "", "", DragGlass.Rows),
@@ -64,9 +66,10 @@ namespace Halo
             new SetSub("apps", "Optional features", "\uE710", "Extra parts of Windows, such as Sandbox and Linux", "", SetPages.FeaturePage),
             new SetSub("apps", "", "", "", "Text files,Picture files", HaloKinds.Row),
             new SetSub("apps", "", "", "", "Startup apps", SetPages.Boot),
+            new SetSub("apps", "", "", "", "Where your apps open", AppKeep.Door),
             new SetSub("gaming", "", "", "", "Game Mode,Game Bar button,Halo keys in games,Volume bar in games,Record games,Record in the background,Graphics scheduling", SetPages.Gaming),
             new SetSub("power", "", "", "", "Power mode,Power plan,Turn off the screen,Put the PC to sleep,Optimise," + SetPages.Named("light") + ",Power button,Sleep button on a keyboard,Closing the lid,Hibernate,Fast start-up", SetPages.Power),
-            new SetSub("power", "", "", "", "Save power when you are away,Away after,Dim the screens while away", IdleSaver.Rows),
+            new SetSub("power", "", "", "", "Switch to power saving by itself,Dim the screens while away,Brightness in power saving,Lighter while you share your screen", IdleSaver.Rows),
             new SetSub("power", "", "", "", "Laptop mode", SetPages.LaptopCard),
             new SetSub("power", "Details of the power plan", "\uE945", "Every setting of the plan, the battery and what uses energy", "Energy use,Battery", SetPages.PlanPage),
 
@@ -127,11 +130,16 @@ namespace Halo
     // A row that unfolds more rows below itself, in the same card.
     class SetFold : StackPanel
     {
-        public readonly SetLine Head; readonly StackPanel body = new StackPanel { Visibility = Visibility.Collapsed }; readonly TextBlock arrow = SetPaint.Icon("\uE70D", 11, Ui.B(205, 255, 255, 255)); public bool Opened { get; private set; } public Action OnOpen;
+        public readonly SetLine Head; readonly StackPanel body = new StackPanel { Visibility = Visibility.Collapsed }; string more; readonly TextBlock arrow = SetPaint.Icon("\uE70D", 11, Ui.B(205, 255, 255, 255)); public bool Opened { get; private set; } public Action OnOpen;
         public SetFold(string glyph, string title, string sub, params UIElement[] rows) { Head = new SetLine(glyph, title, sub, arrow) { Tap = Flip, Focusable = true }; Children.Add(Head); Children.Add(body); Fill(rows); }
-        public void Fill(IEnumerable<UIElement> rows) { body.Children.Clear(); foreach (UIElement e in rows) { if (e == null) continue; var f = e as FrameworkElement; if (f == null || !Equals(f.Tag, "joined")) body.Children.Add(new Border { Height = 1, Background = SetPaint.Hair, Margin = new Thickness(16, 0, 16, 0) }); body.Children.Add(e); } }
-        public IEnumerable<SetLine> Inside { get { return body.Children.OfType<SetLine>(); } }
+        // The rest of a long list: the button stands below what it shows, and then closes it again.
+        static SetFold Rest(List<UIElement> l) { string t = "Show " + l.Count + " more"; var f = new SetFold(null, t, null, l.ToArray()) { more = t }; f.Head.MinHeight = 44; f.Children.Remove(f.Head); f.Children.Add(new Border { Height = 1, Background = SetPaint.Hair, Margin = new Thickness(16, 0, 16, 0), Visibility = Visibility.Collapsed }); f.Children.Add(f.Head); return f; }
+        static bool Last(UIElement e) { var l = e as SetLine; return l != null && l.Title.Text == "Look again"; }   // a button at the end of a list is no part of it: it stays in sight
+        const int Few = 7;   // a longer list shows this many, and the rest under one more drop-down
+        public void Fill(IEnumerable<UIElement> rows) { body.Children.Clear(); var all = rows.Where(x => x != null).ToList(); var ends = all.Where(Last).ToList(); all = all.Except(ends).ToList(); if (all.Count > Few + 2) { SetFold rest = Rest(all.Skip(Few).ToList()); all = all.Take(Few).ToList(); all.Add(rest); } all.AddRange(ends); rows = all; foreach (UIElement e in rows) { if (e == null) continue; var f = e as FrameworkElement; if (f == null || !Equals(f.Tag, "joined")) body.Children.Add(new Border { Height = 1, Background = SetPaint.Hair, Margin = new Thickness(16, 0, 16, 0) }); body.Children.Add(e); } }
+        internal IEnumerable<SetFold> Folds { get { return body.Children.OfType<SetFold>(); } }
+        public IEnumerable<SetLine> Inside { get { foreach (UIElement e in body.Children) { var l = e as SetLine; if (l != null) yield return l; var f = e as SetFold; if (f == null) continue; yield return f.Head; foreach (SetLine x in f.Inside) yield return x; } } }
         void Flip() { Open(!Opened); }
-        public void Open(bool on) { if (on == Opened) return; Opened = on; arrow.Text = on ? "\uE70E" : "\uE70D"; body.Visibility = on ? Visibility.Visible : Visibility.Collapsed; if (on) { SetMo.Enter(body, -6, 0); if (OnOpen != null) OnOpen(); } }
+        public void Open(bool on) { if (on == Opened) return; Opened = on; arrow.Text = on ? "\uE70E" : "\uE70D"; body.Visibility = on ? Visibility.Visible : Visibility.Collapsed; if (more != null) { Head.Title.Text = on ? "Show less" : more; Children[1].Visibility = body.Visibility; if (!on) Dispatcher.BeginInvoke(new Action(Head.BringIntoView), System.Windows.Threading.DispatcherPriority.Loaded); } if (on) { SetMo.Enter(body, -6, 0); if (OnOpen != null) OnOpen(); } }
     }
 }

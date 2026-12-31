@@ -92,7 +92,7 @@ namespace Halo
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e); H = new WindowInteropHelper(this).Handle; Curtain.Hide(H); N.ToolStyle(H, NoActivate, ClickThrough); HwndSource.FromHwnd(H).AddHook(Small);
-            Curve(); if (!PerPixel) { HwndSource.FromHwnd(H).CompositionTarget.BackgroundColor = Colors.Transparent; N.Alpha(H, alpha); } if (Blur && PerPixel) N.Glass(H, Shade); else Pane();
+            Curve(); if (!PerPixel) { HwndSource.FromHwnd(H).CompositionTarget.BackgroundColor = Colors.Transparent; N.Alpha(H, Math.Max(Faint, alpha)); } if (Blur && PerPixel) N.Glass(H, Shade); else Pane();
         }
         List<Border> rims; void Curve() { N.Attr(H, 33, Radius == 0 || Radius > 8 ? 1 : Themes.Corner); if (PerPixel || Radius != 8) return; if (rims == null || rims.Count == 0) Themes.Rims(Content as DependencyObject, rims = new List<Border>(), 0); foreach (Border b in rims) b.CornerRadius = Themes.Rim; }
         internal void Retheme() { if (H == IntPtr.Zero) return; Curve(); if (!PerPixel) Pane(); }
@@ -110,8 +110,9 @@ namespace Halo
         }
         // "Show desktop" and other tools can minimise or hide any window: the bar and dock come straight back.
         // Another program can minimise these windows behind our back, sometimes twice in a row; a parked one would then stay behind as a tiny title bar.
-        bool waking; IntPtr Small(IntPtr h, int m, IntPtr w, IntPtr l, ref bool done)
+        internal static bool Hold = true; bool waking; IntPtr Small(IntPtr h, int m, IntPtr w, IntPtr l, ref bool done)
         {
+            if (m == 0x7C && Hold && !PerPixel && w.ToInt64() == -20) { int now = System.Runtime.InteropServices.Marshal.ReadInt32(l, 4); System.Runtime.InteropServices.Marshal.WriteInt32(l, 4, now | 0x80000); done = true; return IntPtr.Zero; }   // WPF takes the see-through property away from every window that it draws itself. Without it nothing can fade: panels and pop-ups then come and go with a jump
             if (m != 5 || w != new IntPtr(1) || waking) return IntPtr.Zero; waking = true; var t = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
             t.Tick += delegate { t.Stop(); waking = false; Keep(); }; t.Start(); return IntPtr.Zero;
         }
@@ -123,9 +124,11 @@ namespace Halo
             RECT r = last; last = new RECT(); N.ShowWindowAsync(H, 4); WindowState = WindowState.Normal; N.ShowWindowAsync(H, 8);
             Dispatcher.BeginInvoke(new Action(delegate { Place(r); }), System.Windows.Threading.DispatcherPriority.Background);
         }
+        // The least that a window has to be there for Windows to keep what is drawn in it. At 0 the first picture is lost, and it comes in empty.
+        internal const byte Faint = 1;
         // Whole-window fade, blur included.
         byte alpha = 255; long fadeAt; double fadeFrom, fadeTo; int fadeMs; Action fadeDone; bool fading;
-        public byte Alpha { get { return alpha; } set { if (alpha == value) return; alpha = value; if (H != IntPtr.Zero && !PerPixel) { N.Alpha(H, value); Pane(); } } }
+        public byte Alpha { get { return alpha; } set { if (alpha == value) return; alpha = value; if (H != IntPtr.Zero && !PerPixel) { N.Alpha(H, Math.Max(Faint, value)); Pane(); } } }
         // Windows never fades the blur itself, so the colour of the glass follows: clear at first, then its full shade.
         // Each new shade makes Windows build the glass again, so it goes in five steps.
         protected virtual bool AtOnce { get { return false; } }   // true: the glass gets its full shade in one step, which is lighter

@@ -33,7 +33,7 @@ namespace Halo
                 var all = new List<IntPtr>(); Each e = (m, d, r, l) => { all.Add(m); return true; }; EnumDisplayMonitors(IntPtr.Zero, IntPtr.Zero, e, IntPtr.Zero); GC.KeepAlive(e);
                 foreach (IntPtr m in all)
                 {
-                    string dev; RECT area; Where(m, out dev, out area); where[dev] = area; if (Kept(dev) < 100) lock (deaf) deaf.Add(dev); bool off; lock (deaf) off = deaf.Contains(dev); if (off) { if (set >= 0) Sheet(dev, area, set); sum += set >= 0 ? set : Kept(dev); o.Screens++; continue; }
+                    string dev; RECT area; Where(m, out dev, out area); where[dev] = area; if (Kept(dev) < 100) lock (deaf) deaf.Add(dev); bool off; lock (deaf) off = deaf.Contains(dev) || Config.Now.Calm.Layer; if (off) { if (set >= 0) Sheet(dev, area, set); sum += set >= 0 ? set : Kept(dev); o.Screens++; continue; }
                     if (mute.Contains(dev)) { o.Silent++; continue; } uint n; if (!GetNumberOfPhysicalMonitorsFromHMONITOR(m, out n) || n == 0) { o.Silent++; no.Add(dev); continue; } var a = new PM[n]; if (!GetPhysicalMonitorsFromHMONITOR(m, n, a)) { o.Silent++; no.Add(dev); continue; }
                     try
                     {
@@ -58,9 +58,17 @@ namespace Halo
         static void Where(IntPtr m, out string dev, out RECT area) { var i = new N.MONITORINFOEX { cb = Marshal.SizeOf(typeof(N.MONITORINFOEX)) }; dev = ""; area = new RECT(); foreach (Mon x in N.Monitors()) if (x.Handle == m) { dev = x.Name; area = x.Full; } }
         static int Kept(string dev) { var d = Config.Now.Dimmed; int v; return d != null && d.TryGetValue(dev, out v) ? v : 100; }
         static void Sheet(string dev, RECT r, int percent) { if (dev == "" || App.Preview) return; System.Windows.Application.Current.Dispatcher.BeginInvoke(new Action(delegate { try { Dim.Set(dev, r, percent); var d = Config.Now.Dimmed == null ? new Dictionary<string, int>() : new Dictionary<string, int>(Config.Now.Dimmed); int was; if (!d.TryGetValue(dev, out was) || was != percent) { d[dev] = percent; Config.Now.Dimmed = d; Config.Save(); } } catch (Exception e) { Log.Write("dimmer: " + e.Message); } })); }
+        // The layer instead of the monitor itself, or back. The picture stays as bright as it was as far as that is possible.
+        public static void Way(bool layer) { if (App.Preview) return; Config.Now.Calm.Layer = layer; if (!layer) { lock (deaf) deaf.Clear(); var d = Config.Now.Dimmed; Config.Now.Dimmed = null; if (d != null) foreach (string s in d.Keys) Dim.Set(s, new RECT(), 100); } Config.Save(); }
+        // From here to there in small steps, so that it does not jump. A newer wish wins.
+        public static void Glide(int from, int to)
+        {
+            if (from < 0 || Math.Abs(from - to) < 6) { Set(to); return; } int me = ++glide; Task.Run(delegate { const int n = 14; for (int i = 1; i <= n && me == glide; i++) { double k = i / (double)n; Put(from + (to - from) * (k * k * (3 - 2 * k))); Thread.Sleep(90); } });
+        }
+        static volatile int glide; public static void Set(double percent) { glide++; Put(percent); }
         public static void Again() { foreach (Mon x in N.Monitors()) if (Kept(x.Name) < 100) Dim.Set(x.Name, x.Full, Kept(x.Name)); }
         public static Task<Level> Look() { return Task.Run(() => Go(-1)); }
-        public static void Set(double percent)
+        static void Put(double percent)
         {
             lock (gate) { want = (int)Math.Round(percent); if (busy) return; busy = true; }
             Task.Run(delegate { while (true) { int w; lock (gate) { w = want; want = -1; if (w < 0) { busy = false; return; } } try { Go(w); } catch (Exception e) { Log.Write("brightness: " + e.Message); } } });
@@ -76,7 +84,7 @@ namespace Halo
         [DllImport("user32.dll")] static extern bool SetLayeredWindowAttributes(IntPtr h, uint k, byte a, uint f);
         [DllImport("user32.dll")] static extern bool GetLayeredWindowAttributes(IntPtr h, out uint k, out byte a, out uint f);
         const int Style = -20, Layered = 0x80000, Through = 0x20; static readonly string[] names = { "New notification", "Nieuwe melding", "Neue Benachrichtigung", "Nouvelle notification", "Nueva notificación" };
-        static IEnumerable<IntPtr> Find() { foreach (string n in names) { IntPtr h = IntPtr.Zero; while ((h = FindWindowEx(IntPtr.Zero, h, "Windows.UI.Core.CoreWindow", n)) != IntPtr.Zero) yield return h; } }
+        internal static IEnumerable<IntPtr> Find() { foreach (string n in names) { IntPtr h = IntPtr.Zero; while ((h = FindWindowEx(IntPtr.Zero, h, "Windows.UI.Core.CoreWindow", n)) != IntPtr.Zero) yield return h; } }
         static bool Ours(IntPtr h) { uint k, f; byte a; return (GetWindowLong(h, Style) & Layered) != 0 && GetLayeredWindowAttributes(h, out k, out a, out f) && a == 0; }
         public static void Keep(bool hide) { if (App.Preview) return; if (!hide) { Give(); return; } foreach (IntPtr h in Find()) if (!Ours(h)) { SetWindowLong(h, Style, GetWindowLong(h, Style) | Layered | Through); SetLayeredWindowAttributes(h, 0, 0, 2); } }
         public static void Give() { foreach (IntPtr h in Find()) if (Ours(h)) { SetLayeredWindowAttributes(h, 0, 255, 2); SetWindowLong(h, Style, GetWindowLong(h, Style) & ~Layered & ~Through); } }

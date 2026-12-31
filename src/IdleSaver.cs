@@ -14,14 +14,14 @@ namespace Halo
         static bool Busy() { return GameBoost.Live || SongPopup.Owned() || App.Tiler.Playing() || App.Tiler.Wins.Any(w => GameLine.IsGame(w.Path)) || Shown(); }
         public static void Tick()   // every second, UI thread
         {
-            if (App.Preview || App.Leaving || live || !S.On || ++n % 5 != 0) return; uint last = global::HaloGlow.Pane.LastInput(); if (last == 0) return; uint idle = unchecked((uint)Environment.TickCount - last); if (idle < S.After * 60000L || !Due(S.After, idle, Busy(), HaloPlans.Current)) return;
+            ShareWatch.Tick(); if (App.Preview || App.Leaving || live || !S.On || ++n % 5 != 0) return; uint last = global::HaloGlow.Pane.LastInput(); if (last == 0) return; uint idle = unchecked((uint)Environment.TickCount - last); if (idle < S.After * 60000L || !Due(S.After, idle, Busy(), HaloPlans.Current)) return;
             live = true; at = last; IPlanSystem y = HaloPlans.Sys; Func<Guid?, string> say = g => g == null ? "" : g.Value.ToString(); S.Was = y.Active() + "|" + say(y.Mode(true)) + "|" + say(y.Mode(false)); Config.Save(); Log.Write("away: power saving");
-            if (S.Dark) foreach (Mon m in N.Monitors()) { dark.Add(m.Name + "|away"); Dim.Set(m.Name + "|away", m.Full, 25); }
+            if (S.Dark) foreach (Mon m in N.Monitors()) { dark.Add(m.Name + "|away"); Dim.Set(m.Name + "|away", m.Full, 25, 1600); }
             Do(delegate { if (y.All().Contains(HaloPlans.Ids[0])) HaloPlans.Use(0); else foreach (bool mains in new[] { true, false }) y.Mode(mains, SetPages.Saver); });   // its own plan only when it is there already: making it can ask a question, and nobody is here to answer
             if (quick == null) { quick = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(120) }; quick.Tick += delegate { if (global::HaloGlow.Pane.LastInput() != at) End(); }; } quick.Start();
         }
         static void Do(Action a) { chain = chain.ContinueWith(t => { try { a(); } catch (Exception e) { Log.Write("away: " + e.Message); } PaceMode.Say(); }); }
-        static void Light() { if (quick != null) quick.Stop(); foreach (string s in dark) Dim.Set(s, new RECT(), 100); dark.Clear(); }
+        static void Light() { if (quick != null) quick.Stop(); foreach (string s in dark) Dim.Set(s, new RECT(), 100, 850); dark.Clear(); }   // it gets light again softly
         static void End() { if (!live) return; live = false; Light(); string was = S.Was; S.Was = ""; Config.Save(); Log.Write("away: back"); Do(() => Restore(was)); }
         static void Restore(string was)
         {
@@ -36,14 +36,15 @@ namespace Halo
         static readonly int[] times = { 1, 2, 3, 5, 10, 15, 30 };
         internal static void Rows(SetPage p)
         {
-            Action save = p.View.Save; int now = Array.IndexOf(times, S.After); p.Section("When you are away");
-            p.Card(p.Switch("\uEC0A", "Save power when you are away", "Goes back to your own power mode as soon as you touch the mouse or a key. Not during a game or a film", () => S.On, v => { S.On = v; save(); if (!v && !App.Preview) End(); }),
-                new SetLine("\uE823", "Away after", "This long without mouse or keys", new SetDrop(times.Select(t => t == 1 ? "1 minute" : t + " minutes").ToArray(), now < 0 ? 3 : now, i => { S.After = times[i]; save(); })),
-                p.Switch("\uE706", "Dim the screens while away", "To 25%, with a dark layer. Your own brightness is not touched", () => S.Dark, v => { S.Dark = v; save(); }));
+            Action save = p.View.Save; int now = Array.IndexOf(times, S.After); p.Section("Power saving");
+            p.Card(new SetLine("\uEC0A", "Switch to power saving by itself", "After this long without mouse or keys. Touch anything and your own mode and brightness come back softly. Not during a game or a film", new SetDrop(new[] { "Never" }.Concat(times.Select(t => t == 1 ? "After 1 minute" : "After " + t + " minutes")).ToArray(), !S.On ? 0 : (now < 0 ? 3 : now) + 1, i => { S.On = i > 0; if (i > 0) S.After = times[i - 1]; save(); if (i == 0 && !App.Preview) End(); })),
+                p.Switch("\uE706", "Dim the screens while away", "To 25%, with a dark layer. Your own brightness is not touched", () => S.Dark, v => { S.Dark = v; save(); }),
+                p.Slide("\uE7E8", "Brightness in power saving", "When you choose that mode yourself. Afterwards your own brightness comes back", 10, 100, 5, Config.Now.Calm.Level, v => (int)v + "%", v => { Config.Now.Calm.Level = (int)v; save(); }, null),
+                p.Switch("\uE7F4", "Lighter while you share your screen", "Halo\u2019s moving themes and effects stand still, so your stream stays smooth", () => Config.Now.Calm.Share, v => { Config.Now.Calm.Share = v; save(); }));
         }
         internal static void Lamp(SetPage p)
         {
-            SetRail r = null; bool mine = false; var b = SetPage.Rail(0, 100, 1, 80, v => Math.Round(v) + "%", v => { mine = true; if (!App.Preview) Bright.Set(v); }, null, out r); SetLine l = new SetLine("\uE706", "Brightness", "Of all screens. A screen that does not listen is dimmed by Halo itself", b); p.Card(l);
+            SetRail r = null; bool mine = false; var b = SetPage.Rail(0, 100, 1, 80, v => Math.Round(v) + "%", v => { mine = true; if (!App.Preview) Bright.Set(v); }, null, out r); SetLine l = new SetLine("\uE706", "Brightness", "Of all screens. A screen that does not listen is dimmed by Halo itself", b); p.Card(l, p.Switch("\uE708", "Dim with a dark layer", "Turn this on when the slider moves but your screen stays as bright as it was", () => Config.Now.Calm.Layer, v => { if (App.Preview) { Config.Now.Calm.Layer = v; return; } Bright.Way(v); }));
             if (!App.Preview) Bright.Look().ContinueWith(t => p.Dispatcher.BeginInvoke(new Action(delegate { if (!p.Dead && !mine && !t.IsFaulted && t.Result.Screens > 0) r.Show(t.Result.Percent, false); })));
         }
     }

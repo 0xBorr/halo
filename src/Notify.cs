@@ -149,6 +149,11 @@ namespace Halo
         public static bool CanOpen(Note n) { return Target(n) != null || Window(n) != null || NoteClick.Read(n.Id).Launch != ""; }
         public static void Go(Note n)
         {
+            Dispatcher ui0 = Dispatcher.CurrentDispatcher; IntPtr was = App.Tiler.Active; Task.Run(delegate { bool there = RealToast.Click(n); if (there) System.Threading.Thread.Sleep(600); ui0.BeginInvoke(new Action(delegate { if (!there) Else(n); else { Win w = Window(n); if (w != null && w.H != N.GetForegroundWindow()) Dock.Go(w); else if (w == null && WindowsPopup.Find().Contains(N.GetForegroundWindow())) N.Focus(was); } Dismiss(new[] { n }); })); });
+        }
+        // The notification of Windows was gone already: by the address that it carried, or else just the app.
+        static void Else(Note n)
+        {
             NoteClick.Way way = NoteClick.Read(n.Id); if (way.Kind == "protocol" && NoteClick.Safe(way.Launch)) { Apps.Open(way.Launch, null); return; }
             if (n.Aumid == "" || way.Launch == "") { Front(n); return; } Dispatcher ui = Dispatcher.CurrentDispatcher;
             Task.Run(delegate { bool took = false; try { took = NoteClick.Tell(n.Aumid, way.Launch); } catch (Exception e) { Log.Write("notification click: " + e.GetType().Name); } if (took) System.Threading.Thread.Sleep(500); ui.BeginInvoke(new Action(delegate { Win w = Window(n); if (!took || w != null && w.H != App.Tiler.Active) Front(n); })); });

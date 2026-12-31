@@ -55,7 +55,7 @@ namespace Halo
         const string Max = "bc5038f7-23e0-4960-96da-33abaf5935ec", Min = "893dee8e-2bef-41e0-89c6-b55d0929964c", Cool = "94d3a615-a899-4ac5-ae2b-e4d8f634367f", Boost = "be337238-0d82-4146-a960-4f3749d470c7", Lean = "36687f9e-e3a5-4dbf-b1dc-15eb381c6863", Lean2 = "36687f9e-e3a5-4dbf-b1dc-15eb381c6864", Awake = "0cc5b647-c1df-4637-891a-dec35c318583",
             Max2 = "bc5038f7-23e0-4960-96da-33abaf5935ed", Min2 = "893dee8e-2bef-41e0-89c6-b55d0929964d", Awake2 = "0cc5b647-c1df-4637-891a-dec35c318584";   // the same for the fast cores of a processor with two kinds of cores
         public static readonly Bit[][] Recipes = {
-            new[] { new Bit("Highest speed", Cpu, Max, 50, 60), new Bit("Lowest speed", Cpu, Min, 5, 5), new Bit("Cooling: slow down first", Cpu, Cool, 0, 0), new Bit("No extra bursts", Cpu, Boost, 0, 0), new Bit("Saving before speed", Cpu, Lean, 90, 75), new Bit("Saving before speed, fast cores", Cpu, Lean2, 90, 75), new Bit("Highest speed, fast cores", Cpu, Max2, 50, 60), new Bit("Lowest speed, fast cores", Cpu, Min2, 5, 5), new Bit("Cores that stay awake", Cpu, Awake, 5, 10),
+            new[] { new Bit("Highest speed", Cpu, Max, 40, 45), new Bit("Lowest speed", Cpu, Min, 5, 5), new Bit("Cooling: slow down first", Cpu, Cool, 0, 0), new Bit("No extra bursts", Cpu, Boost, 0, 0), new Bit("Saving before speed", Cpu, Lean, 100, 100), new Bit("Saving before speed, fast cores", Cpu, Lean2, 100, 100), new Bit("Highest speed, fast cores", Cpu, Max2, 40, 45), new Bit("Lowest speed, fast cores", Cpu, Min2, 5, 5), new Bit("Cores that stay awake", Cpu, Awake, 5, 10),
                 new Bit("Graphics link saves power", Pci, "ee12f906-d277-404b-b6da-e5fa1a576df5", 2, 2), new Bit("Resting USB devices", Usb, "48e6b7a6-50f5-4782-a5d4-53bb8f07e226", 1, 1), new Bit("Wi-Fi saves power", Wifi, "12bbebe6-58d6-4636-95bb-3217ef867c1a", 3, 2), new Bit("Energy saver of Windows from", Thrift, "e69653ca-cf7f-4f05-aa73-cb833fa90ad4", 50, 50) },
             new[] { new Bit("Highest speed", Cpu, Max, 100, 100), new Bit("Highest speed, fast cores", Cpu, Max2, 100, 100), new Bit("Cooling: fans first", Cpu, Cool, 0, 1) },
             new[] { new Bit("Highest speed", Cpu, Max, 100, 100), new Bit("Lowest speed", Cpu, Min, 5, 100), new Bit("Cooling: fans first", Cpu, Cool, 1, 1), new Bit("Strong bursts", Cpu, Boost, 2, 2), new Bit("Speed before saving", Cpu, Lean, 20, 0), new Bit("Speed before saving, fast cores", Cpu, Lean2, 20, 0), new Bit("Highest speed, fast cores", Cpu, Max2, 100, 100), new Bit("Lowest speed, fast cores", Cpu, Min2, 5, 100), new Bit("Fast cores that stay awake", Cpu, Awake2, 50, 100), new Bit("Cores that stay awake", Cpu, Awake, 50, 100),
@@ -78,9 +78,15 @@ namespace Halo
             if (Sys.Get(SetPages.Even, Cpu, G(Max), true) == 60) { Sys.Put(SetPages.Even, Cpu, G(Max), true, 100); Sys.Put(SetPages.Even, Cpu, G(Cool), true, 1); }
         }
         static void Cook(int mode) { foreach (Bit b in Recipes[mode]) foreach (bool mains in new[] { false, true }) { uint want = mains ? b.Ac : b.Dc; uint? now = Sys.Get(Ids[mode], b.Sub, b.What, mains); if (now != null && now != want) { int e = Sys.Put(Ids[mode], b.Sub, b.What, mains, want); if (e != 0) Log.Write("plan, " + b.Say + ": " + e); } } }
+        // Version 19 made power saving cooler and quieter. A plan from before gets that once; numbers that you changed by hand stay.
+        static void Quieter()
+        {
+            if (Config.Now.Calm.Cook >= 19) return; Config.Now.Calm.Cook = 19; foreach (string s in new[] { Max, Max2 }) foreach (bool mains in new[] { true, false }) if (Sys.Get(Ids[0], Cpu, G(s), mains) == (mains ? 60u : 50u)) Sys.Put(Ids[0], Cpu, G(s), mains, mains ? 45u : 40u);
+            foreach (string s in new[] { Lean, Lean2 }) foreach (bool mains in new[] { true, false }) if (Sys.Get(Ids[0], Cpu, G(s), mains) == (mains ? 75u : 90u)) Sys.Put(Ids[0], Cpu, G(s), mains, 100);
+        }
         static void Make(int mode)
         {
-            if (Sys.All().Contains(Ids[mode])) return; Mend(); int e = Sys.Copy(SetPages.Even, Ids[mode]); if (e == 2) { Guid now = Sys.Active(); e = Sys.Copy(now, Ids[mode]); }   // somebody deleted the Balanced plan
+            if (Sys.All().Contains(Ids[mode])) { if (mode == 0) Quieter(); return; } Mend(); int e = Sys.Copy(SetPages.Even, Ids[mode]); if (e == 2) { Guid now = Sys.Active(); e = Sys.Copy(now, Ids[mode]); }   // somebody deleted the Balanced plan
             if (e == 183) return; Sure(e); Sure(Sys.Name(Ids[mode], Names[mode], abouts[mode])); Cook(mode);
         }
         static void Along(Guid from, Guid to) { if (from == to || from == Guid.Empty) return; foreach (Guid[] h in habits) foreach (bool mains in new[] { false, true }) { uint? v = Sys.Get(from, h[0], h[1], mains); if (v != null && Sys.Get(to, h[0], h[1], mains) != v) Sys.Put(to, h[0], h[1], mains, v.Value); } }

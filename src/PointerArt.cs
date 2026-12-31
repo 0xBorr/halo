@@ -32,7 +32,7 @@ namespace Halo
                 d.PushTransform(new ScaleTransform(px / 32.0, px / 32.0)); d.PushTransform(About(role, p.Size, p.Shape)); if (p.Shadow) foreach (var s in new[] { new { D = 1.5, A = 26, W = 3.4 }, new { D = 1.0, A = 40, W = 1.8 } }) { d.PushTransform(new TranslateTransform(0.35, s.D)); Shape(d, role, p, Of(Color.FromArgb((byte)s.A, 0, 0, 0)), Of(Color.FromArgb((byte)s.A, 0, 0, 0)), s.W, turn, true); d.Pop(); }
                 Shape(d, role, p, fill, edge, 1.5, turn, false); d.Pop(); d.Pop();
             }
-            var b = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32); b.Render(v); var o = new FormatConvertedBitmap(b, PixelFormats.Bgra32, null, 0); o.Freeze(); return o;
+            var b = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32); b.Render(v); Hush.Here(); var o = new FormatConvertedBitmap(b, PixelFormats.Bgra32, null, 0); o.Freeze(); return o;
         }
         static Brush Of(Color c) { var b = new SolidColorBrush(c); b.Freeze(); return b; }
         static Pen Line(Brush b, double w) { var p = new Pen(b, w) { LineJoin = PenLineJoin.Round, StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }; p.Freeze(); return p; }

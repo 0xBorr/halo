@@ -124,17 +124,33 @@ namespace Halo
     static class Dim
     {
         [DllImport("user32.dll")] static extern bool SetWindowDisplayAffinity(IntPtr h, uint a); static readonly Dictionary<string, Window> sheets = new Dictionary<string, Window>();
+        // WPF takes the see-through property away from a window that it draws itself. Without it this layer would be solid black, so it is held on to, and looked after before anybody sees it.
+        [StructLayout(LayoutKind.Sequential)] struct STYLES { public uint Old, New; } [DllImport("user32.dll")] static extern bool GetLayeredWindowAttributes(IntPtr h, out uint k, out byte a, out uint f);
+        static IntPtr Layer(IntPtr h, int m, IntPtr w, IntPtr l, ref bool done) { if (m == 0x7C && w.ToInt64() == -20) { var x = (STYLES)Marshal.PtrToStructure(l, typeof(STYLES)); x.New |= 0x80000 | 0x20 | 0x80 | 0x8000000; Marshal.StructureToPtr(x, l, false); done = true; } return IntPtr.Zero; }
+        static bool Clear(IntPtr h) { uint k, f; byte a; return (N.GetLong(h, -20).ToInt64() & 0x80000) != 0 && GetLayeredWindowAttributes(h, out k, out a, out f) && a == 0; }
         internal static int Alpha(int percent) { return (int)Math.Round((100 - Math.Max(0, Math.Min(100, percent))) * 2.1); }
-        public static void Set(string dev, RECT r, int percent)   // UI thread
+        public static void Set(string dev, RECT r, int percent) { Set(dev, r, percent, 0); }
+        // ms: how long it takes to get there. The layer is one even colour, so Windows only has to be told how much of it: that costs nothing.
+        public static void Set(string dev, RECT r, int percent, int ms)   // UI thread
         {
-            Window w; sheets.TryGetValue(dev, out w); if (Alpha(percent) == 0) { if (w != null) { sheets.Remove(dev); w.Close(); } return; }
+            Window w; sheets.TryGetValue(dev, out w); if (Alpha(percent) == 0) { if (w == null) return; if (ms > 0) { Glide(dev, w, 0, ms); return; } fades.Remove(dev); sheets.Remove(dev); much.Remove(w); w.Close(); return; }
             if (w == null)
             {
-                w = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, AllowsTransparency = true, Background = Brushes.Black, Opacity = 0, ShowInTaskbar = false, ShowActivated = false, Topmost = true, IsHitTestVisible = false, Focusable = false, Title = "Halo dimmer", Left = -32000, Top = -32000, Width = 10, Height = 10 }; IntPtr h = new WindowInteropHelper(w).EnsureHandle(); N.SetLong(h, -20, new IntPtr(N.GetLong(h, -20).ToInt64() | 0x20 | 0x80 | 0x8000000)); SetWindowDisplayAffinity(h, 0x11); w.Show(); sheets[dev] = w;
+                w = new Window { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, Background = Brushes.Black, ShowInTaskbar = false, ShowActivated = false, Topmost = true, IsHitTestVisible = false, Focusable = false, Title = "Halo dimmer", Left = -32000, Top = -32000, Width = 10, Height = 10 }; IntPtr h = new WindowInteropHelper(w).EnsureHandle(); N.SetLong(h, -20, new IntPtr(N.GetLong(h, -20).ToInt64() | 0x20 | 0x80 | 0x8000000)); HwndSource.FromHwnd(h).AddHook(Layer); N.Alpha(h, 0); SetWindowDisplayAffinity(h, 0x11); w.Show(); N.Alpha(h, 0); if (!Clear(h)) { Log.Write("dimmer: Windows does not let it be see-through, left out"); w.Close(); return; } sheets[dev] = w; much[w] = 0;
             }
-            w.Opacity = Alpha(percent) / 255.0; N.SetWindowPos(new WindowInteropHelper(w).Handle, new IntPtr(-1), r.L, r.T, r.W, r.H, N.NOACTIVATE);
+            if (ms > 0) Glide(dev, w, Alpha(percent), ms); else { fades.Remove(dev); Much(w, Alpha(percent)); } N.SetWindowPos(new WindowInteropHelper(w).Handle, new IntPtr(-1), r.L, r.T, r.W, r.H, N.NOACTIVATE);
         }
-        public static void Begin() { if (App.Preview) return; Again(); Microsoft.Win32.SystemEvents.DisplaySettingsChanged += delegate { Application.Current.Dispatcher.BeginInvoke(new Action(delegate { foreach (var w in sheets.Values.ToList()) w.Close(); sheets.Clear(); Again(); })); }; }
+        static readonly Dictionary<Window, int> much = new Dictionary<Window, int>(); static void Much(Window w, int a) { much[w] = a; N.Alpha(new WindowInteropHelper(w).Handle, (byte)a); }
+        class Step { public Window W; public double From, To; public long At; public int Ms; } static readonly Dictionary<string, Step> fades = new Dictionary<string, Step>(); static DispatcherTimer beat;
+        static void Glide(string dev, Window w, int alpha, int ms)
+        {
+            fades[dev] = new Step { W = w, From = much.ContainsKey(w) ? much[w] : 0, To = alpha, At = System.Diagnostics.Stopwatch.GetTimestamp(), Ms = ms }; if (beat == null) { beat = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(15) }; beat.Tick += delegate { Beat(); }; } beat.Start();
+        }
+        static void Beat()
+        {
+            foreach (var x in fades.ToList()) { Step s = x.Value; double k = Math.Min(1, (System.Diagnostics.Stopwatch.GetTimestamp() - s.At) * 1000.0 / System.Diagnostics.Stopwatch.Frequency / s.Ms); Much(s.W, (int)Math.Round(s.From + (s.To - s.From) * (k * k * (3 - 2 * k)))); if (k < 1) continue; fades.Remove(x.Key); if (s.To <= 0) { sheets.Remove(x.Key); much.Remove(s.W); s.W.Close(); } } if (fades.Count == 0) beat.Stop();
+        }
+        public static void Begin() { if (App.Preview) return; Again(); Microsoft.Win32.SystemEvents.DisplaySettingsChanged += delegate { Application.Current.Dispatcher.BeginInvoke(new Action(delegate { fades.Clear(); much.Clear(); foreach (var w in sheets.Values.ToList()) w.Close(); sheets.Clear(); Again(); })); }; }
         static void Again() { if (Config.Now.Dimmed != null && Config.Now.Dimmed.Values.Any(v => v < 100)) Bright.Again(); }
     }
 }

@@ -267,7 +267,7 @@ namespace Halo
             }
             foreach (Win w in Wins) if (!w.Parked && !w.Min && w.Space != Current(MonOf(w))) w.Space = Current(MonOf(w));   // restored from the dock
             foreach (Win w in Wins) Fold.Note(w);
-            Handles = Wins.Select(w => w.H).ToArray(); Arrange(true); Corners(false); Lines(false); if (started) foreach (Win w in fresh) Centre(w); Dialogs(); if (changed) SaveState();
+            Handles = Wins.Select(w => w.H).ToArray(); Arrange(true); Corners(false); Lines(false); if (started) foreach (Win w in fresh) { AppKeep.Came(w); Centre(w); } Dialogs(); if (changed) SaveState();
             if (Changed != null) Changed();
         }
         // Small and fixed-size windows are not tiled; they open in the middle of the screen.
@@ -788,7 +788,7 @@ namespace Halo
             {
                 if (code == 0 && Marshal.ReadIntPtr(l, 16) != unchecked((IntPtr)(long)N.Mine.ToUInt64()))   // vk, scan, flags, time, extra
                 {
-                    uint vk = (uint)Marshal.ReadInt32(l), time = (uint)Marshal.ReadInt32(l, 12); int msg = w.ToInt32(); bool down = msg == 0x100 || msg == 0x104; KeySound.Key(vk, down); if (Curtain.Down || App.Leaving && !on || !Hears(on, Config.Now.KeySet.InGames, vk)) return N.CallNextHookEx(IntPtr.Zero, code, w, l);
+                    uint vk = (uint)Marshal.ReadInt32(l), time = (uint)Marshal.ReadInt32(l, 12); int msg = w.ToInt32(); bool down = msg == 0x100 || msg == 0x104; KeySound.Key(vk, down); if (on) PointerRing.Key(vk, down, time); if (Curtain.Down || App.Leaving && !on || !Hears(on, Config.Now.KeySet.InGames, vk)) return N.CallNextHookEx(IntPtr.Zero, code, w, l);
                     if (vk == 0x1B && down && drag != IntPtr.Zero && !cancelled) { cancelled = true; Post(delegate { tiler.EndDrag(true); }); brain.Eat(vk, time); return new IntPtr(1); }
                     if (Switcher.Hook(vk, (uint)Marshal.ReadInt32(l, 4), down, time)) return new IntPtr(1);
                     if (TermKeys.Take(vk, down, Down)) return new IntPtr(1); if (brain.Key(vk, down, time)) return new IntPtr(1); if (Typed.Eat(vk, down)) return new IntPtr(1);
@@ -803,7 +803,7 @@ namespace Halo
             if (code == 0 && m != 0x200) try
                 {
                     bool letBy; if ((m == 0x201 || m == 0x202) && DeskBox.Mine(m, out letBy)) return letBy ? N.CallNextHookEx(IntPtr.Zero, code, w, l) : new IntPtr(1);
-                    KeySound.Click(m);
+                    KeySound.Click(m); if (m != 0x202 && m != 0x205 && m != 0x208 && m != 0x20C) PointerRing.Press();
                     if (m != 0x202 && m != 0x205 && m != 0x208 && m != 0x20C) brain.Mouse();
                     if (m == 0x201 || m == 0x204 || m == 0x207) Switcher.Press(Marshal.ReadInt32(l), Marshal.ReadInt32(l, 4));
                     if (m == 0x202) { bool mine = DeskBox.Eaten; DeskBox.Release(); if (mine) return new IntPtr(1); if (DesktopClicks.OnIcons) { DesktopClicks.OnIcons = false; DeskIcons.Dropped(); } } else if (m == 0x201 && drag == IntPtr.Zero && !brain.WinHeld) { var q = new POINT { X = Marshal.ReadInt32(l), Y = Marshal.ReadInt32(l, 4) }; int ground = Parts.On("box") ? DesktopClicks.Ground(q) : 0; if (ground == 3) { DeskBox.Unsure(q); return new IntPtr(1); } if (ground > 0) { DeskBox.Press(q, ground == 2); if (ground == 2) return new IntPtr(1); } }

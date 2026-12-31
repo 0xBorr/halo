@@ -39,7 +39,7 @@ namespace Halo
     {
         const uint White = 0xFFFFFF, Black = 0;
         public static readonly Skin[] All = Join(More(), new[] {
-            new Skin { Id = "liquid", Name = "Liquid Glass", What = "Clear, thick glass that catches the light of your pointer", Accent = "#BFDFFF", Tint = "#1B2433", Glass = 8, Moves = false, Light = true, Draw = Liquid },
+            new Skin { Id = "liquid", Name = "Liquid Glass", What = "Nearly clear, with bright edges that bend the light", Accent = "#4DA3FF", Tint = "#1C1C20", Glass = 6, Moves = false, Light = true, Draw = Liquid },
             new Skin { Id = "stars", Name = "Starlight", What = "Black and white. A sky that twinkles, and now and then a falling star", Accent = "#F2F4F8", Tint = "#000000", Glass = 82, Draw = Stars },
             new Skin { Id = "aurora", Name = "Northern Lights", What = "Green and violet curtains that drift past", Accent = "#8CF5C8", Tint = "#061420", Glass = 62, Draw = Aurora },
             new Skin { Id = "neon", Name = "Neon Nights", What = "A light that runs around every window, over a glowing grid", Accent = "#FF8AE2", Tint = "#0C0618", Glass = 74, Corners = 1, Draw = Neon },
@@ -48,19 +48,20 @@ namespace Halo
             new Skin { Id = "ember", Name = "Embers", What = "Sparks that rise from a fire below", Accent = "#FFAE7A", Tint = "#160A07", Glass = 72, Draw = Ember },
             new Skin { Id = "snow", Name = "First Snow", What = "Slow snow, and frost in the corners", Accent = "#CFEBFF", Tint = "#101C2A", Glass = 52, Still = SnowStill, Draw = Snow },
             new Skin { Id = "sakura", Name = "Sakura", What = "Petals on a quiet spring evening", Accent = "#FFBED2", Tint = "#22111B", Glass = 58, Draw = Sakura },
-            new Skin { Id = "sea", Name = "Deep Sea", What = "Light from above that dances through the water", Accent = "#7FE6F5", Tint = "#04161F", Glass = 60, Draw = Sea },
+            new Skin { Id = "sea", Name = "Deep Sea", What = "Light from above, moving through the water", Accent = "#7FE6F5", Tint = "#04161F", Glass = 60, Draw = Sea },
             new Skin { Id = "code", Name = "Phosphor", What = "An old green screen with falling code", Accent = "#8CFFB9", Tint = "#020A05", Glass = 84, Corners = 0, Still = CodeStill, Draw = Code },
             new Skin { Id = "plan", Name = "Blueprint", What = "White lines on blue paper, measured to the millimetre", Accent = "#CFE0FF", Tint = "#0B2450", Glass = 78, Corners = 0, Moves = false, Light = true, Still = PlanStill, Draw = Plan } });
         // The brightest ones of both lists stand first.
         static Skin[] Join(Skin[] more, Skin[] first) { var l = new List<Skin>(first); l.InsertRange(4, more); l.InsertRange(2, Best()); return l.ToArray(); }
         public static Skin Find(string id) { if (string.IsNullOrEmpty(id)) return null; foreach (Skin s in All) if (s.Id == id) return s; return null; }
 
+        // After Apple's own: the middle is almost clear, and the glass shows itself at its edge, where it bends the light. A bright line at the upper left, its echo at the lower right, a hint of colour in between, and a soft dark side that lifts it off the wallpaper. No gloss across the top: that was the glass of twenty years ago.
         static void Liquid(SkinPen p)
         {
-            double w = p.W, h = p.H, deep = Math.Min(11, h * 0.24); p.All(Hue.Line(0, 0, 0, h, 0, White, 0.13, 0.42, White, 0.025, 0.8, White, 0.0, 1, White, 0.075)); p.Glow(White, 0.17, deep, 5);
-            if (p.Near) p.All(Hue.Round(p.Px, p.Py, 190, 0, White, 0.15, 0.4, 0xD6E8FFu, 0.06, 1, White, 0));
-            p.Rim(2.1, 1.2, Hue.One(Black, 0.16)); p.Rim(0.4, 1, Hue.Line(0, 0, w, h, 0, 0x7FE9FFu, 0.55, 0.35, 0x7FE9FFu, 0.02, 0.65, 0xFF8FD8u, 0.02, 1, 0xFF8FD8u, 0.5)); p.Rim(1.0, 1.3, Hue.Line(0, 0, w * 0.6, h, 0, White, 0.95, 0.28, White, 0.30, 0.55, White, 0.12, 0.8, White, 0.34, 1, White, 0.8));
-            if (!p.Strip && h > 60) p.I.Box(p.R * 0.9, 2.6, w - p.R * 1.8, Math.Min(15, h * 0.12), Math.Min(7, p.R * 0.7), Hue.Line(0, 2.6, 0, 2.6 + Math.Min(15, h * 0.12), 0, White, 0.20, 1, White, 0)); p.Shine(White, 1, 130, 1.8);
+            double w = p.W, h = p.H, bend = Math.Min(16, h * 0.32), far = Math.Max(w, 1); p.All(Hue.Line(0, 0, 0, h, 0, White, 0.055, 0.5, White, 0.02, 1, White, 0.045));
+            for (int i = 0; i < 12; i++) { double k = (i + 1) / 12.0, thick = k * k * bend, a = 0.030 * (1.15 - k); p.Rim(thick / 2, thick, Hue.Line(0, 0, far * 0.8, h, 0, 0xEAF8FFu, a * 1.6, 0.35, White, a * 0.55, 0.65, White, a * 0.45, 1, 0xFFF0F8u, a * 1.4)); }   // many thin layers from the edge inwards, so that no line shows where one ends
+            if (p.Near) { p.All(Hue.Round(p.Px, p.Py, 150, 0, White, 0.10, 0.45, White, 0.035, 1, White, 0)); }
+            p.Rim(1.9, 1.0, Hue.Line(0, 0, w * 0.6, h, 0, Black, 0.05, 0.5, Black, 0.13, 1, Black, 0.05)); p.Rim(0.7, 1.35, Hue.Line(0, 0, w * 0.55, h, 0, White, 0.92, 0.16, White, 0.62, 0.42, White, 0.13, 0.62, White, 0.10, 0.86, White, 0.46, 1, White, 0.78)); p.Shine(White, 0.95, 120, 1.7);
         }
         static void Stars(SkinPen p)
         {

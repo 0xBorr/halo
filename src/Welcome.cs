@@ -33,7 +33,7 @@ namespace Halo
             {
                 int halo; if (a.Length < 2 || !int.TryParse(a[1], out halo)) return 0; try { Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.AboveNormal; } catch { }
                 if (!JustSignedIn() || FullscreenInFront()) return 0; using (var guard = new KeyGuard()) using (var dark = new Dark()) { var ready = new Thread(Config.Load) { IsBackground = true }; ready.Start();   // the graphics card gets ready at the same time
-                using (var show = new Show(Screens(), (uint)halo) { Keys = guard, Cover = dark }) { if (!ready.Join(1500) || Config.Now.AnimationMs == 0 || !Config.Now.Welcome) return 0; Lang.Begin(); show.Play(First() ? "Welcome" : "Welcome back", Name(), (uint)halo); } }
+                using (var show = new Show(Screens(), (uint)halo) { Keys = guard, Cover = dark }) { if (!ready.Join(1500) || Config.Now.AnimationMs == 0 || !Config.Now.Welcome) return 0; Lang.Begin(); show.Play(First() ? HaloGlow.Stage.Hello(DateTime.Now.Hour) : "Welcome back", Name(), (uint)halo); } }
             }
             catch (Exception e) { Fault(e); }
             return 0;
@@ -129,7 +129,7 @@ namespace Halo
         {
             sealed class Side { public HaloGlow.Pane P; public HaloGlow.Stage S; public HaloGlow.Gpu.Device.Surface F; }
             readonly HaloGlow.Gpu.Device gpu; readonly List<Side> sides = new List<Side>(); readonly uint halo, me = (uint)Process.GetCurrentProcess().Id; double age;
-            public Dark Cover; public KeyGuard Keys; public bool Force;   // Force: programs that are busy are closed as well
+            public Dark Cover; public KeyGuard Keys; public bool Force, Again;   // Again: a restart, the ring turns. Force: programs that are busy are closed as well
             bool Esc { get { return !App.Preview && (Keys != null && Keys.On ? Keys.Esc : (N.GetAsyncKeyState(0x1B) & 0x8000) != 0); } }
             public int Frames, Slow; public double Worst, Ready; readonly Stopwatch born = Stopwatch.StartNew();
             public Show(List<HaloGlow.Pane.Screen> at, uint parent)
@@ -161,25 +161,25 @@ namespace Halo
                     {
                         if (plan.Full) full += dt; may = may || n > 20000; bool esc = leave = leave || Esc && may; if (n > Longest || age > HaloGlow.Stage.Least && (esc || full > 450)) { left = 0; if (real) { Curtain.Open(); if (plan.Full) plan.Keep(); Log.Write("loading screen: " + (n / 1000).ToString("0.0", CultureInfo.InvariantCulture) + " s; " + string.Join(", ", System.Linq.Enumerable.Select(plan.Real, (r, i) => LoadPlan.Steps[i] + " " + (r / 1000).ToString("0.0", CultureInfo.InvariantCulture))) + (plan.Full ? "" : esc ? "; left with a key" : "; took too long")); } }
                     }
-                    HaloGlow.Moment m = HaloGlow.Stage.Loading(start + n / 1000, age, left); if (!Paint(m, left < 0 && age > 2600 ? 2u : 1u)) return;   // half the pictures while it only waits: the PC has better things to do
-                    string low = plan.Left, more = extra(); if (low != "" && more != "") low += "  \u00B7  " + more; bool tell = may && low != "" && Keys != null; if (tell) low = "Almost there \u00B7 Esc to start now"; foreach (LoadStrip t in strips) t.Put(plan.Text, (int)plan.Shown + "%", low, plan.Shown / 100, Math.Min(1, age / 160) * (left < 0 ? 1 : Math.Max(0, 1 - left / 280)));
-                    if (left < 0) OnTop(); double used = clock.Elapsed.TotalMilliseconds - n; if (used < 6 && dt < 8) HaloGlow.Pane.Wait((int)(12 - used));   // the screen itself sets the pace; this is for when it does not
+                    HaloGlow.Moment m = HaloGlow.Stage.Loading(start + n / 1000, age, left, plan.Shown / 100); if (!Paint(m, left < 0 && age > 2600 ? 2u : 1u)) return;   // half the pictures while it only waits: the PC has better things to do
+                    string low = plan.Left, more = extra(); if (low != "" && more != "") low += "  \u00B7  " + more; bool tell = may && low != "" && Keys != null; if (tell) low = "This takes longer than usual  \u00B7  Press Esc to go to your desktop"; foreach (LoadStrip t in strips) t.Put(Lang.T(plan.Text) + (plan.Full ? "" : "  \u00B7  " + (int)plan.Shown + "%"), "", low, -1, Math.Min(1, Math.Max(0, age - 260) / 300) * (left < 0 ? 1 : Math.Max(0, 1 - left / 280)));
+                    if (left < 0) { OnTop(); Slipped.Look(); } double used = clock.Elapsed.TotalMilliseconds - n; if (used < 6 && dt < 8) HaloGlow.Pane.Wait((int)(12 - used));   // the screen itself sets the pace; this is for when it does not
                 }
             }
             // Sleep, restart, shut down: two seconds in which Esc still stops it, then the light goes out, and only in the dark Windows is told. It stays dark until Windows is done.
             public void Part(string first, string who, string what, Action go, bool sleeps)
             {
-                if (sides.Count == 0) { go(); return; } Open(first, who); const double Grace = 2500; double last = 0, start = Environment.TickCount / 1000 % 3600, left = -1, dim = -1, wait = 0; bool sent = false; string says = what, busy = ""; using (var blockers = sleeps || App.Preview ? null : new Blockers()) {  var clock = Stopwatch.StartNew(); Ready = born.Elapsed.TotalMilliseconds;
+                if (sides.Count == 0) { go(); return; } Open(first, who); const double Grace = 2700; double last = 0, start = Environment.TickCount / 1000 % 3600, left = -1, dim = -1, wait = 0; bool sent = false; string says = what, busy = ""; using (var blockers = sleeps || App.Preview ? null : new Blockers()) {  var clock = Stopwatch.StartNew(); Ready = born.Elapsed.TotalMilliseconds;
                 while (left < HaloGlow.Stage.Going)
                 {
                     HaloGlow.Pane.Pump(); double n = clock.Elapsed.TotalMilliseconds, dt = last == 0 ? 0 : n - last, step = Math.Min(dt, 40); last = n; Frames++; if (Frames > 2) { if (dt > 25) Slow++; if (dt > Worst) Worst = dt; } age = Math.Min(age, 1e7) + step; if (left >= 0) left += step; else if (sent) wait += dt; else if (dim >= 0) dim += step;
-                    bool enter = Keys != null && Keys.Enter; if (Esc && !sent && left < 0) { left = 0; says = "Stopped"; busy = ""; }
+                    bool enter = Keys != null && Keys.Enter; if (Esc && !sent && left < 0) { left = 0; says = "OK, your PC stays on"; busy = ""; }
                     if (!sent && left < 0 && dim < 0 && age >= Grace) { busy = blockers == null || Force ? "" : blockers.Now; if (busy != "" && enter) { Force = true; busy = ""; } if (busy == "") dim = 0; }
                     if (!sent && left < 0 && dim >= HaloGlow.Stage.Dimming + 40) { sent = true; go(); last = clock.Elapsed.TotalMilliseconds; if (sleeps) { left = 0; says = ""; } }   // sleeping returns when the PC wakes up
-                    if (sent && !sleeps && left < 0 && wait > 30000) { left = 0; says = "Something kept Windows open"; }   // the desktop comes back
-                    HaloGlow.Moment m = HaloGlow.Stage.Farewell(start + age / 1000, age, dim, left); if (!Paint(m, 1)) { if (!sent) go(); return; }
+                    if (sent && !sleeps && left < 0 && wait > 30000) { left = 0; says = "An app kept your PC on"; }   // the desktop comes back
+                    HaloGlow.Moment m = HaloGlow.Stage.Farewell(start + age / 1000, age, dim, left, Again, Grace); if (!Paint(m, 1)) { if (!sent) go(); return; }
                     bool late = wait > 12000; double see = left >= 0 ? Math.Max(0, 1 - left / 300) : late ? Math.Min(1, (wait - 12000) / 700) : dim >= 0 ? Math.Max(0, 1 - dim / 300) : Math.Min(1, Math.Max(0, age - 850) / 500);
-                    foreach (LoadStrip t in strips) t.Put(late && left < 0 ? "Waiting for apps to close" : busy != "" ? busy : says, "", dim >= 0 || left >= 0 ? "" : busy != "" ? "Enter: go on anyway  \u00B7  Esc: stop" : "Esc to stop", late ? -1 : dim >= 0 ? 1 : Math.Min(1, age / Grace), see); if (left < 0) OnTop(); double used = clock.Elapsed.TotalMilliseconds - n; if (used < 6 && dt < 8) HaloGlow.Pane.Wait((int)(12 - used));
+                    foreach (LoadStrip t in strips) t.Put(late && left < 0 ? "Still closing your apps" : busy != "" ? busy : says, "", dim >= 0 || left >= 0 ? "" : busy != "" ? "Enter: go on anyway  \u00B7  Esc: stay here" : "Changed your mind? Press Esc", -1, see); if (left < 0) OnTop(); double used = clock.Elapsed.TotalMilliseconds - n; if (used < 6 && dt < 8) HaloGlow.Pane.Wait((int)(12 - used));
                 } }
             }
             // Halo's new bar and dock are born on top of everything: stay above them until the picture falls apart.
@@ -209,7 +209,7 @@ namespace Halo
         // The pictures carry the name of whoever uses this PC: another name, or a newer design, and they are made again.
         static void Fresh()
         {
-            string note = System.IO.Path.Combine(Folder, "made-for.txt"), now = "4|" + Welcome.Name(); try { if (File.Exists(note) && File.ReadAllText(note) == now) return; } catch (Exception) { }
+            string note = System.IO.Path.Combine(Folder, "made-for.txt"), now = "5|" + Welcome.Name(); try { if (File.Exists(note) && File.ReadAllText(note) == now) return; } catch (Exception) { }
             var t = new Thread(delegate()
             {
                 try

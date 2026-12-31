@@ -425,14 +425,15 @@ namespace Halo
             if (App.Preview) for (int i = 0; i < 60 && !Audio.Loaded; i++) { Dispatcher.CurrentDispatcher.Invoke(new Action(delegate { }), DispatcherPriority.ApplicationIdle); Thread.Sleep(25); } else Audio.Refresh();
             double free = b.Room / b.M.Scale - 16 - 26 - 96 - 2 * 98 - 40 - 64 - 36 - 2.5 * MixerCard.RowH, each = Ui.Clamp(Math.Floor(free / RowH - 0.5) + 0.5, 2.5, 6.5) * RowH;   // the longest an open list gets; half a row peeks out, so it is clear that it scrolls
             MixerFold apps = null; Action fit = null; var song = new Playing(); var outBar = new Fader(false); var inBar = new Fader(true); Flyout f = null; fit = delegate { if (f != null) f.Refit(); }; var outList = new DevicePick(false, each, fit); var inList = new DevicePick(true, each, fit); outList.Opened = () => inList.Open(false); inList.Opened = () => outList.Open(false);   // one open at a time
-            apps = new MixerFold(Ui.Clamp(Math.Floor((free + 2.5 * MixerCard.RowH - each) / MixerCard.RowH - 0.5) + 0.5, 2.5, 4.5) * MixerCard.RowH, fit);
+            apps = new MixerFold(Math.Max(4.5, Math.Floor((b.Room / b.M.Scale - 470) / MixerCard.RowH)) * MixerCard.RowH, fit);   // only a very low screen, or a great many apps, still has to scroll
             var go = new DockPanel(); var arrow = Ui.I("\uE76C", 10); arrow.Foreground = Ui.Dim; DockPanel.SetDock(arrow, System.Windows.Controls.Dock.Right); go.Children.Add(arrow); go.Children.Add(Ui.T("Sound settings", 13, Ui.Dim, false));
             var foot = Ui.Button(go, delegate { f.Shut(); SettingsHub.Open("sound"); }, null); foot.Padding = new Thickness(16, 7, 14, 8);
-            var body = Ui.Col(song.View, apps, Ui.Card(Ui.Col(Head("Output"), outBar.View, outList.View.At(0, 8, 0, 0))), Ui.Card(Ui.Col(Head("Microphone"), inBar.View, inList.View.At(0, 8, 0, 0))), foot);
+            var outCard = Ui.Card(Ui.Col(outBar.View, outList.View.At(0, 4, 0, 0))); var inCard = Ui.Card(Ui.Col(inBar.View, inList.View.At(0, 4, 0, 0))); foreach (FrameworkElement e in new FrameworkElement[] { song.View, outCard, inCard, apps }) e.Margin = new Thickness(0);
+            var host = new PanelHost(PanelParts.Audio, () => Config.Now.Panels.Audio, t => Config.Now.Panels.Audio = t, (bit, size) => { FrameworkElement e = bit.Id == "song" ? song.View : bit.Id == "out" ? outCard : bit.Id == "mic" ? inCard : (FrameworkElement)apps; var old = e.Parent as Panel; if (old != null) old.Children.Remove(e); return e; }, fit); var foots = new DockPanel { Margin = new Thickness(0, 6, 0, 0) }; var pen = host.Pencil(null); DockPanel.SetDock(pen, System.Windows.Controls.Dock.Right); foots.Children.Add(pen); foots.Children.Add(foot); var body = Ui.Col(host, foots);
             Action devices = delegate { bool x = outList.Draw(true), y = inList.Draw(true); if (x || y) f.Refit(); }, level = delegate { outBar.Draw(true); inBar.Draw(true); }, media = delegate { if (song.Draw()) f.Refit(); };
             f = new Flyout(b.M, "audio", body, W); bool off = false; Action end = delegate { if (off) return; off = true; apps.End(); Audio.Changed -= devices; Audio.LevelChanged -= level; Media.Changed -= media; };
             if (!App.Preview) { Audio.Changed += devices; Audio.LevelChanged += level; Media.Changed += media; apps.Begin(); body.Unloaded += delegate { end(); }; f.Closed += delegate { end(); }; }
-            f.Drop(anchorX, b.Under, true);
+            if (PanelParts.EditNext) host.Edit(true); f.Drop(anchorX, b.Under, true);
         }
     }
 }

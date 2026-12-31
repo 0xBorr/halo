@@ -4,6 +4,7 @@ namespace Halo
     static partial class SkinArt
     {
         static Skin[] Best() { return new[] {
+            new Skin { Id = "dragon", Name = "Red Dragon", What = "Clear black glass with a Chinese dragon in the corner. Its eye glows", Accent = "#F9494D", Tint = "#0B0809", Glass = 44, Still = DragonStill, Draw = DragonDraw },
             new Skin { Id = "halo", Name = "Halo Light", What = "Halo\u2019s own ring, with quiet waves of light around it", Accent = "#A8C4FF", Tint = "#0D111C", Glass = 62, Draw = HaloRing },
             new Skin { Id = "silk", Name = "Silk", What = "Soft folds of colour that flow into each other", Accent = "#C9B6FF", Tint = "#100C1E", Glass = 60, Draw = Silk },
             new Skin { Id = "orbit", Name = "Orbit", What = "Space: a planet at dawn, and a small moon on its way around it", Accent = "#9CCBFF", Tint = "#04060D", Glass = 80, Still = OrbitStill, Draw = Orbit },

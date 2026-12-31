@@ -43,7 +43,7 @@ namespace Halo
         {
             var l = new List<PaceItem> { new PaceItem { Id = "plan", Name = mode == 0 ? "Processor at 60%" : mode == 2 ? "Processor always at full speed" : "Processor speeds up when needed", What = mode == 0 ? "Cooler and quieter. Heavy work takes longer." : mode == 2 ? "All cores stay awake. Uses more power and makes more heat." : "Fast when you work, at rest when you do not.", Best = true } };
             if (f != null && f.Nvidia) l.Add(new PaceItem { Id = "card", Name = mode == 0 ? "NVIDIA card at half power" : "NVIDIA card at its normal full power", What = mode == 0 ? "Quiet fans. Games run slower." : "The limit that the maker chose. Halo does not overclock.", Warn = "Windows may ask for permission.", Best = true });
-            l.Add(new PaceItem { Id = "light", Name = "Screens at " + PaceMode.Light[mode] + "%", What = "The brightness that belongs to this mode.", Best = false });
+            if (mode == 0) l.Add(new PaceItem { Id = "light", Name = "Screens at " + Config.Now.Calm.Level + "%", What = "Your own brightness comes back when you leave this mode.", Best = false });
             foreach (string s in mode == 2 ? new[] { "+game-mode", "+windowed", "+vrr", "hags", "media-reserve" } : mode == 1 ? new[] { "+game-mode", "+windowed", "storage-sense" } : new[] { "+cpu-rest", "storage-sense" }) l.Add(Of(s.TrimStart('+'), s[0] == '+')); return l;
         }
         // One job in the list. null = good.

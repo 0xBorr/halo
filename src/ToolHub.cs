@@ -118,7 +118,7 @@ namespace Halo
                 var g = new LinearGradientBrush(Color.FromRgb(72, 80, 108), Color.FromRgb(38, 42, 58), 60); c.DrawRoundedRectangle(g, new Pen(Ui.B(60, 255, 255, 255), 1.5), new Rect(3, 3, n - 6, n - 6), 15, 15);
                 var t = new FormattedText(d.Glyph, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(Ui.Icons, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), 31, new SolidColorBrush(Color.FromRgb(214, 226, 255))); c.DrawText(t, new Point((n - t.Width) / 2, (n - t.Height) / 2));
             }
-            var r = new RenderTargetBitmap(n, n, 96, 96, PixelFormats.Pbgra32); r.Render(v); r.Freeze(); return icons[id] = r;
+            var r = new RenderTargetBitmap(n, n, 96, 96, PixelFormats.Pbgra32); r.Render(v); Hush.Here(); r.Freeze(); return icons[id] = r;
         }
     }
 

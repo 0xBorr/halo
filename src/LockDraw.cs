@@ -181,7 +181,7 @@ namespace Halo
             BitmapSource art = Paint("a", part, true, 1920, 1080), bare = Paint("a", part, false, 1920, 1080); Jpg(art, Path.Combine(dir, "scene-" + part + ".jpg")); Jpg(bare, Path.Combine(dir, "plate-" + part + ".jpg"));
             if (Plate(Path.Combine(dir, "halo-" + part + ".png"), part)) return;   // below: only for a PC whose graphics card cannot draw it
             var c = new Canvas { Width = 1920, Height = 1080 }; c.Children.Add(new Image { Source = art, Width = 1920, Height = 1080 }); c.Children.Add(Welcome.Mark(Welcome.Name())); c.Measure(new Size(1920, 1080)); c.Arrange(new Rect(0, 0, 1920, 1080)); c.UpdateLayout();
-            var t = new RenderTargetBitmap(1920, 1080, 96, 96, PixelFormats.Pbgra32); t.Render(c); var full = new FormatConvertedBitmap(t, PixelFormats.Bgr24, null, 0); Png(full, Path.Combine(dir, "halo-" + part + ".png"));
+            var t = new RenderTargetBitmap(1920, 1080, 96, 96, PixelFormats.Pbgra32); t.Render(c); Hush.Here(); var full = new FormatConvertedBitmap(t, PixelFormats.Bgr24, null, 0); Png(full, Path.Combine(dir, "halo-" + part + ".png"));
             Mock(full, "clock", 1920, 1080, Path.Combine(dir, "mock-" + part + "-clock.png")); Mock(full, "pin", 1920, 1080, Path.Combine(dir, "mock-" + part + "-pin.png")); Mock(full, "none", 1080, 1920, Path.Combine(dir, "mock-" + part + "-tall.png"));
         }
 
@@ -192,7 +192,7 @@ namespace Halo
             {
                 const int W = 1920, H = 1080; string who = Welcome.Name(); using (var gpu = new HaloGlow.Gpu.Device()) using (var st = new HaloGlow.Stage(gpu, W, H))
                 {
-                    st.Light(part == "dawn" ? 7.5 : part == "day" ? 13 : part == "dusk" ? 19 : 23.5); var m = HaloGlow.Stage.Loading(38, 9000, -1); m.Name = m.NameStrength = m.Words = 0;
+                    st.Light(part == "dawn" ? 7.5 : part == "day" ? 13 : part == "dusk" ? 19 : 23.5); var m = HaloGlow.Stage.Loading(38, 9000, -1, 1); m.Arc = 0; m.Name = m.NameStrength = m.Words = 0;
                     using (var b = st.Shot(m)) using (var o = new System.Drawing.Bitmap(W, H, System.Drawing.Imaging.PixelFormat.Format24bppRgb)) using (var g = System.Drawing.Graphics.FromImage(o))
                     {
                         g.DrawImage(b, 0, 0, W, H); g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; float cx = W / 2f, cy = H * .467f, r = 430; Func<int, System.Drawing.Color> white = a => System.Drawing.Color.FromArgb(a, 236, 242, 255);
@@ -200,7 +200,6 @@ namespace Halo
                         using (var p = new System.Drawing.Drawing2D.GraphicsPath()) { float q = r - 6; p.AddEllipse(cx - q, cy - q, 2 * q, 2 * q); using (var br = new System.Drawing.Drawing2D.PathGradientBrush(p) { CenterPoint = new System.Drawing.PointF(cx, cy), CenterColor = System.Drawing.Color.FromArgb(118, 8, 10, 20), SurroundColors = new[] { System.Drawing.Color.FromArgb(0, 8, 10, 20) } }) { br.Blend = new System.Drawing.Drawing2D.Blend { Positions = new[] { 0f, .3f, .7f, 1f }, Factors = new[] { 0f, .62f, 1f, 1f } }; g.FillPath(br, p); } }
                         using (var pen = new System.Drawing.Pen(white(30), 1.2f)) g.DrawEllipse(pen, cx - r + 22, cy - r + 22, 2 * r - 44, 2 * r - 44);
                         using (var big = new System.Drawing.Font("Segoe UI Light", 44, System.Drawing.GraphicsUnit.Pixel)) using (var full = new System.Drawing.SolidBrush(white(238))) using (var mid = new System.Drawing.StringFormat { Alignment = System.Drawing.StringAlignment.Center }) g.DrawString((part == "dawn" ? "Good morning, " : part == "day" ? "Hello, " : "Good evening, ") + who, big, full, cx, 952, mid);
-                        using (var small = new System.Drawing.Font("Segoe UI", 21, System.Drawing.GraphicsUnit.Pixel)) using (var soft = new System.Drawing.SolidBrush(white(205))) using (var mid = new System.Drawing.StringFormat { Alignment = System.Drawing.StringAlignment.Center }) g.DrawString("Your PC is ready \u00B7 press any key or click", small, soft, cx, 1014, mid);
                         o.Save(file, System.Drawing.Imaging.ImageFormat.Png); return true;
                     }
                 }
@@ -219,7 +218,7 @@ namespace Halo
                 col.Children.Add(new TextBlock { Text = "Name", FontSize = 32, FontFamily = big, FontWeight = FontWeights.SemiBold, Foreground = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 18, 0, 18) });
                 col.Children.Add(new Border { Width = 296, Height = 36, CornerRadius = new CornerRadius(4), Background = new SolidColorBrush(Color.FromArgb(170, 30, 30, 34)), BorderBrush = new SolidColorBrush(Color.FromArgb(120, 255, 255, 255)), BorderThickness = new Thickness(1) });
             }
-            g.Children.Add(col); g.Measure(new Size(W, H)); g.Arrange(new Rect(0, 0, W, H)); g.UpdateLayout(); var t = new RenderTargetBitmap(W, H, 96, 96, PixelFormats.Pbgra32); t.Render(g); Png(t, file);
+            g.Children.Add(col); g.Measure(new Size(W, H)); g.Arrange(new Rect(0, 0, W, H)); g.UpdateLayout(); var t = new RenderTargetBitmap(W, H, 96, 96, PixelFormats.Pbgra32); t.Render(g); Hush.Here(); Png(t, file);
         }
     }
 }

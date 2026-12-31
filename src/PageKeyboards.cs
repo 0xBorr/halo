@@ -87,6 +87,6 @@ namespace Halo
             p.Card(Outside("\uE774", "Windows itself in another language", "Windows downloads that, on its own page", "ms-settings:regionlanguage"));
         }
         // A card that stands inside something else than the page itself.
-        static Border Holder(SetPage p, IEnumerable<UIElement> rows) { var c = p.Card(rows.ToArray()); p.Children.Remove(c); return c; }
+        static Border Holder(SetPage p, IEnumerable<UIElement> rows) { var c = p.Card(rows.ToArray()); p.Out(c); return c; }
     }
 }

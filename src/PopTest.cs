@@ -28,11 +28,29 @@ namespace Halo
                 {
                     Skin s = SkinArt.Find(id); if (s != null) Skins.Set(Config.Now, s); else Config.Now.Theme.Skin = ""; string n = id == "" ? "plain, " : id + ", "; Pump(300);
                     o.AppendLine(Watch(n + (k == 0 ? "the very first" : "one"), 1300, one)); if (id != "" && s != null) { int drawn = 0; Action<SkinPen> real = s.Draw; s.Draw = p => { drawn++; real(p); }; Pump(600); s.Draw = real; o.AppendLine("   theme on it afterwards: " + drawn + " pictures in 0.6 s"); } o.AppendLine(Watch(n + "out", 700, () => Toast.Clear()));
-                    o.AppendLine(Watch(n + "second", 1200, one)); Toast.Clear(); Pump(500); o.AppendLine(Watch(n + "three quickly", 1900, delegate { one(); Pump(140); one(); Pump(140); one(); })); o.AppendLine(Watch(n + "three out", 800, () => Toast.Clear())); o.AppendLine("   left: " + Pops().Count);
+                    o.AppendLine(Watch(n + "second", 1200, one)); Toast.Clear(); Pump(500); one(); Pump(1300); o.AppendLine(Watch(n + "second, first is standing", 1200, one)); o.AppendLine(Watch(n + "third, two are standing", 1200, one)); Toast.Clear(); Pump(500); o.AppendLine(Watch(n + "three quickly", 1900, delegate { one(); Pump(140); one(); Pump(140); one(); })); o.AppendLine(Watch(n + "three out", 800, () => Toast.Clear())); o.AppendLine("   left: " + Pops().Count);
                 }
             }
             finally { bar.Close(); App.Tiler.Mons = old; App.Preview = true; File.WriteAllText(Path.Combine(App.outDir, "pop-flow.txt"), o.ToString()); }
         }
-        public static void Checks(Dictionary<string, Action> all) { all["pop-flow"] = () => { if (App.Asked("pop-flow")) Run(); }; }
+        // Is a pop-up complete from the first moment that you can see it? Asked of Windows itself, picture by picture, on the real screen: what lies outside it is not drawn.
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint f); [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetLayeredWindowAttributes(IntPtr h, out uint k, out byte a, out uint f);
+        static int Words(IntPtr h, string file) { RECT r = N.Rect(h); if (r.W < 50) return -1; using (var b = new System.Drawing.Bitmap(r.W, r.H)) { using (var g = System.Drawing.Graphics.FromImage(b)) { IntPtr dc = g.GetHdc(); PrintWindow(h, dc, 2); g.ReleaseHdc(dc); } int n = 0; for (int y = 4; y < b.Height - 4; y += 2) for (int x = 70; x < b.Width * 3 / 4; x += 2) { var c = b.GetPixel(x, y); if (c.R > 150 && c.G > 150 && c.B > 150) n++; } if (file != null) b.Save(file); return n; } }
+        static void Whole()
+        {
+            var o = new StringBuilder(); App.Preview = false; ui = GetCurrentThreadId(); var old = App.Tiler.Mons; Mon m = old.Find(a => a.Primary) ?? old[0];  var bar = new Base(m); var br = new RECT(m.Full.L, m.Full.T + 20000, m.Full.R, m.Full.T + 20032); bar.Place(br); bar.Show(); bar.Place(br); Pump(300); int bad = 0;
+            try
+            {
+                foreach (bool hold in new[] { false, true }) foreach (string id in new[] { "stars" })
+                {
+                    Skin s = SkinArt.Find(id); if (s != null) Skins.Set(Config.Now, s); else Config.Now.Theme.Skin = ""; GlassWindow.Hold = hold; for (int k = 0; k < 2; k++)
+                    {
+                        var seen = new List<string>(); int empty = 0, full = 0; bool stop = false; int shots = 0; var w = Stopwatch.StartNew(); var th = new Thread(delegate() { while (!stop) { foreach (IntPtr h in Pops()) { uint q, f; byte a; if (!GetLayeredWindowAttributes(h, out q, out a, out f)) a = 255; if (a < 12) continue; int n = Words(h, shots < 2 ? Path.Combine(App.outDir, "whole-" + (id == "" ? "plain" : id) + k + "-" + shots + ".png") : null); shots++; if (n < 0) continue; if (n < 25) empty++; else full++; if (seen.Count < 9) seen.Add(w.ElapsedMilliseconds + "ms:" + a + ":" + n); } Thread.Sleep(3); } }) { IsBackground = true }; th.Start(); Toast.Own(new Note { App = "Halo", Title = "A message that has to be complete", Text = "From the very first picture that you see of it", At = DateTime.Now }); Pump(1100); stop = true; th.Join(500); if (empty > 0 || full == 0) bad++; o.AppendLine((empty > 0 || full == 0 ? "FAIL  " : "ok    ") + (hold ? "" : "old way, ") + (id == "" ? "plain" : id) + " " + k + ": without words " + empty + ", with " + full + " | " + string.Join(" ", seen)); Toast.Clear(); Pump(500);
+                    }
+                }
+            }
+            finally { GlassWindow.Hold = true; bar.Close(); App.Tiler.Mons = old; App.Preview = true; o.AppendLine(bad == 0 ? "ALL PASSED" : bad + " FAILED"); File.WriteAllText(Path.Combine(App.outDir, "pop-whole.txt"), o.ToString()); }
+        }
+        public static void Checks(Dictionary<string, Action> all) { all["pop-whole"] = () => { if (App.Asked("pop-whole")) Whole(); }; all["pop-flow"] = () => { if (App.Asked("pop-flow")) Run(); }; }
     }
 }

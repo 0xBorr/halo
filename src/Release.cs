@@ -5,7 +5,7 @@ namespace Halo
     // the maker's own key, over everything below it: number, address of the program, its SHA-256, then what is new. Nothing without that signature is used.
     public static class Release
     {
-        public const int Number = 18;          // raise it for every version that goes online, together with Changes.cs
+        public const int Number = 19;          // raise it for every version that goes online, together with Changes.cs
         public const string Feed = "https://raw.githubusercontent.com/0xBorr/halo/main/halo-update.txt";        // empty: this version cannot look
         const string Key = "<RSAKeyValue><Modulus>p4GTygVXQfcn9XPDEGgjcpjsvkxujgvY+zyY2Z39/2I+BOzqNEogZjRO2RXi3fWFWbmOYaKuLKfs5kG/xjCAt5tRz/oKeOW/XT897KEGydyKAA7WP0y38rb0O66JacLs448ktCSadl9bWH12wJVEVmz9JUSqPl52ZTIpFK4PqYvIcVTf5AiNKqf1c4a5gzAeOSFdlZK4Kz4LgpISSbbS0G3U9CQNOW8jJ/tENK+bz1PGichvNsT7WZnd82J5BG76POiLV+5EWAzo9/MaRuz3x2IvFucTINwsGyLoAVczvzhNTBn989EQt/PrwwgVnRLZgWihTxAEF41jvny87LSSLAfoMXeM9qWDr9GQ8QxovrSJap+0gxVmZaad4BU8yQtDRsLkpcTtJGzAAPf7lmgbnbandh3MY3lNppCvMck0BmhrvhHgt+8gYQ/OV1OSIraOzTK4llGvH/qjR5uSNOyU1XKq7un5eWwL6ITEnarKZy9ctMaROAvn5TjCvhV9gEWp</Modulus><Exponent>AQAB</Exponent></RSAKeyValue>";
         public class News { public int Number; public string Url, Sum, When = ""; public string[] What = new string[0]; }

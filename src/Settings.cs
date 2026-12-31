@@ -62,7 +62,7 @@ namespace Halo
         }
         internal static BitmapSource Mark(int px)
         {
-            var l = new Logo(px); l.Measure(new Size(px, px)); l.Arrange(new Rect(0, 0, px, px)); var b = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32); b.Render(l); b.Freeze(); return b;
+            var l = new Logo(px); l.Measure(new Size(px, px)); l.Arrange(new Rect(0, 0, px, px)); var b = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32); b.Render(l); Hush.Here(); b.Freeze(); return b;
         }
         public void Begin()
         {
@@ -175,6 +175,9 @@ namespace Halo
         public SetToggle(Func<bool> g, Action<bool> s) { get = g; set = s; live = s != null; Width = 48; Height = 26; Focusable = live; FocusVisualStyle = null; Opacity = live ? 1 : 0.45; SetValue(AtProperty, g() ? 1.0 : 0.0); VerticalAlignment = VerticalAlignment.Center; }
         public void Flip() { if (!live) return; try { set(!get()); } catch (Exception e) { Log.Write("setting: " + e.Message); } if (!App.Preview) KeySound.Ui(get() ? "on" : "off"); Show(); }
         public void Show() { SetMo.To(this, AtProperty, get() ? 1 : 0, 300, true); }
+        // Most rows listen for the whole row. A switch that stands beside something else has to hear the click itself. When the row took the press, this never comes, so it is never switched twice.
+        bool press; protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) { press = live; base.OnMouseLeftButtonDown(e); } protected override void OnMouseLeave(MouseEventArgs e) { press = false; base.OnMouseLeave(e); }
+        protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) { if (!press) { base.OnMouseLeftButtonUp(e); return; } press = false; e.Handled = true; Flip(); }
         protected override void OnKeyDown(KeyEventArgs e) { if (e.Key == Key.Space || e.Key == Key.Enter) { e.Handled = true; Flip(); } }
         protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) { SetValue(RingProperty, InputManager.Current.MostRecentInputDevice is KeyboardDevice); }
         protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { SetValue(RingProperty, false); }
@@ -195,7 +198,7 @@ namespace Halo
         static readonly Brush well = Ui.B(38, 255, 255, 255), halo = Ui.B(34, 255, 255, 255), knob = Ui.B(255, 255, 255, 255); static readonly Pen gap = Gap();
         static Pen Gap() { var p = new Pen(Ui.B(255, 34, 36, 45), 2.5); p.Freeze(); return p; }
         readonly double min, max, step; readonly Action<double> live; public Action OnDone; double value, from; int startX; bool drag, ring;
-        public Action<double> Label;
+        public Action<double> Label; public string Cap; public double Fat = 32; public Brush Ink; TextBlock sign;   // Cap: a thick one, with this sign inside
         public SetRail(double lo, double hi, double by, double v, Action<double> set, Action end) { min = lo; max = hi; step = by; value = v; live = set; OnDone = end; Height = 26; Focusable = true; FocusVisualStyle = null; SetValue(AtProperty, Part(v)); }
         double Part(double v) { return Ui.Clamp((v - min) / (max - min), 0, 1); }
         double Snap(double v) { return Ui.Clamp(min + Math.Round((v - min) / step) * step, min, max); }
@@ -204,7 +207,7 @@ namespace Halo
         void Paint(bool glide) { SetMo.To(this, AtProperty, Part(value), glide ? 240 : 0, false); if (Label != null) Label(value); }
         void Put(double v, bool glide) { v = Snap(v); if (Math.Abs(v - value) < 1e-9) return; value = v; Paint(glide); try { live(v); } catch (Exception e) { Log.Write("setting: " + e.Message); } }
         void End() { if (OnDone != null) try { OnDone(); } catch (Exception e) { Log.Write("setting: " + e.Message); } }
-        protected override Size MeasureOverride(Size a) { return new Size(double.IsInfinity(a.Width) ? 200 : Math.Min(200, a.Width), 26); }
+        protected override Size MeasureOverride(Size a) { return Cap != null ? new Size(double.IsInfinity(a.Width) ? 200 : a.Width, Height = Math.Max(26, Fat)) : new Size(double.IsInfinity(a.Width) ? 200 : Math.Min(200, a.Width), 26); }
         protected override void OnMouseEnter(MouseEventArgs e) { SetMo.To(this, KnobProperty, 8, 160, true); }
         protected override void OnMouseLeave(MouseEventArgs e) { if (!drag) SetMo.To(this, KnobProperty, 7, 200, false); }
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
@@ -225,9 +228,14 @@ namespace Halo
         protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { ring = false; InvalidateVisual(); }
         protected override void OnRender(DrawingContext d)
         {
-            double w = ActualWidth; if (w < 24) return; double x = 8 + (w - 16) * (double)GetValue(AtProperty), k = (double)GetValue(KnobProperty); d.DrawRectangle(Ui.Clear, null, new Rect(0, 0, w, 26));
+            double w = ActualWidth; if (w < 24) return; if (Cap != null) { Thick(d, w); return; } double x = 8 + (w - 16) * (double)GetValue(AtProperty), k = (double)GetValue(KnobProperty); d.DrawRectangle(Ui.Clear, null, new Rect(0, 0, w, 26));
             d.DrawRoundedRectangle(well, null, new Rect(2, 11, w - 4, 4), 2, 2); d.DrawRoundedRectangle(SetPaint.Accent, null, new Rect(2, 11, Math.Max(4, x - 2), 4), 2, 2);
             if (ring) d.DrawEllipse(halo, null, new Point(x, 13), 13, 13); d.DrawEllipse(knob, gap, new Point(x, 13), k, k);
+        }
+        void Thick(DrawingContext d, double w)
+        {
+            double h = Fat, to = h + (w - h) * (double)GetValue(AtProperty); d.DrawRectangle(Ui.Clear, null, new Rect(0, 0, w, Math.Max(26, h))); d.PushTransform(new TranslateTransform(0, (Math.Max(26, h) - h) / 2)); var all = new RectangleGeometry(new Rect(0, 0, w, h), h / 2, h / 2); d.PushClip(all); d.DrawRectangle(well, null, new Rect(0, 0, w, h)); d.DrawRoundedRectangle(Ink ?? knob, null, new Rect(-h, 0, to + h, h), h / 2, h / 2); d.Pop(); d.DrawRoundedRectangle(null, new Pen(ring ? SetPaint.Accent : Ui.B(30, 255, 255, 255), ring ? 2 : 1), new Rect(0.5, 0.5, w - 1, h - 1), h / 2, h / 2);
+            if (h < 24) { d.Pop(); return; } if (sign == null) sign = Ui.I(Cap, 14); var t = new FormattedText(Cap, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface(sign.FontFamily, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), 14, Ui.B(215, 28, 30, 38)); d.DrawText(t, new Point((h - t.Width) / 2 + 1, (h - t.Height) / 2)); d.Pop();
         }
     }
 
@@ -647,7 +655,7 @@ namespace Halo
             new SetDef("home", "Home", "What do you want to change?", "\uE80F", "start"),
             new SetDef("network", "Network", "Your connection, Wi-Fi and sharing", "\uE774", "wifi,wi-fi,ethernet,internet"), new SetDef("bluetooth", "Bluetooth", "Headphones, controllers and other devices", "\uE702", "devices,koppelen,pair"), new SetDef("input", "Mouse and keyboard", "How they feel, and what the keys do", "\uE765", "muis,toetsenbord"), new SetDef("printers", "Printers and USB", "Printers, scanners, sticks and cards", "\uE749", "printer,scanner,usb,afdrukken"),
             new SetDef("display", "Display", "Monitors, resolution, size, HDR and night light", "\uE7F4", "scherm,beeldscherm,monitor"), new SetDef("sound", "Sound", "Speakers, microphone, music and sound effects", "\uE767", "audio,geluid"), new SetDef("notify", "Notifications", "Which apps may tell you something", "\uEA8F", "meldingen"),
-            new SetDef("look", "Personalise", "Everything about how your desktop looks", "\uE771", "personalize,personalization,customise,customize,aanpassen,uiterlijk"), new SetDef("tiling", "Windows and workspaces", "Places for windows, workspaces and tiling", "\uE7C4", "multitasking,vensters"),
+            new SetDef("look", "Personalise", "Everything about how your desktop looks", "\uE771", "personalize,personalization,customise,customize,aanpassen,uiterlijk"), new SetDef("tiling", "Windows and workspaces", "Where your apps open, snapping and tiling", "\uE7C4", "multitasking,vensters"),
             new SetDef("apps", "Apps", "What is on this PC, and what may go", "\uE71D", "programs,programmas"), new SetDef("gaming", "Gaming", "Game Mode, recording and keys in games", "\uE7FC", "games,spellen"), new SetDef("power", "Power and speed", "Sleep, power mode and the power button", "\uE945", "energie,performance"),
             new SetDef("privacy", "Privacy and security", "What apps may use, and how this PC is protected", "\uE72E", "security,beveiliging"), new SetDef("time", "Time and language", "Clock, dates and keyboard layouts", "\uE823", "taal,tijd"), new SetDef("access", "Accessibility", "Easier to see, hear and use", "\uE776", "toegankelijkheid,ease of access"), new SetDef("account", "Account", "Who you are on this PC", "\uE77B", "gebruiker,user"),
             new SetDef("update", "Updates", "New versions of Halo and Windows, in one place", "\uE895", "bijwerken"), new SetDef("system", "This PC", "What is inside, and how full it is", "\uE977", "about,info"), new SetDef("setup", "Install and setup", "Get apps, switch parts of Halo on or off, uninstall", "\uE896", "installeren"), new SetDef("guide", "Guide", "Where everything is, and all shortcuts", "\uE897", "gids,help,uitleg") };
@@ -729,10 +737,10 @@ namespace Halo
         }
         SetPage Make(SetStop s)
         {
-            SetDef d = Find(s.Page); SetSub one = SetTable.Part(s.Page, s.Part); Sign = one != null ? one.Glyph : d.Glyph; var p = new SetPage(this, d.Id); if (one != null) { string id = d.Id; p.Head(one.Name, one.Sub, d.Name, () => Go(id, null)); Fill(p, one); p.Tidy(one.Name); return p; }
+            SetDef d = Find(s.Page); SetSub one = SetTable.Part(s.Page, s.Part); Sign = one != null ? one.Glyph : d.Glyph; var p = new SetPage(this, d.Id); if (one != null) { string id = d.Id; p.Head(one.Name, one.Sub, d.Name, () => Go(id, null)); Fill(p, one); p.Tidy(one.Name); if (d.Id != "look" || Array.IndexOf(LookTabs.Pages, one.Name) < 0) p.Fold(one.Name); return p; }
             p.Head(d.Name, d.Sub); var behind = new List<UIElement>(); Action flush = delegate { if (behind.Count == 0) return; if (p.Children.Count > 1) p.Section("More"); p.Card(behind.ToArray()); behind.Clear(); };
             foreach (SetSub x in SetTable.Of(d.Id)) if (x.Name == "") { flush(); Fill(p, x); } else if (!LookTabs.Tucked(x)) { SetSub to = x; behind.Add(new SetLine(x.Glyph, x.Name, x.Sub, SetPaint.Icon("\uE76C", 11, Ui.B(170, 255, 255, 255))) { Focusable = true, Tap = () => Go(to.Page, to.Name) }); }
-            flush(); p.Tidy(d.Name); return p;
+            flush(); p.Tidy(d.Name); p.Fold(d.Name); return p;
         }
         static void Fill(SetPage p, SetSub x) { try { x.Build(p); } catch (Exception e) { Log.Write("settings page " + x.Page + "/" + x.Name + ": " + e); if (App.Preview) throw; p.Card(new SetLine("\uE7BA", "This part could not be read", "Your settings are as they were. Open the page again to try once more.", null)); } }
         void Mark(bool glide)
@@ -823,7 +831,7 @@ namespace Halo
     class SetPage : StackPanel
     {
         readonly Dictionary<UIElement, string> heads = new Dictionary<UIElement, string>();
-        public readonly SetView View; public readonly string Id; public bool Results, Dead; public string Wanted, Aim; public int AimAt; public SetScroll Scroll; public readonly List<SetLine> Lines = new List<SetLine>(); readonly List<Action> leave = new List<Action>();
+        public readonly SetView View; public readonly string Id; public string Title = ""; StackPanel tail; readonly List<SetPart> parts = new List<SetPart>(); public bool Results, Dead; public string Wanted, Aim; public int AimAt; public SetScroll Scroll; public readonly List<SetLine> Lines = new List<SetLine>(); readonly List<Action> leave = new List<Action>();
         public SetPage(SetView v, string id) { View = v; Id = id; HorizontalAlignment = HorizontalAlignment.Stretch; }
         public void OnLeave(Action a) { leave.Add(a); }
         public void Gone() { if (Dead) return; Dead = true; foreach (Action a in leave) try { a(); } catch (Exception e) { Log.Write("settings: " + e.Message); } }
@@ -833,17 +841,25 @@ namespace Halo
             var t = Ui.T(title, 27, null, true); t.FontFamily = new FontFamily("Segoe UI Variable Display, Segoe UI"); var c = new StackPanel(); if (over != null) c.Children.Add(new SetTap(Ui.Row(SetPaint.Icon("\uE76B", 9, SetPaint.Accent), Ui.T(over, 12.5, SetPaint.Accent, true).At(6, 0, 0, 0)), up, 1, 24) { Padding = new Thickness(6, 3, 9, 4), Margin = new Thickness(-7, -6, 0, 3), HorizontalAlignment = HorizontalAlignment.Left });
             c.Children.Add(t); if (!string.IsNullOrEmpty(sub)) c.Children.Add(SetPaint.Wrap(sub, 13.5, SetPaint.Quiet, false).At(0, 2, 0, 0)); Children.Add(SetHalo.Head(Results ? "\uE721" : View.Sign, c).At(0, 0, 0, 18));
         }
-        public void Section(string s) { var h = SetHalo.Heading(s); heads[h] = s; Children.Add(h); }
+        public void Section(string s) { var h = SetHalo.Heading(s); heads[h] = s; (tail ?? this).Children.Add(h); }
         // The heading right under the title says nothing new when it is the same word, or the only one.
         public void Tidy(string title) { if (Children.Count < 2) return; string s; UIElement first = Children[1]; if (heads.TryGetValue(first, out s) && (s.Trim() == title || heads.Count == 1)) { Children.RemoveAt(1); heads.Remove(first); } else if (s != null) ((FrameworkElement)first).Margin = new Thickness(3, 2, 0, 9); }
+        // Three headings or more: each becomes a drop-down, so that a page is never longer than you want it to be.
+        public void Fold(string title)
+        {
+            Title = title; if (Results || Id == "home" || Children.Count < 4 || Children.OfType<UIElement>().Count(x => heads.ContainsKey(x)) < 3) return; var all = Children.Cast<UIElement>().ToList(); Children.Clear(); SetPart now = null; int before = 0;
+            foreach (UIElement e in all) { string s; if (heads.TryGetValue(e, out s)) { heads.Remove(e); now = new SetPart(this, s.Trim(), before < 2 && parts.Count == 0); parts.Add(now); Children.Add(now.Head); Children.Add(now.Body); } else if (now == null) { before++; Children.Add(e); } else now.Body.Children.Add(e); } tail = now.Body; foreach (SetPart x in parts) x.Words();
+        }
         // Drops the sections with these names, with everything below them. For pages that somebody else builds as a whole.
         public void Without(params string[] names) { Only(s => !names.Contains(s)); }
         public void Only(Func<string, bool> wanted)
         {
             bool on = wanted(""); foreach (UIElement e in Children.Cast<UIElement>().ToList()) { string s; if (heads.TryGetValue(e, out s)) on = wanted(s); if (on) continue; Forget(e); heads.Remove(e); Children.Remove(e); }
         }
-        public Border Card(params UIElement[] rows) { var c = Shell(new StackPanel()); Fill(c, rows); Children.Add(c); return c; }
+        public Border Card(params UIElement[] rows) { var c = Shell(new StackPanel()); Fill(c, rows); (tail ?? this).Children.Add(c); return c; }
         static Border Shell(StackPanel s) { return new Border { Child = s, Background = SetHalo.Glass, BorderBrush = SetHalo.Rim, BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(16), Margin = new Thickness(0, 0, 0, 12) }; }
+        // A card that somebody wants to put in a place of its own.
+        public void Out(Border card) { var at = card.Parent as Panel; if (at != null) at.Children.Remove(card); }
         public void Fill(Border card, IEnumerable<UIElement> rows) { var s = (StackPanel)card.Child; s.Children.Clear(); foreach (UIElement e in rows) Add(s, e); }
         public void Add(StackPanel s, UIElement e) { if (e == null) return; var f = e as FrameworkElement; if (s.Children.Count > 0 && !(f != null && Equals(f.Tag, "joined"))) s.Children.Add(new Border { Height = 1, Background = SetPaint.Hair, Margin = new Thickness(16, 0, 16, 0) }); s.Children.Add(e); var fold = e as SetFold; if (fold != null) { Note(fold.Head); foreach (SetLine x in fold.Inside) Note(x); } Note(e as SetLine); }
         void Note(SetLine l) { if (l == null) return; Lines.Add(l); if (l.Key == Wanted && Scroll != null) { string w = Wanted; Wanted = null; Dispatcher.BeginInvoke(new Action(delegate { if (!Dead) Jump(Scroll, w); }), DispatcherPriority.Loaded); } }
@@ -864,7 +880,7 @@ namespace Halo
         { var t = Ui.T(show(v), 12.5, Ui.B(200, 255, 255, 255), false); t.Width = 46; t.TextAlignment = TextAlignment.Right; var d = new DockPanel { Tag = "wide", VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(t, Edge.Right); var r = new SetRail(lo, hi, step, v, set, done) { Label = x => t.Text = show(x) }; rail = r; d.Children.Add(t); d.Children.Add(r); return d; }
         public void Jump(SetScroll s, string row)
         {
-            SetLine l = Lines.Find(x => x.Key == row); Scroll = s; if (l == null) { Wanted = row; return; } for (DependencyObject x = l; x != null && x != this; x = LogicalTreeHelper.GetParent(x)) { var f = x as SetFold; if (f != null && f.Head != l) { f.Open(true); UpdateLayout(); } } Aim = row; AimAt = Environment.TickCount; s.Reveal(l, true); l.Flash();
+            SetLine l = Lines.Find(x => x.Key == row); Scroll = s; if (l == null) { Wanted = row; return; } for (DependencyObject x = l; x != null && x != this; x = LogicalTreeHelper.GetParent(x)) { var f = x as SetFold; if (f != null && f.Head != l) { f.Open(true); UpdateLayout(); } SetPart part = SetPart.Of(x); if (part != null) { part.Open(true, false); UpdateLayout(); } } Aim = row; AimAt = Environment.TickCount; s.Reveal(l, true); l.Flash();
         }
         void Steady() { if (Aim == null || Scroll == null || Dead) return; SetLine l = Lines.Find(x => x.Key == Aim); if (l == null || unchecked(Environment.TickCount - AimAt) > 1500) { Aim = null; return; } Dispatcher.BeginInvoke(new Action(delegate { if (!Dead) Scroll.Reveal(l, false); }), DispatcherPriority.Loaded); }   // cards above it filled up meanwhile
         // Reads slow things on another thread; until then the card shows quiet grey bars.
@@ -874,7 +890,7 @@ namespace Halo
             Task.Run(() =>
             {
                 T v = default(T); bool ok = false; try { v = read(); ok = true; } catch (Exception e) { Log.Write("settings, " + Id + ": " + e.Message); }
-                Dispatcher.BeginInvoke(new Action(delegate { if (Dead) return; if (ok) try { show(v); Steady(); } catch (Exception e) { Log.Write("settings, " + Id + ": " + e); } else Children.Add(Ui.T("Windows did not answer. Open this page again to try once more.", 12.5, Ui.Dim, false)); }), DispatcherPriority.Normal);
+                Dispatcher.BeginInvoke(new Action(delegate { if (Dead) return; if (ok) try { show(v); foreach (SetPart x in parts) x.Words(); Steady(); } catch (Exception e) { Log.Write("settings, " + Id + ": " + e); } else Children.Add(Ui.T("Windows did not answer. Open this page again to try once more.", 12.5, Ui.Dim, false)); }), DispatcherPriority.Normal);
             });
         }
         public void Wait(Border card, int rows) { var l = new List<UIElement>(); for (int i = 0; i < rows; i++) l.Add(new Border { Height = 50, Padding = new Thickness(16, 0, 16, 0), Child = new Border { Height = 9, Width = 120 + i * 47 % 90, CornerRadius = new CornerRadius(4.5), Background = SetPaint.Card, HorizontalAlignment = HorizontalAlignment.Left } }); Fill(card, l); }
@@ -922,7 +938,7 @@ namespace Halo
         }
 
         internal static void Tiling(SetPage p)
-        {
+        { p.Section("Snapping");
             Action save = p.View.Save; p.Card(p.Switch("\uE7C4", "Places for windows", "Drag a window to the top or a side of the screen to give it a place", () => K.Snap, v => { K.Snap = v; save(); }),
                 p.Switch("\uE7C2", "Light while dragging", "A glow follows the window you move", () => K.DragTrail, v => { K.DragTrail = v; save(); }),
                 p.Slide("\uE799", "Window gap", "Space around windows that have a place; 0 is none", 0, 30, 1, K.Gap, v => (int)v == 0 ? "None" : (int)v + " px", v => { K.Gap = (int)v; Retile(); save(); }, null));

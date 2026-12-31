@@ -200,7 +200,7 @@ namespace Halo
             };
             volBox.MouseRightButtonUp += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; AudioLevel l = Audio.Level(false); if (l.Has) Audio.SetMute(false, !l.Muted); else Volume.Mute(); Tick(); };
             net = new Glyph("wired", 16); Border netBox = null; netBox = Cell(net, delegate { NetPanel.Toggle(this, mid(netBox)); }, "Network");
-            Border gear = null; gear = Cell(new Glyph("gear", 16), delegate { QuickSettings.Toggle(this, mid(gear)); }, "Settings (right-click: all settings)"); gear.MouseRightButtonUp += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; SettingsHub.Open(""); };
+            Border gear = null; gear = Cell(NewTag.Dot(new Glyph("gear", 16)), delegate { QuickSettings.Toggle(this, mid(gear)); }, "Settings (right-click: all settings)"); gear.MouseRightButtonUp += delegate(object s, MouseButtonEventArgs e) { e.Handled = true; SettingsHub.Open(""); };
             bell = new Bell(this);
             rightSide = Side(HorizontalAlignment.Right); grid.At(8, 0, 0, 0); volBox.At(8, 0, 0, 0); chosen = new Dictionary<string, FrameworkElement> { { "spaces", spaces }, { "title", app }, { "weather", weatherBox }, { "layout", grid }, { "tray", tray }, { "sound", volBox }, { "network", netBox }, { "gear", gear }, { "bell", bell } }; cells = new BarCells(this, Cell); foreach (var x in cells.All) { x.Value.Margin = new Thickness(8, 0, 0, 0); chosen[x.Key] = x.Value; } Pieces(); Lay();
 

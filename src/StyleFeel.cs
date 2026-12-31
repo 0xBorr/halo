@@ -6,7 +6,7 @@ namespace Halo
     {
         public string Keys { get; set; } public string Marks { get; set; } public string Rooms { get; set; } public string Clock { get; set; }
         public string Font { get; set; }   // the font that a style chose. Another one is your own choice and stays
-        public bool Given { get; set; }
+        public bool Given { get; set; } public int Round { get; set; }
         public FeelSet() { Keys = Marks = Rooms = Clock = "halo"; Font = ""; }
     }
     public partial class Config { FeelSet feel; public FeelSet Feel { get { return feel ?? (feel = new FeelSet()); } set { feel = value; } } }
@@ -32,9 +32,15 @@ namespace Halo
         public static void Show() { FontFamily old = seen, now = Faces.Now; seen = null; if (old != null && old.Source != now.Source && Application.Current != null) foreach (Window w in Application.Current.Windows) if (w.FontFamily.Source == old.Source) w.FontFamily = now; Say(); }
         // Until version 15 a style had none of this. Who already uses one gets it once, together with its truer colours, as long as those were not changed.
         internal static readonly Dictionary<string, string[]> Were = new Dictionary<string, string[]> { { "mac", new[] { "#7CC4FF", "#1B1C22" } }, { "win11", new[] { "#6FD0F2", "#1A1D24" } }, { "win10", new[] { "#7CC4FF", "#0E1014" } }, { "ubuntu", new[] { "#FF9E7D", "#1F0D19" } }, { "hypr", new[] { "#CBA0FF", "#101018" } } };
+        // Version 19 follows the real ones more closely. Who has such a style and never changed these numbers gets the new ones too.
+        internal static readonly Dictionary<string, object[]> Were19 = new Dictionary<string, object[]> { { "mac", new object[] { "#4DA3FF", "#1E1E22", 12, 28 } }, { "win11", new object[] { "#4CC2FF", "#1C2027", 60, 50 } }, { "win10", new object[] { "#4AA0EE", "#101010", 85, 46 } }, { "ubuntu", new object[] { "#F27B50", "#2C0F22", 75, 28 } } };
+        internal static bool Truer(Config k)
+        {
+            if (k.Feel.Round >= 19) return false; k.Feel.Round = 19; DeskStyle s = Styles.Find(k.Style ?? ""); object[] w; if (s == null || !Were19.TryGetValue(s.Id, out w)) return false; if (!Themes.Same(k.Accent, (string)w[0]) || !Themes.Same(k.Theme.Tint, (string)w[1]) || k.Theme.Glass != (int)w[2] || k.BarHeight != (int)w[3]) return false; k.Accent = s.Accent; k.Theme.Tint = s.Tint; k.Theme.Glass = s.Glass; k.BarHeight = s.BarHeight; return true;
+        }
         public static void Give(Config k)
         {
-            if (k.Feel.Given) return; DeskStyle s = Styles.Find(k.Style ?? ""); if (s != null) { Put(k, s); seen = null; string[] w; if (Were.TryGetValue(s.Id, out w)) { if (Themes.Same(k.Accent, w[0])) k.Accent = s.Accent; if (Themes.Same(k.Theme.Tint, w[1])) k.Theme.Tint = s.Tint; } } k.Feel.Given = true;
+            Truer(k); if (k.Feel.Given) return; DeskStyle s = Styles.Find(k.Style ?? ""); if (s != null) { Put(k, s); seen = null; string[] w; if (Were.TryGetValue(s.Id, out w)) { if (Themes.Same(k.Accent, w[0])) k.Accent = s.Accent; if (Themes.Same(k.Theme.Tint, w[1])) k.Theme.Tint = s.Tint; } } k.Feel.Given = true;
         }
 
         // ---- the marks under open apps, for the dock. x: its middle; act: 0 to 1, how much it is the one in front; more: its other windows, at most two

@@ -172,7 +172,7 @@ namespace Halo
                 c.DrawGeometry(body, null, shape); c.PushClip(shape); c.DrawGeometry(null, new Pen(rim, 2.4), shape); c.Pop(); c.Pop();
             }
             double size = px * 0.74; var mark = new Logo(size); mark.Measure(new Size(size, size)); mark.Arrange(new Rect((px - size) / 2, (px - size) / 2, size, size));
-            var b = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32); b.Render(v); b.Render(mark); b.Freeze(); return b;
+            var b = new RenderTargetBitmap(px, px, 96, 96, PixelFormats.Pbgra32); b.Render(v); b.Render(mark); Hush.Here(); b.Freeze(); return b;
         }
         static Geometry Squircle(double cx, double cy, double half)   // the same outline as in Icons.cs
         {
@@ -217,7 +217,7 @@ namespace Halo
         protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) { base.OnMouseLeftButtonDown(e); mouse = downX = From(e).X; pressed = over = At(mouse); DockPeek.Stow(); if (pressed != null) CaptureMouse(); Run(); }
         protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
         {
-            base.OnMouseLeftButtonUp(e); DockItem d = pressed; bool moved = dragged != null; Point p = From(e); bool still = d != null && !moved && At(p.X) == d && p.Y > 0 && p.Y < WinH;
+            base.OnMouseLeftButtonUp(e); DockItem d = pressed; bool moved = dragged != null; Point p = From(e); bool still = d != null && !moved && (At(p.X) == d || Math.Abs(p.X - downX) < S * 0.6) && p.Y > -10 && p.Y < WinH + 10;   // the icons grow and shift under a pointer that stands still: what you pressed is what you meant
             Release(); if (still) try { Click(d); } catch (Exception x) { Log.Write("dock click: " + x.Message); }
         }
         protected override void OnMouseRightButtonUp(MouseButtonEventArgs e) { base.OnMouseRightButtonUp(e); DockItem d = At(From(e).X); if (d != null && pressed == null) { over = null; DockPeek.Stow(); Panels.DockMenu(this, d); Run(); } }
@@ -249,15 +249,15 @@ namespace Halo
         public void Launch(DockItem d)
         {
             if (d.Launcher) { StartMenu.Toggle(M); return; }   // <- the Start menu goes here
-            Bounce(d); if (d.Pin != null) Apps.Open(d.Pin.Target, null); else if (!string.IsNullOrEmpty(d.Id)) Apps.Open("shell:AppsFolder\\" + d.Id, null); else Apps.Open(d.Path, null);
+            Bounce(d); DockSure.Started(d); if (d.Pin != null) Apps.Open(d.Pin.Target, null); else if (!string.IsNullOrEmpty(d.Id)) Apps.Open("shell:AppsFolder\\" + d.Id, null); else Apps.Open(d.Path, null);
         }
         void Click(DockItem d)
         {
-            if (d.Launcher || !d.Wins.Exists(Closer.Here)) { Launch(d); return; } Closer.Keep(d.Wins); Tiler t = App.Tiler; int i = d.Wins.FindIndex(w => w.H == t.Active);
+            if (d.Launcher || !d.Wins.Exists(Closer.Here)) { Launch(d); return; } Closer.Keep(d.Wins); Tiler t = App.Tiler; int i = d.Wins.FindIndex(w => w.H == t.Active && !w.Min && (DockSure.InFront(w.H) || DockSure.Ours(N.GetForegroundWindow())));
             if (i < 0) { Go(d.Wins.Find(w => !w.Min && Closer.Here(w)) ?? d.Wins.Find(Closer.Here)); return; }
-            if (d.Wins.Count > 1) Go(d.Wins[(i + 1) % d.Wins.Count]); else if (!Fold.Minimise(d.Wins[0])) N.ShowWindowAsync(d.Wins[0].H, 6);
+            if (d.Wins.Count > 1) Go(d.Wins[(i + 1) % d.Wins.Count]); else { DockSure.Stop(); if (!Fold.Minimise(d.Wins[0])) N.ShowWindowAsync(d.Wins[0].H, 6); }
         }
-        public static void Go(Win w) { if (w.Parked) App.Tiler.Go(App.Tiler.MonOf(w), w.Space, false); if (!Fold.Restore(w)) N.Focus(w.H); }
+        public static void Go(Win w) { if (w.Parked) App.Tiler.Go(App.Tiler.MonOf(w), w.Space, false); if (!Fold.Restore(w)) N.Focus(w.H); DockSure.Front(w); }
 
         // ---- motion: runs only while something is moving
         void Run() { if (running || App.Preview) return; running = true; last = TimeSpan.MinValue; Pulse.Tick += Frame; }

@@ -127,7 +127,7 @@ namespace Halo
         public static bool Arrived(IntPtr h)
         {
             MoveSet o = Config.Now.Moves; if (!Opens || App.Tiler.Find(h) != null || N.GetAncestor(h, 2) != h || (DateTime.Now - freshAt).TotalMilliseconds < 300 || !Tiler.IsApp(h) || N.IsIconic(h)) return false;
-            RECT f = WinFit.One(h); if (f.W < 200 || f.H < 120 || !Room(f)) return false; freshAt = DateTime.Now; Win w = Tiler.Make(h); w.Mon = N.MonitorFromWindow(h, 2); ImageSource face; RECT icon = Icon(w, f, out face); Dock.Hold(w.Mon, 900);
+            RECT f; if (!AppKeep.Arrive(h, out f)) f = WinFit.One(h); if (f.W < 200 || f.H < 120 || !Room(f)) return false; freshAt = DateTime.Now; Win w = Tiler.Make(h); w.Mon = N.MonitorFromWindow(h, 2); ImageSource face; RECT icon = Icon(w, f, out face); Dock.Hold(w.Mon, 900);
             if (face != null && !face.IsFrozen) face = null; int lifted = 0; Action show = delegate { System.Threading.Tasks.Task.Run(delegate { Veil.Off(h); Interlocked.Exchange(ref lifted, 1); }); };
             return FoldStage.Play(new Act { Kind = 0, Style = o.Open, Win = f, Icon = icon, Face = face, Ms = Math.Min(360, o.Ms(280)), Sheet = true, Land = show, There = () => Thread.VolatileRead(ref lifted) == 1, Done = show });
         }
@@ -178,7 +178,7 @@ namespace Halo
                 double s = Ui.Clamp(Math.Min(W, H) * 0.24, 24, 104); if (lines) for (int i = 0; i < 6; i++) d.DrawRoundedRectangle(Ui.B((byte)(46 - i * 5), 255, 255, 255), null, new Rect(28, 58 + i * 30, W * (i % 3 == 0 ? 0.44 : i % 3 == 1 ? 0.30 : 0.37), 12), 6, 6);
                 if (face != null) d.DrawImage(face, new Rect((W - s) / 2, (H - s) / 2, s, s)); d.DrawRectangle(null, new Pen(Ui.B(60, 255, 255, 255), 1.6), new Rect(0.8, 0.8, W - 1.6, H - 1.6));
             }
-            var b = new RenderTargetBitmap(W, H, 96, 96, PixelFormats.Pbgra32); b.Render(v); if (face == null) { var mark = new Logo(Math.Min(W, H) * 0.3); double q = mark.Width; mark.Measure(new Size(q, q)); mark.Arrange(new Rect((W - q) / 2, (H - q) / 2, q, q)); b.Render(mark); } b.Freeze(); return b;
+            var b = new RenderTargetBitmap(W, H, 96, 96, PixelFormats.Pbgra32); b.Render(v); if (face == null) { var mark = new Logo(Math.Min(W, H) * 0.3); double q = mark.Width; mark.Measure(new Size(q, q)); mark.Arrange(new Rect((W - q) / 2, (H - q) / 2, q, q)); b.Render(mark); Hush.Here(); } b.Freeze(); return b;
         }
     }
 

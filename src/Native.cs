@@ -134,6 +134,9 @@ namespace Halo
         }
 
         // Windows only lets the program that received the last input change the focus; a harmless key press satisfies that.
+        [DllImport("user32.dll", EntryPoint = "AllowSetForegroundWindow")] static extern bool Allow(int pid);
+        // What Halo starts after a click of yours may come in front. Without this a program can open behind your other windows.
+        public static void AllowFront() { Allow(-1); }
         public static void Focus(IntPtr h)
         {
             if (!IsWindow(h)) return;

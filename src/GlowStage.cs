@@ -9,7 +9,7 @@ using System.Globalization;
 namespace HaloGlow
 {
     // The moment that is drawn. Everything between 0 and 1.
-    struct Moment { public float Time, Intro, Portal, Stars, Words, Sweep, Name, NameStrength, Fade, Dark, Shrink, Night; }   // Fade: strength of the whole picture
+    struct Moment { public float Time, Intro, Portal, Stars, Words, Sweep, Name, NameStrength, Fade, Dark, Shrink, Night, Arc, Turn, Wave, Line; }   // Fade: strength of the whole picture. Arc: 1 and the part of the ring that is lit; 0: the ring as it always was
 
     // The scene for one monitor: where the ring stands, the words and glass panels, and the numbers for the shader.
     sealed class Stage : IDisposable
@@ -47,6 +47,14 @@ namespace HaloGlow
                 using (var m = new Matrix()) { m.Translate(align < 0 ? x : align == 0 ? x - e.X - e.Width / 2 : x - e.X - e.Width, y); p.Transform(m); } g.FillPath(b, p); return e.Right;
             }
         }
+        // The one thing you have to know here, so it is the clearest thing on the picture: the PC is on, and what brings you further.
+        void Invite(Graphics g, float down)
+        {
+            Write(g, "Your PC is ready", Mid, 28 * s, cx, cy + (178 + down) * s, 0, 250); const string t = "Press any key or click to sign in"; float size = 21 * s, h = 56 * s, w = 400 * s, y = cy + (233 + down) * s;
+            for (int i = 6; i > 0; i--) using (var b = new SolidBrush(Color.FromArgb(9, 190, 212, 255))) using (GraphicsPath p = Round(cx - w / 2 - i * 4 * s, y - i * 4 * s, w + i * 8 * s, h + i * 8 * s, h / 2 + i * 4 * s)) g.FillPath(b, p);
+            using (var b = new LinearGradientBrush(new PointF(cx - w / 2 - 1, y), new PointF(cx + w / 2 + 1, y), Color.FromArgb(250, 255, 255, 255), Color.FromArgb(250, 255, 224, 206))) using (GraphicsPath p = Round(cx - w / 2, y, w, h, h / 2)) g.FillPath(b, p);
+            using (var f = Family(Firm)) using (var p = new GraphicsPath()) using (var ink = new SolidBrush(Color.FromArgb(255, 14, 18, 34))) { p.AddString(t, f, (int)(f.IsStyleAvailable(FontStyle.Regular) ? FontStyle.Regular : FontStyle.Bold), size, new PointF(0, 0), StringFormat.GenericTypographic); RectangleF e = p.GetBounds(); float k = Math.Min(1, (w - 48 * s) / Math.Max(1, e.Width)); using (var m = new Matrix()) { m.Translate(cx, y + h / 2); m.Scale(k, k); m.Translate(-e.X - e.Width / 2, -e.Y - e.Height / 2); p.Transform(m); } g.FillPath(ink, p); }
+        }
         static int Bright(int k) { return Math.Max(0, Math.Min(255, k)); }
 
         public sealed class Sheet : IDisposable { public Bitmap Picture; public List<Gpu.Device.Sign> Signs = new List<Gpu.Device.Sign>(); public List<RectangleF> Glass = new List<RectangleF>(); public void Dispose() { if (Picture != null) Picture.Dispose(); } }
@@ -63,9 +71,9 @@ namespace HaloGlow
                     string t = f.Twelve ? now.ToString("h:mm", c) : now.ToString("HH:mm", c); float size = 232 * s; Write(g, t, Thin, size, cx, cy - 232 * s, 0, 255);
                     Write(g, now.ToString("dddd", c) + (f.Twelve ? "  " + now.ToString("tt", c) : ""), Mid, 38 * s, cx, cy + 50 * s, 0, 240); Write(g, now.ToString("d MMMM", c).ToUpperInvariant(), Firm, 17 * s, cx, cy + 108 * s, 0, 170);
                 }
-                if (full) Write(g, "Press any key to continue", Mid, 16.5f * s, cx, cy + 272 * s, 0, 185); if (full && f.Hello && f.Name != "") Write(g, Hello(now.Hour) + ", " + f.Name, Mid, 27 * s, cx, cy - 300 * s, 0, 225);
+                if (full && f.Hello && f.Name != "") Write(g, Hello(now.Hour) + ", " + f.Name, Mid, 27 * s, cx, cy - 300 * s, 0, 225);
                 float edge = 64 * s; if (full && f.Battery) Charge(g, W - edge, edge * .8f); if (full && !tall && f.Song_ && f.Title != "" && f.Until > utc) SongPanel(o, g, f, edge, Math.Min(392 * s, cx - r - 96 * s));
-                double old = f.Taken == DateTime.MinValue ? 1e9 : (utc - f.Taken).TotalHours; bool can = full && f.HasNow && old < 72 && old > -1; if (!can) return o;
+                double old = f.Taken == DateTime.MinValue ? 1e9 : (utc - f.Taken).TotalHours; bool can = full && f.HasNow && old < 72 && old > -1; if (full) Invite(g, can && f.Weather ? 58 : 0); if (!can) return o;   // the weather stands above it
                 if (f.Weather) Line(o, g, f, old);
                 // Skip hours that have passed, and days before today: the file may be from yesterday evening.
                 var hours = new List<Feed.Hour>(); if (old < 11) { int skip = -1; for (int i = 0; i < f.Hours.Count && skip < 0; i++) if (f.Hours[i].At == now.Hour) skip = i; if (skip >= 0) for (int i = skip; i < f.Hours.Count && hours.Count < 8; i++) hours.Add(f.Hours[i]); }
@@ -202,7 +210,7 @@ namespace HaloGlow
         {
             Array.Clear(v, 0, v.Length); v[0] = W; v[1] = H; v[2] = m.Time; v[3] = far; v[4] = cx; v[5] = cy; v[6] = r; v[7] = horizon; v[8] = m.Intro; v[9] = m.Portal; v[10] = m.Stars; v[11] = words == null ? 0 : m.Words; v[12] = m.Name; v[13] = name == null ? 0 : m.NameStrength; v[14] = mood; v[15] = m.Fade;
             v[16] = (float)Math.Sin(m.Time * .05) * .05f; v[17] = (float)Math.Cos(m.Time * .037) * .02f; v[18] = Math.Min(3, glass.Count); v[19] = m.Sweep; v[20] = nameAt.X; v[21] = nameAt.Y; v[22] = Math.Max(1, nameAt.Width); v[23] = Math.Max(1, nameAt.Height); Array.Copy(sky, 0, v, 24, 16);
-            for (int i = 0; i < 3 && i < glass.Count; i++) { RectangleF g = glass[i]; v[40 + i * 4] = g.X + g.Width / 2; v[41 + i * 4] = g.Y + g.Height / 2; v[42 + i * 4] = g.Width / 2; v[43 + i * 4] = g.Height / 2; } v[52] = m.Dark; v[53] = m.Shrink; v[54] = m.Night; return v;
+            for (int i = 0; i < 3 && i < glass.Count; i++) { RectangleF g = glass[i]; v[40 + i * 4] = g.X + g.Width / 2; v[41 + i * 4] = g.Y + g.Height / 2; v[42 + i * 4] = g.Width / 2; v[43 + i * 4] = g.Height / 2; } v[52] = m.Dark; v[53] = m.Shrink; v[54] = m.Night; v[56] = m.Arc - 1; v[57] = m.Turn; v[58] = m.Wave; v[59] = m.Line; return v;
         }
         static float Late(float x) { x = (x - .55f) / .45f; return x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x); }
         public void Draw(Gpu.Device.Surface to, Moment m) { gpu.Draw(to, Fill(m), words, name, signs, m.Words * Late(m.Sweep) * m.Fade, m.Time); }
@@ -213,29 +221,34 @@ namespace HaloGlow
         static float Soft(float x) { return x * x * (3 - 2 * x); }
         static float Out(float x) { x = 1 - x; return 1 - x * x * x; }
         public const int Leaving = 340, Greeting = 4300;
+        // Every start and every end is the same point of light. It springs open into the ring when the PC comes, and the ring falls back into it when the PC goes.
+        static float Born(double t) { return .985f * (1 - Out(Part(t, 90, 1000))); }
+        static float Flash(double t, double top, double end) { float a = Part(t, 0, top), b = 1 - Part(t, top, end); return a * b * b; }
         // clock: seconds for everything that keeps moving. shown: ms since it appeared. left: ms since a key was pressed, below 0 = not yet.
         public static Moment SignIn(double clock, double shown, double left)
         {
-            float gone = left < 0 ? 0 : Part(left, 0, Leaving); return new Moment { Fade = 1, Time = (float)clock, Intro = Soft(Part(shown, 0, 1500)), Portal = gone, Words = Soft(Part(shown, 500, 1300)) * (1 - Part(left, 0, 130)), Sweep = Part(shown, 550, 1900) };
+            float gone = left < 0 ? 0 : Part(left, 0, Leaving); return new Moment { Fade = 1, Time = (float)clock, Intro = 1, Shrink = Born(shown), Night = 1 - Soft(Part(shown, 150, 1200)), Line = Flash(shown, 110, 620), Wave = Part(shown, 260, 1500), Portal = gone, Words = Soft(Part(shown, 700, 1400)) * (1 - Part(left, 0, 130)), Sweep = Part(shown, 700, 1900) };
         }
         public void Quiet() { sky[7] = 0; }   // a calm sky: no stars
-        public PointF Under { get { return new PointF(cx, nameAt.Bottom - 16 * s); } } public float Unit { get { return s; } }   // where the loading bar stands
-        // t: ms since it appeared. left: ms since everything was ready, below 0 = still loading. It comes out of the dark, and ends with the ring opening like a door: the desktop stands behind it.
-        public const int Going = 1150, Least = 2500, Closing = 950, Dimming = 1000;
+        public PointF Under { get { return new PointF(cx, nameAt.Bottom - 16 * s); } } public float Unit { get { return s; } }   // where the line of words stands
+        // t: ms since it appeared. left: ms since everything was ready, below 0 = still loading. done: how much is loaded, 0 to 1. The ring itself is the bar: it fills from the top, and when it is round it opens like a door, with the desktop behind it.
+        public const int Going = 1250, Least = 2300, Closing = 900, Dimming = 1150;
         static float Door(float x) { return x * .35f + Soft(x) * .65f; }
-        public static Moment Loading(double clock, double t, double left)
+        public static Moment Loading(double clock, double t, double left, double done)
         {
-            float breath = .62f + .38f * (float)Math.Cos((t - 2300) / 2400 * 2 * Math.PI);
-            return new Moment { Fade = 1, Dark = 1 - Soft(Part(t, 0, 700)), Portal = left < 0 ? 0 : Door(Part(left, 0, Going)), Time = (float)clock, Intro = Soft(Part(t, 0, 1100)), Name = Part(t, 420, 2100) * 1.15f, NameStrength = Soft(Part(t, 350, 480)) * (left < 0 ? 1 : 1 - Part(left, 0, 260)), Words = breath * Soft(Part(t, 1500, 2300)) * (left < 0 ? 1 : 1 - Part(left, 0, 300)), Sweep = 1 };
+            float open = left < 0 ? 0 : Door(Part(left, 130, Going));
+            return new Moment { Fade = 1, Dark = 1 - Soft(Part(t, 0, 120)), Portal = open, Time = (float)clock, Intro = 1, Shrink = Born(t), Night = 1 - Soft(Part(t, 200, 1300)), Line = Flash(t, 110, 620), Wave = left < 0 ? Part(t, 260, 1500) : Part(left, 0, 900),
+                Arc = 1 + (float)Math.Max(0, Math.Min(1, left < 0 ? done * Soft(Part(t, 500, 1100)) : 1)), Name = Part(t, 520, 2000) * 1.15f, NameStrength = Soft(Part(t, 450, 600)) * (left < 0 ? 1 : 1 - Part(left, 0, 260)), Words = 0, Sweep = 1 };
         }
-        // Switching off. t: ms since it appeared, the ring closes around the desktop. dim: ms since it is certain, below 0 = not yet: the sky goes out, then the ring shrinks to a point of light and is gone.
-        // left: ms since it was stopped or the PC woke up: the door opens again.
-        public static Moment Farewell(double clock, double t, double dim, double left)
+        // Switching off. t: ms since it appeared: the ring closes around the desktop, and its light runs out in the time that Esc still stops it. dim: ms since it is certain, below 0 = not yet: what is left falls to the middle, one line of light, dark.
+        // A restart does not run out: it turns, faster and faster. left: ms since it was stopped or the PC woke up: the door opens again.
+        public static Moment Farewell(double clock, double t, double dim, double left, bool again, double grace)
         {
-            float shut = 1 - Door(Part(t, 0, Closing)), back = left < 0 ? 0 : Door(Part(left, 0, Going)), open = left < 0 ? 0 : Soft(Part(left, 0, 350)), small = Part(dim, 180, 820); if (dim < 0) small = 0;
-            float words = Soft(Part(t, 850, 1500)) * (dim < 0 ? 1 : 1 - Part(dim, 0, 300)) * (left < 0 ? 1 : 1 - Part(left, 0, 260));
-            return new Moment { Fade = 1, Time = (float)clock, Intro = 1, Portal = Math.Max(shut, back), Name = Part(t, 750, 2100) * 1.15f, NameStrength = Soft(Part(t, 700, 850)) * (dim < 0 ? 1 : 1 - Part(dim, 0, 300)) * (left < 0 ? 1 : 1 - Part(left, 0, 260)), Words = words, Sweep = 1,
-                Night = dim < 0 ? 0 : Soft(Part(dim, 0, 560)) * (1 - open), Shrink = small * small * (3 - 2 * small) * .985f * (1 - open), Dark = dim < 0 ? 0 : Soft(Part(dim, 760, Dimming)) * (1 - open) };
+            float shut = 1 - Door(Part(t, 0, Closing)), back = left < 0 ? 0 : Door(Part(left, 0, Going)), open = left < 0 ? 0 : Soft(Part(left, 0, 350)), spent = Part(t, Closing, grace), small = dim < 0 ? 0 : Part(dim, 60, 760), fall = small * small * small;
+            float whirl = again ? 6.2832f * (1.25f * spent * spent + (dim < 0 ? 0 : 1.25f * 2 * (float)(dim / Math.Max(1, grace - Closing)) + .9f * fall)) : 0, arc = again ? 1 - .66f * Soft(spent) - .22f * fall : 1 - spent; arc += (1 - arc) * open;
+            float words = (dim < 0 ? 1 : 1 - Part(dim, 0, 220)) * (left < 0 ? 1 : 1 - Part(left, 0, 260));
+            return new Moment { Fade = 1, Time = (float)clock, Intro = 1, Portal = Math.Max(shut, back), Name = Part(t, 600, 1750) * 1.15f, NameStrength = Soft(Part(t, 550, 700)) * words, Words = 0, Sweep = 1, Arc = 1 + Math.Max(0, Math.Min(1, arc)), Turn = whirl,
+                Night = dim < 0 ? 0 : Soft(Part(dim, 0, 520)) * (1 - open), Shrink = fall * .985f * (1 - open), Line = dim < 0 ? 0 : Flash(dim - 640, 90, 430) * (1 - open), Dark = dim < 0 ? 0 : Soft(Part(dim, 960, Dimming)) * (1 - open) };
         }
         // The older ending, kept for the pictures: the ring comes back and light writes the name.
         public static Moment Welcome(double clock, double t)

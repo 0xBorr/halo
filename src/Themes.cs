@@ -66,9 +66,9 @@ namespace Halo
         {
             uint rgb = abgr & 0xFFFFFF; if (rgb != Usual && rgb != Deeper) return abgr; Color t = Tint; if (rgb == Deeper) t = Over(t, 0.7, Colors.Black); return (uint)Math.Round(255 * Solid((abgr >> 24) / 255.0, t, Config.Now.Theme.Glass)) << 24 | (uint)(t.B << 16 | t.G << 8 | t.R);
         }
-        // How solid. Clearer than normal goes no further than white letters allow on a white wallpaper; panels with small grey text need more.
-        internal static double Solid(double a, Color t, int glass) { if (a < 0.5) return a; double least = Least(t, a > 0.75 ? 150 / 255.0 : 240 / 255.0); a = Math.Max(a, least); return glass > 50 ? a + (1 - a) * (glass - 50) / 50.0 : least + (a - least) * glass / 50.0; }
-        internal static double Least(Color t, double text) { double a = 0.4; for (; a < 1; a += 0.005) { Color back = Over(t, a, Colors.White); if (Contrast(Over(Colors.White, text, back), back) >= 4.6) break; } return Math.Min(1, a); }
+        // How solid. Clearer than normal goes no further than white letters allow on a white wallpaper; panels with small grey text need more. Only Liquid Glass (and the macOS style, which wears it) may go further, down to what large letters need.
+        internal const int Liquid = 6; internal static double Solid(double a, Color t, int glass) { if (a < 0.5) return a; double least = Least(t, a > 0.75 ? 150 / 255.0 : 240 / 255.0, glass == Liquid ? 2.8 : 4.6); a = Math.Max(a, least); return glass > 50 ? a + (1 - a) * (glass - 50) / 50.0 : least + (a - least) * glass / 50.0; }
+        internal static double Least(Color t, double text, double need = 4.6) { double a = 0.4; for (; a < 1; a += 0.005) { Color back = Over(t, a, Colors.White); if (Contrast(Over(Colors.White, text, back), back) >= need) break; } return Math.Min(1, a); }
         // Solid pieces that belong to the glass (menus of the settings window, tool bars) take its colour too.
         internal static Color Part(byte a, byte r, byte g, byte b) { if (a < 200 || r > 60 || g > 60 || b > 60 || Same(Config.Now.Theme.Tint, Plain)) return Color.FromArgb(a, r, g, b); Color t = Tint; Func<int, int, int, byte> m = (x, was, to) => (byte)Ui.Clamp(to + x - was, 0, 255); return Color.FromArgb(a, m(r, 20, t.R), m(g, 22, t.G), m(b, 28, t.B)); }
         public static int Corner { get { int c = Config.Now.Theme.Corners; return c == 0 ? 1 : c == 1 ? 3 : 2; } }   // what Windows calls them

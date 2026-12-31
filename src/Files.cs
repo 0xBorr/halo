@@ -104,7 +104,7 @@ namespace Halo
 
         // The last window closed: nothing keeps running and the memory goes back.
         public static void Rest() { if (Windows.Count > 0) return; FileImages.Clear(); places = null; var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; t.Tick += delegate { t.Stop(); if (Windows.Count == 0) { FileImages.Clear(); GC.Collect(); GC.WaitForPendingFinalizers(); GC.Collect(); } }; t.Start(); }
-        static ImageSource icon; public static ImageSource Icon { get { if (icon != null) return icon; var v = new DrawingVisual(); using (var d = v.RenderOpen()) d.DrawImage(FileArt.Folder, new Rect(0, 0, 64, 64)); var b = new RenderTargetBitmap(64, 64, 96, 96, PixelFormats.Pbgra32); b.Render(v); b.Freeze(); return icon = b; } }
+        static ImageSource icon; public static ImageSource Icon { get { if (icon != null) return icon; var v = new DrawingVisual(); using (var d = v.RenderOpen()) d.DrawImage(FileArt.Folder, new Rect(0, 0, 64, 64)); var b = new RenderTargetBitmap(64, 64, 96, 96, PixelFormats.Pbgra32); b.Render(v); Hush.Here(); b.Freeze(); return icon = b; } }
     }
 
     // An ordinary window (resizable, in Alt+Tab, tiled by Halo like any program) with Halo's glass and its own title bar.

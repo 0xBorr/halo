@@ -5,11 +5,11 @@ namespace Halo
 {
     static partial class SetPages
     {
-        static readonly string[] quick = { "look", "Style", "look", "Wallpaper and desktop", "look", "Top bar", "look", "Dock", "network", null, "bluetooth", null, "sound", null, "display", null, "apps", null, "power", null, "update", null, "setup", "Get apps" };
+        static readonly string[] quick = { "look", "Style", "look", "Wallpaper and desktop", "look", "Top bar", "look", "Dock", "network", null, "bluetooth", null, "sound", null, "display", null, "notify", null, "apps", null, "tiling", null, "power", null, "update", null, "setup", "Get apps", "guide", null };
         // The start page: the search, and the places people go to most.
         public static void Front(SetPage p)
         {
-            p.Children.Clear(); p.Children.Add(SetHalo.Hero()); var rest = new StackPanel(); var answers = new StackPanel { Visibility = Visibility.Collapsed }; p.Children.Add(Field(p, rest, answers)); p.Children.Add(answers);
+            p.Children.Clear(); p.Children.Add(SetHalo.Hero()); p.Children.Add(NewTag.Bar(() => p.View.Go("update", null))); var rest = new StackPanel(); var answers = new StackPanel { Visibility = Visibility.Collapsed }; p.Children.Add(Field(p, rest, answers)); p.Children.Add(answers);
             var t = new SetTiles { Least = 210, Gap = 10 };
             for (int i = 0; i < quick.Length; i += 2)
             {

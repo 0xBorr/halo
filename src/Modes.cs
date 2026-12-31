@@ -6,7 +6,10 @@ namespace Halo
     static class PaceMode
     {
         static readonly Guid Cpu = new Guid("54533251-82be-4824-96c1-47b60b740d00"), Max = new Guid("bc5038f7-23e0-4960-96da-33abaf5935ec"), Cool = new Guid("94d3a615-a899-4ac5-ae2b-e4d8f634367f");
-        static readonly string[] names = { "Power saving", "Balanced", "Performance" }; internal static readonly int[] Light = { 25, 100, 100 };
+        static readonly string[] names = { "Power saving", "Balanced", "Performance" }; // Which brightness goes with a mode; -1: as it is. Power saving dims, and leaving it gives back what you had.
+        internal static int Level(int mode, int was, int now, int saver, int before) { if (now < 0) return -1; if (mode == 0) return was == 0 || now <= saver ? -1 : saver; if (was != 0) return -1; return before >= 0 ? before : now <= saver + 1 ? 100 : -1; }
+        internal static int Shown(int mode, int now) { return Level(mode, HaloPlans.Current, now, Config.Now.Calm.Level, Config.Now.Calm.Was); }
+        static void Screens(int mode, int was, int now) { CalmSet c = Config.Now.Calm; int to = Level(mode, was, now, c.Level, c.Was); if (mode == 0 && was != 0) c.Was = now; else if (mode != 0) c.Was = -1; Application.Current.Dispatcher.BeginInvoke(new Action(Config.Save)); if (to >= 0) Bright.Glide(now, to); }
         static readonly object gate = new object(); static int want = -1; static bool busy;
         static readonly Guid Pci = new Guid("501a4d13-42af-4429-9fd1-a8218c268e20"), Least = new Guid("893dee8e-2bef-41e0-89c6-b55d0929964c"), Awake = new Guid("0cc5b647-c1df-4637-891a-dec35c318583"), Link = new Guid("ee12f906-d277-404b-b6da-e5fa1a576df5");
         public static int Of(Guid g) { return g == SetPages.Saver ? 0 : g == SetPages.Quick ? 2 : 1; }
@@ -63,7 +66,7 @@ namespace Halo
         static void Go(int w)
         {
             ModeState a = Look(); int was = HaloPlans.Current; Guid g = w == 0 ? SetPages.Saver : w == 2 ? SetPages.Quick : Guid.Empty; string plan = HaloPlans.Use(w); if (plan != null) try { SetPages.Pace(g); } catch (Exception e) { Log.Write("power mode: " + e.Message); }   // without a plan of its own at least Windows' power mode
-            if (light && Parts.On("light")) Bright.Set(Light[w]); string sad = card ? Card(w == 0, a) : ""; Thread.Sleep(500); ModeState b = Look(); string t = Changes(a, b); if (plan == null && was != w) t = (t == "" ? "" : t + "  \u00B7  ") + "Power plan: " + HaloPlans.Names[w]; if (plan != null) t = plan + (t == "" ? "" : "  \u00B7  " + t); if (sad != "") t = sad + (t == "" ? "" : "  \u00B7  " + t);
+            if (light && Parts.On("light")) Screens(w, was, a.Light); string sad = card ? Card(w == 0, a) : ""; Thread.Sleep(1700); ModeState b = Look(); string t = Changes(a, b); if (plan == null && was != w) t = (t == "" ? "" : t + "  \u00B7  ") + "Power plan: " + HaloPlans.Names[w]; if (plan != null) t = plan + (t == "" ? "" : "  \u00B7  " + t); if (sad != "") t = sad + (t == "" ? "" : "  \u00B7  " + t);
             Log.Write("power mode " + names[w] + ": " + (t == "" ? "nothing changed" : t)); Tell(plan == null ? names[w] + " is on" : names[w] + " is only partly on", t == "" ? "Everything was already set this way." : t);
         }
         static string Card(bool quiet, ModeState a)
@@ -73,12 +76,12 @@ namespace Halo
         // The card forgets its limit when the PC restarts.
         public static void Begin() { if (App.Preview) return; Task.Run(delegate { try { int own = HaloPlans.Of(HaloPlans.Sys.Active()); if (own >= 0 && !GameBoost.Live) foreach (bool mains in new[] { true, false }) if (HaloPlans.Sys.Mode(mains) != Id(own)) HaloPlans.Sys.Mode(mains, Id(own)); if (HaloPlans.Current == 0 && !IdleSaver.Live) Card(true, Look()); } catch (Exception e) { Log.Write("power mode: " + e.Message); } }); }
         // Everything that shows the power mode draws itself again. On the UI thread.
-        public static event Action Changed; internal static void Say() { Application a = Application.Current; if (a != null) a.Dispatcher.BeginInvoke(new Action(delegate { Action x = Changed; if (x != null) foreach (Action one in x.GetInvocationList()) try { one(); } catch (Exception e) { Log.Write("power mode: " + e.Message); } })); }
+        public static event Action Changed; internal static void Say() { Application a = Application.Current; if (a != null) a.Dispatcher.BeginInvoke(new Action(delegate { Laptop.Weigh(); Action x = Changed; if (x != null) foreach (Action one in x.GetInvocationList()) try { one(); } catch (Exception e) { Log.Write("power mode: " + e.Message); } })); }
         internal static Guid Id(int mode) { return mode == 0 ? SetPages.Saver : mode == 2 ? SetPages.Quick : Guid.Empty; }
         // First the mode, then the rest: what follows is written into the plan of that mode.
         internal static void Then(int mode, Action next)
         {
-            if (App.Preview) { if (next != null) next(); return; } IdleSaver.Forget(); System.Windows.Threading.Dispatcher ui = Application.Current.Dispatcher; Task.Run(delegate { try { string bad = HaloPlans.Current == mode ? null : HaloPlans.Use(mode); if (bad != null) SetPages.Pace(Id(mode)); if (Parts.On("light")) Bright.Set(Light[mode]); } catch (Exception e) { Log.Write("power mode: " + e.Message); } Say(); if (next != null) ui.BeginInvoke(next); });
+            if (App.Preview) { if (next != null) next(); return; } IdleSaver.Forget(); System.Windows.Threading.Dispatcher ui = Application.Current.Dispatcher; Task.Run(delegate { try { int was = HaloPlans.Current; string bad = HaloPlans.Current == mode ? null : HaloPlans.Use(mode); if (bad != null) SetPages.Pace(Id(mode)); if (Parts.On("light")) { Bright.Level l = Bright.Look().Result; Screens(mode, was, l.Screens > 0 ? l.Percent : -1); } } catch (Exception e) { Log.Write("power mode: " + e.Message); } Say(); if (next != null) ui.BeginInvoke(next); });
         }
         static void Tell(string title, string text) { Application.Current.Dispatcher.BeginInvoke(new Action(delegate { Toast.Offer(new List<Note> { new Note { App = "Halo", Title = title, Text = text, At = DateTime.Now, Fresh = true } }); })); }
     }

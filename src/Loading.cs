@@ -14,17 +14,17 @@ namespace Halo
     // The steps, how long they took the last times, and how far it is now.
     class LoadPlan
     {
-        public static readonly string[] Steps = { "Starting HaloOS", "Building the top bar and dock", "Loading your apps", "Starting Wallpaper Engine", "Loading your wallpaper", "Making everything ready" };
+        public static readonly string[] Steps = { "Waking up Halo", "Putting your bar and dock in place", "Getting your apps", "Starting your moving wallpaper", "Bringing in your wallpaper", "The last touches" };
         readonly double[] took; readonly double[] real = new double[N]; double at, shown; int step; bool done; public string Extra = "";
         public LoadPlan(double[] before) { took = before != null && before.Length == N ? before : new double[] { 1500, 2500, 800, 4000, 1200, 2500 }; } public const int N = 6;
-        public int Step { get { return step; } } public double Shown { get { return shown; } } public string Text { get { return done ? "Ready" : Steps[step]; } } public bool Full { get { return done && shown > 99.6; } } public double[] Real { get { return real; } }
+        public int Step { get { return step; } } public double Shown { get { return shown; } } public string Text { get { return done ? "Here you go" : Steps[step]; } } public bool Full { get { return done && shown > 99.6; } } public double[] Real { get { return real; } }
         // now: the first step that is not finished, N = all are. ms: since the last call.
         public void Go(int now, double ms)
         {
             if (!done) { real[step] += ms; at += ms; if (now > step) { step = Math.Min(N - 1, now); at = 0; if (now >= N) done = true; } }
             double all = took.Sum(), before = took.Take(step).Sum(), x = at / Math.Max(1, took[step]), part = x < 0.8 ? x : 0.8 + 0.18 * (1 - Math.Exp(-(x - 0.8) * 2.2)), goal = done ? 100 : Math.Min(99, (before + took[step] * part) / all * 100); if (goal > shown) shown += (goal - shown) * Math.Min(1, ms / (done ? 110.0 : 260.0)); if (done && shown > 99.6) shown = 100;
         }
-        public string Left { get { if (done) return ""; double s = (took.Skip(step + 1).Sum() + Math.Max(0, took[step] - at)) / 1000; return s < 1 ? "almost there" : "about " + Math.Ceiling(s).ToString("0", CultureInfo.InvariantCulture) + " s left"; } }
+        public string Left { get { if (done) return ""; double s = (took.Skip(step + 1).Sum() + Math.Max(0, took[step] - at)) / 1000; int n = (int)Math.Ceiling(s); return s < 1 ? "Opens by itself, almost there" : "Opens by itself in about " + n + (n == 1 ? " second" : " seconds"); } }
         static string FileName { get { return Path.Combine(Config.Dir, "loading-times.txt"); } }
         public static double[] Before() { try { var d = File.ReadAllLines(FileName).Select(l => double.Parse(l, CultureInfo.InvariantCulture)).ToArray(); return d.Length == N && d.All(x => x >= 0 && x < 60000) && d.Sum() > 500 ? d : null; } catch (Exception) { return null; } }
         public void Keep() { try { File.WriteAllLines(FileName, real.Select((r, i) => Math.Max(50, took[i] * 0.35 + r * 0.65).ToString("0", CultureInfo.InvariantCulture)).ToArray()); } catch (Exception) { } }
@@ -57,7 +57,7 @@ namespace Halo
         internal static string Exe(string cmd) { if (cmd == null) return null; int i = cmd.IndexOf(".exe", StringComparison.OrdinalIgnoreCase); if (i < 0) return null; string p = cmd.Substring(0, i).Trim('"', ' '); return p.Substring(p.LastIndexOf('\\') + 1); }
     }
 
-    // One line of text with a bar under it, on top of the big picture.
+    // Two lines of text in the ring, on top of the big picture. The ring itself is the bar.
     sealed class LoadStrip : IDisposable
     {
         [StructLayout(LayoutKind.Sequential)] struct PT { public int X, Y; } [StructLayout(LayoutKind.Sequential)] struct BLEND { public byte Op, Flags, Alpha, Format; }
@@ -66,16 +66,16 @@ namespace Halo
         readonly IntPtr h; readonly int w, t, x, y; readonly float s; string was = "";
         public LoadStrip(Rectangle screen, PointF under, float unit)
         {
-            s = unit; w = (int)(400 * s); t = (int)(86 * s); x = screen.X + (int)under.X - w / 2; y = screen.Y + (int)under.Y; h = CreateWindowEx(0x8 | 0x80 | 0x80000 | 0x20 | 0x08000000, "Static", "Halo", unchecked((int)0x80000000), x, y, w, t, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            s = unit; w = (int)(620 * s); t = (int)(92 * s); x = screen.X + (int)under.X - w / 2; y = screen.Y + (int)under.Y; h = CreateWindowEx(0x8 | 0x80 | 0x80000 | 0x20 | 0x08000000, "Static", "Halo", unchecked((int)0x80000000), x, y, w, t, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
         }
         public void Raise() { N.SetWindowPos(h, new IntPtr(-1), 0, 0, 0, 0, 0x53); }
         public static Bitmap Draw(int w, int t, float s, string left, string right, string low, double part)   // part below 0: no bar
         {
-            var b = new Bitmap(w, t, PixelFormat.Format32bppPArgb); using (var g = Graphics.FromImage(b)) using (var f = new Font("Segoe UI", 16 * s, FontStyle.Regular, GraphicsUnit.Pixel)) using (var small = new Font("Segoe UI", 13 * s, FontStyle.Regular, GraphicsUnit.Pixel)) using (var white = new SolidBrush(Color.FromArgb(225, 255, 255, 255))) using (var dim = new SolidBrush(Color.FromArgb(135, 255, 255, 255))) using (var far = new StringFormat { Alignment = StringAlignment.Far }) using (var mid = new StringFormat { Alignment = StringAlignment.Center })
+            var b = new Bitmap(w, t, PixelFormat.Format32bppPArgb); using (var g = Graphics.FromImage(b)) using (var f = new Font("Segoe UI", (part < 0 ? 21 : 16) * s, FontStyle.Regular, GraphicsUnit.Pixel)) using (var small = new Font("Segoe UI", (part < 0 ? 15.5f : 13) * s, FontStyle.Regular, GraphicsUnit.Pixel)) using (var white = new SolidBrush(Color.FromArgb(225, 255, 255, 255))) using (var dim = new SolidBrush(Color.FromArgb(135, 255, 255, 255))) using (var far = new StringFormat { Alignment = StringAlignment.Far }) using (var mid = new StringFormat { Alignment = StringAlignment.Center })
             {
-                g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; if (right == "") g.DrawString(left, f, white, new RectangleF(0, 2 * s, w, 26 * s), mid); else { g.DrawString(left, f, white, new RectangleF(0, 2 * s, w - 60 * s, 26 * s)); g.DrawString(right, f, white, new RectangleF(w - 90 * s, 2 * s, 90 * s, 26 * s), far); }
+                g.SmoothingMode = SmoothingMode.AntiAlias; g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias; if (right == "") g.DrawString(left, f, white, new RectangleF(0, 2 * s, w, 32 * s), mid); else { g.DrawString(left, f, white, new RectangleF(0, 2 * s, w - 60 * s, 26 * s)); g.DrawString(right, f, white, new RectangleF(w - 90 * s, 2 * s, 90 * s, 26 * s), far); }
                 if (part >= 0) { float y = 36 * s, k = 4 * s, a = 3 * s, l = w - 6 * s; using (var back = new Pen(Color.FromArgb(38, 255, 255, 255), k) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLine(back, a + k / 2, y, a + l - k / 2, y); float e = a + k / 2 + (float)((l - k) * Math.Max(0.004, Math.Min(1, part))); using (var br = new LinearGradientBrush(new PointF(a - 1, 0), new PointF(a + l + 1, 0), Color.FromArgb(235, 214, 222, 255), Color.FromArgb(245, 255, 214, 178))) using (var p = new Pen(br, k) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawLine(p, a + k / 2, y, e, y); }
-                if (low != "") g.DrawString(low, small, dim, new RectangleF(0, 50 * s, w, 24 * s), mid);
+                if (low != "") g.DrawString(low, small, dim, new RectangleF(0, (part < 0 ? 42 : 50) * s, w, 26 * s), mid);
             } return b;
         }
         public void Put(string left, string right, string low, double part, double strength)
@@ -143,7 +143,7 @@ namespace Halo
         internal static string Kind(string args) { string a = " " + (args ?? "").ToLowerInvariant() + " "; if (a.Contains(" /l ")) return "signout"; if (!a.Contains(" /t 0 ")) return null; return a.Contains(" /r ") ? "restart" : a.Contains(" /s ") ? "shutdown" : null; }
         public static bool Go(string kind)
         {
-            if (kind == null || App.Preview || Config.Now.AnimationMs == 0 || !Parts.On("farewell")) return false; if ((DateTime.Now - asked).TotalSeconds < 4) return true; asked = DateTime.Now; KeySound.Ui("bye");
+            if (kind == null || App.Preview || Config.Now.AnimationMs == 0 || !Parts.On("farewell")) return false; if ((DateTime.Now - asked).TotalSeconds < 4) return true; asked = DateTime.Now; if (kind != "sleep") AppKeep.Freeze(); KeySound.Ui("bye");
             try { if (Flyout.Open != null) Flyout.Open.Shut(); using (Process.Start(new ProcessStartInfo(System.Reflection.Assembly.GetExecutingAssembly().Location, "--farewell " + kind + " " + Process.GetCurrentProcess().Id) { UseShellExecute = false })) { } return true; } catch (Exception e) { Log.Write("farewell: " + e.Message); return false; }
         }
         public static void Sleep() { if (!Go("sleep")) ThreadPool.QueueUserWorkItem(delegate { N.SetSuspendState(false, false, false); }); }
@@ -151,11 +151,11 @@ namespace Halo
         {
             if (kind == "sleep") { N.SetSuspendState(false, false, false); return; } if (PowerOff.Do(kind, force)) return; string a = kind == "restart" ? "/r /t 0" : kind == "signout" ? "/l" : "/s /t 0"; using (Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "shutdown.exe"), a) { UseShellExecute = false, CreateNoWindow = true })) { }
         }
-        internal static string[] Words(string k) { return k == "sleep" ? new[] { "Good night", "Going to sleep" } : k == "restart" ? new[] { "Back in a moment", "Restarting" } : k == "signout" ? new[] { "See you soon", "Signing out" } : new[] { "See you soon", "Shutting down" }; }
+        internal static string[] Words(string k) { return k == "sleep" ? new[] { "Sleep well", "Your PC is going to sleep" } : k == "restart" ? new[] { "Be right back", "Your PC is restarting" } : k == "signout" ? new[] { "See you later", "Signing you out" } : new[] { "Until next time", "Your PC is turning off" }; }
         public static int Run(string[] a)
         {
             string kind = a.Length > 1 ? a[1] : ""; uint halo; if (a.Length < 3 || !uint.TryParse(a[2], out halo) || Array.IndexOf(new[] { "sleep", "restart", "signout", "shutdown" }, kind) < 0) return 2; SetProcessShutdownParameters(0x100, 0); bool sent = false; Welcome.Show up = null; Action go = delegate { if (sent) return; sent = true; if (kind != "sleep") Shade.Hide(); Do(kind, up != null && up.Force); };   // among the last to be closed
-            try { Config.Load(); Lang.Begin(); using (var guard = new KeyGuard()) using (var show = up = new Welcome.Show(HaloGlow.Pane.Screens(), halo) { Keys = guard }) show.Part(Words(kind)[0], Welcome.Name(), Words(kind)[1], go, kind == "sleep"); }
+            try { Config.Load(); Lang.Begin(); using (var guard = new KeyGuard()) using (var show = up = new Welcome.Show(HaloGlow.Pane.Screens(), halo) { Keys = guard, Again = kind == "restart" }) show.Part(Words(kind)[0], Welcome.Name(), Words(kind)[1], go, kind == "sleep"); }
             catch (Exception e) { Log.Write("farewell: " + e); go(); } if (sent && kind != "sleep" && !PowerOff.Closing) Shade.Back(); return 0;
         }
     }

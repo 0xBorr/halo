@@ -128,7 +128,7 @@ namespace Halo
         public static void Windows(string target) { Open(target, null, true); }
         static void Open(string target, string args, bool again)
         {
-            try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Games.Address(target), args ?? "") { UseShellExecute = true, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) }); }
+            N.AllowFront(); try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Games.Address(target), args ?? "") { UseShellExecute = true, WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile) }); }
             catch (Exception e)
             {
                 Log.Write("could not open " + target + ": " + e.Message); if (!again) return;
